@@ -115,9 +115,14 @@ class Banner(QFrame):
         layout.addWidget(label('TrickSurf studio', 'hero'))
         layout.addWidget(label('Find a run, choose a cut and render it in CS:S.', 'caption'))
         layout.addSpacing(16)
+        self.tour = button(
+            'Open map tour', lambda: window.workspace.load(core.ROOT / 'examples/playlist.txt'),
+            hint='Open one replay from every bundled TrickSurf map. No download needed.',
+        )
         layout.addLayout(
             row(
                 button('Browse TrickSurf', window.browse, True),
+                self.tour,
                 button('Open replay', window.workspace.add_file),
                 button('Open project or playlist', window.workspace.open_playlist),
                 None,
@@ -183,8 +188,8 @@ class Home(QWidget):
         self.recent.clear()
         for p in [
             *window.workspace.recents,
-            core.ROOT / 'examples/custom.txt',
             core.ROOT / 'examples/playlist.txt',
+            core.ROOT / 'examples/custom.txt',
             core.ROOT / 'examples/first-edit.svrproject',
         ]:
             if p.is_file() and not any(self.recent.item(n).data(Qt.ItemDataRole.UserRole)==str(p)
@@ -193,7 +198,7 @@ class Home(QWidget):
                 if p.parent == core.ROOT/'examples':
                     examples = {
                         'custom': 'Five custom cuts',
-                        'playlist': 'Dust II and Train',
+                        'playlist': f'All {len(core.CATALOG)} TrickSurf maps',
                         'first-edit': 'Camera and timing project',
                     }
                     name = 'Example    /    ' + examples.get(p.stem, p.name)

@@ -1,0 +1,13 @@
+{
+  "map": "tsurf_innovation",
+  "bsp": "tsurf_innovation_b01",
+  "replay_path": "replays/innovation/run.replay",
+  "source": "trick.surf",
+  "trick": "Kill The Spider",
+  "player": "jollymarmot63",
+  "trick_id": 7055,
+  "player_id": 42011,
+  "trick_url": "https://trick.surf/maps/tsurf_innovation/tricks/kill-the-spider",
+  "replay_url": "https://api.trick.surf/replays/910360e36ee249038433a3b5a8bbeea9.replay",
+  "sha256": "6b3632a6f606efa3238ef27b815ec461f9e17c5b80e4151544b7e8c2a0ca05c8"
+}

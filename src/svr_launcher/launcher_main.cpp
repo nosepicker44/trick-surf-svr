@@ -9,8 +9,8 @@ static void playlist_help(FILE* stream)
           "Use .mov for DNxHR or .mp4 for H.264. The video encoder comes from the selected profile.\n"
           "Themes: glacier, mono, ember, classic. Set the default in data/profiles/tricksurf.ini.\n"
           "Open Edit-Replays.exe to preview runs, set cut points and render movies.\n"
-          "Example: de_train|train.replay|start=10|end=80|speed=0.5|hud_theme=ember\n"
-          "Save reusable settings in train.replay.ini. See docs/RENDERING.md.\n", stream);
+          "Example: tsurf_appreciation_b09|replays/appreciation/run.replay|start=300|end=339|speed=0.5|hud_theme=ember\n"
+          "Save reusable settings in run.replay.ini. See docs/RENDERING.md.\n", stream);
 }
 
 LauncherState launcher_state;

@@ -8,6 +8,7 @@ from pathlib import Path
 from threading import Event
 from unittest.mock import patch
 
+from stock_fixtures import write_stock_fixtures
 from tricksurf import config, core, engine, jobs, project
 
 
@@ -295,7 +296,7 @@ class ProfileTests(unittest.TestCase):
                 core.find_game()
 
     def test_review_and_persistent_queue_follow_encoder_and_local_commands(self):
-        clips = core.read_playlist(core.ROOT / 'examples/playlist.txt')[0]
+        clips = core.read_playlist(write_stock_fixtures(self.root) / 'playlist.txt')[0]
         with patch.object(core, 'RUNTIME', self.runtime):
             output, errors = jobs.plan(
                 clips,
@@ -334,7 +335,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_speed_refresh_does_not_move_camera_or_buttons(self):
         recording = core.Recording(
-            core.Clip('de_dust2', core.ROOT / 'examples/dust compressed.replay', {'range': 'full'})
+            core.Clip('de_dust2', write_stock_fixtures(self.root) / 'dust compressed.replay', {'range': 'full'})
         )
         options = self.options | dict(fps=60, samples=3, velo_fps=17)
 

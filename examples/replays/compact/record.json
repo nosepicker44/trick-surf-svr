@@ -1,0 +1,13 @@
+{
+  "map": "tsurf_compact",
+  "bsp": "tsurf_compact_b04",
+  "replay_path": "replays/compact/run.replay",
+  "source": "trick.surf",
+  "trick": "Bingo",
+  "player": "c",
+  "trick_id": 13352,
+  "player_id": 2957,
+  "trick_url": "https://trick.surf/maps/tsurf_compact/tricks/bingo",
+  "replay_url": "https://api.trick.surf/replays/577cfc272e2749c19da11ef313fc2854.replay",
+  "sha256": "94fd9a4f6da053bc49c956f00ad13250c1715314239929a7956bb40776540718"
+}

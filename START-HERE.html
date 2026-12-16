@@ -117,13 +117,13 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <div class="small">Counter-Strike: Source &nbsp; / &nbsp; Studio 49 preview · SVR 48</div>
 <h1>Replay to MP4</h1>
 <p>Open a run, trim the turn and export the movie from your desktop editor.</p>
-<div class="actions"><a href="#first-render">Try a stock replay</a><a href="#tutorial">Read walkthrough</a></div>
+<div class="actions"><a href="#first-render">Try the map tour</a><a href="#tutorial">Read walkthrough</a></div>
 </header>
 <section id="start"><h2><span>01</span>Start</h2>
-<p><strong>New here?</strong> Set up the editor below, then <a href="#first-render">make a one-second movie</a> with a bundled replay. Already have a run? Jump to <a href="#downloads">Downloads</a> or <a href="#editing">Editing</a>.</p>
+<p><strong>New here?</strong> Set up the editor below, then <a href="#first-render">tour all 15 maps and make a one-second movie</a> with the bundled replays. Already have a run? Jump to <a href="#downloads">Downloads</a> or <a href="#editing">Editing</a>.</p>
 <h3 id="windows">Windows</h3>
 <ol>
-<li>Extract the <strong>entire Windows ZIP</strong> to a short, writable path such as <code>C:\TrickSurf</code>. Keep the launcher, DLLs, <code>data</code>, <code>maps</code>, <code>docs</code> and <code>editor-runtime</code> together. The release includes Python, Qt and the video decoder.</li>
+<li>Extract the <strong>entire Windows ZIP</strong> to a short, writable path such as <code>C:\TrickSurf</code>. Keep the launcher, DLLs, <code>data</code>, <code>maps</code>, <code>examples</code>, <code>tricksurf</code>, <code>docs</code> and <code>editor-runtime</code> together. The release includes Python, Qt and the video decoder.</li>
 <li>Install <strong>Counter-Strike: Source</strong> in Steam (App 240). Launch the 64-bit game once, close it and leave Steam running. Use Windows 10 version 1909 or later, the x64 Visual C++ runtime and a Direct3D 11.3 adapter with feature level 12_0.</li>
 <li>Double-click <strong>Edit-Replays.exe</strong>. On first launch, choose <strong>Start offline</strong> or <strong>Connect Live CS:S</strong>. Home shows recent files, two example playlists and a project with keyframes. <strong>Help &amp; Tutorials</strong> or <strong>F1</strong> opens this guide alongside the editor.</li>
 </ol>
@@ -145,19 +145,21 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <p><img src="docs/images/home.png" alt="Home with recent files and bundled projects" /></p>
 </section>
 <section id="first-render"><h2><span>02</span>First render</h2>
-<p>Try this with the supplied stock-map recordings. You can follow every step without contacting TrickSurf.</p>
+<p><strong>Explore the tour.</strong> On <strong>Home</strong>, click <strong>Open map tour</strong> or choose <strong>Example / All 15 TrickSurf maps</strong> under Recent files. This opens <a href="examples/playlist.txt">examples/playlist.txt</a>, with one timed recording per map in catalog order. The full tour runs for about 2 minutes 32 seconds. Click <strong>Play all</strong> to follow the route through the maps. Choose <strong>Start offline</strong> at setup to explore without launching the game. The examples need no TrickSurf download.</p>
+<p>Fourteen runs include their original trick and player credits. The first row follows your movie theme. Buck-Wild, Compact and Concrete Jungle demonstrate Mono, Ember and Classic overrides. Row 6, <em>Grid · Bonus ramp</em>, is a scripted offline CS:S demonstration. All 17 Grid leaderboards were empty when the tour was assembled. Select the Concrete Jungle row to follow <a href="#tutorial">the tutorial</a> with <em>!fish</em> by <strong>pls</strong>.</p>
+<p><strong>Make a one-second movie.</strong> The <a href="examples/custom.txt">five-cut playlist</a> shows how to use a recording more than once. Different cuts can have their own endpoints, speed, camera and theme.</p>
 <ol>
-<li>On <strong>Home</strong>, choose <strong>Example / Five custom cuts</strong> under Recent files. Select <strong>02 · Half speed</strong> in the playlist. You can also open <code>examples/custom.txt</code> through <strong>Open project or playlist</strong>.</li>
-<li>Click <strong>Live CS:S</strong> if you started offline. Wait for <strong>Live SVR</strong>. The editor installs the local replay camera and any required bundled maps. This example uses Dust II from CS:S. Drag on the speed graph and press <strong>Space</strong> to play the cut.</li>
-<li>Check <strong>Playback</strong>. The first tick is <strong>30</strong>, the last is <strong>69</strong> and speed is <strong>0.5×</strong>. The 40 ticks take 0.8 seconds at half speed. A 100 ms hold at each end brings the clip to <strong>1.000 s</strong>.</li>
-<li>Open <strong>Theme &amp; HUD</strong>. Switch from <strong>Ember</strong> to <strong>Glacier</strong> and check the credit for Zoë. Changes appear on the live image as you scrub.</li>
+<li>On <strong>Home</strong>, choose <strong>Example / Five custom cuts</strong>. The first two rows both use <em>Pink Ambulance</em> by <strong>prog</strong> on Appreciation. Select <strong>row 2</strong>. The first row keeps the timed run and the second isolates a short section.</li>
+<li>Click <strong>Live CS:S</strong> if you started offline. Wait for <strong>Live SVR</strong>. The editor installs the replay camera and the Appreciation map. Drag on the speed graph and press <strong>Space</strong> to play the cut.</li>
+<li>Check <strong>Playback</strong>. The first tick is <strong>300</strong>, the last is <strong>339</strong>, speed is <strong>0.5×</strong> and FOV is <strong>75°</strong>. The 40 ticks take 0.8 seconds at half speed. A 100 ms hold at each end brings the clip to <strong>1.000 s</strong>.</li>
+<li>Open <strong>Theme &amp; HUD</strong>. Switch from <strong>Ember</strong> to <strong>Glacier</strong> and check that the player credit stays <strong>prog</strong>. Scrub to see the new HUD in the live image.</li>
 <li>Choose <strong>Render clip</strong>, select an existing folder and enter a new name such as <code>first-turn.mp4</code>. Check the preflight summary and choose <strong>Render now</strong>. Watch the footer, then choose <strong>Open movie</strong>. At the default 120 fps, this cut has <strong>120 frames</strong>.</li>
 </ol>
-<p><strong>Next exercise</strong> — Choose <strong>Example / Dust II and Train</strong> and <strong>Render playlist</strong>. This joins the three shots in order, including the return to Dust II. The stock settings produce 256 frames. Use a fresh filename for every movie.</p>
-<p><strong>Try a project</strong> — Open <strong>Example / Camera and timing project</strong> or <code>examples/first-edit.svrproject</code>. Select the first cut, choose <strong>Zoom to cut</strong> and go to the Freeze marker. The second cut uses the same recording with a raised camera. The last cut is disabled. Its fixed HDR scale keeps the sky consistent while scrubbing. The three enabled cuts total <strong>323 frames</strong> at 120 fps. Save your own copy with Ctrl+Shift+S.</p>
+<p><strong>Join several maps.</strong> Return to <strong>Example / All 15 TrickSurf maps</strong> and choose <strong>Render playlist</strong>. Each enabled row contributes one cut in the listed order. To try a smaller batch, uncheck entries in the <strong>On</strong> column. Filtering the table alone leaves the render order and selection intact. Check the total frames and duration in preflight and choose a new filename.</p>
+<p><strong>Try a project.</strong> Open <strong>Home → Example / Camera and timing project</strong> or <a href="examples/first-edit.svrproject">examples/first-edit.svrproject</a>. Choose <strong>Zoom to cut</strong> and go to the <strong>Freeze</strong> marker at tick <strong>339</strong> on Appreciation. The second cut raises the camera over the same section. The third switches to Compact. The last entry is disabled. The three enabled cuts total <strong>323 frames</strong> at 120 fps. Save your own copy with <strong>Ctrl+Shift+S</strong>.</p>
 </section>
 <section id="tutorial"><h2><span>03</span>Tutorial</h2>
-<p><strong>Replay to MP4</strong> follows <em>!fish</em> by <strong>pls</strong> on Concrete Jungle. The Windows video shows the earlier interface. In this build choose a startup mode first, use <strong>File</strong> for project commands and confirm preflight before a capture. On Linux, follow the <a href="#start">Linux setup</a> above, then join at <strong>0:16</strong>.</p>
+<p><strong>Replay to MP4</strong> follows <em>!fish</em> by <strong>pls</strong> on Concrete Jungle. The recording is included at <code>examples/replays/concretejungle/run.replay</code>. The Windows video shows the earlier interface. In this build choose a startup mode first, use <strong>File</strong> for project commands and confirm preflight before a capture. On Linux, follow the <a href="#start">Linux setup</a> above, then join at <strong>0:16</strong>.</p>
 <p class="caption">This source edition includes the written walkthrough. Both app releases include the 90-second video.</p>
 <div class="table"><table>
 <thead>
@@ -181,7 +183,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <tr>
 <td>0:16</td>
 <td>Find !fish by pls</td>
-<td>Choose <strong>Browse TrickSurf</strong> → <code>tsurf_concretejungle</code>, filter for <strong>!fish</strong>, select the run by <strong>pls</strong> and choose <strong>Download &amp; preview</strong>.</td>
+<td>Open <strong>Home → Example / All 15 TrickSurf maps</strong>. Search for <strong>!fish</strong>, then select the Concrete Jungle row by <strong>pls</strong>. Click <strong>Live CS:S</strong> to connect if needed.</td>
 </tr>
 <tr>
 <td>0:31</td>
@@ -220,7 +222,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 </tr>
 </tbody>
 </table></div>
-<p>The filmed run spans <strong>92 ticks</strong>, or <strong>0.92 seconds</strong> at 1× with no holds. SVR rounds this single cut up to <strong>111 frames</strong> at 120 fps. Leaderboards change. If the recording has moved, pick a turn in another run or try the <a href="#first-render">bundled exercise</a>.</p>
+<p>The filmed turn spans <strong>92 ticks</strong>, or <strong>0.92 seconds</strong> at 1× with no holds. SVR rounds this single cut up to <strong>111 frames</strong> at 120 fps. To save just the turn from the tour, use <strong>Render clip</strong>. For other runs, see <a href="#downloads">Downloads</a>.</p>
 </section>
 <section id="downloads"><h2><span>04</span>Downloads</h2>
 <h3 id="get-a-run-from-tricksurf">Get a run from TrickSurf</h3>
@@ -245,7 +247,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <h3 id="see-the-game-while-scrubbing">See the game while scrubbing</h3>
 <p>The <strong>Map sketch</strong> uses local geometry while the game starts. <strong>Live SVR</strong> means CS:S is supplying the scene and SVR is drawing the HUD, motion samples and fades. Large jumps can take a moment to refresh props. Fast dragging prioritizes the newest position. <strong>Final preview</strong> is optional.</p>
 <p>The initial view can land past a black opening fade. <strong>Play</strong> still starts at the beginning until you seek. Turn <strong>Fades</strong> off to see through dark endpoints while trimming. The exported fades stay intact. Scrubbing outside your cut shows the source pose without transitions.</p>
-<p><img src="docs/images/editor.png" alt="Live SVR at tick 50 of the bundled camera and timing project" /></p>
+<p><img src="docs/images/editor.png" alt="Replay editor showing the selected cut and its timeline" /></p>
 <h3 id="cut-on-the-speed-graph">Cut on the speed graph</h3>
 <p>The timeline separates recorded speed, key presses, the physical crouch hull and the original timed interval. Hover to read a tick and its inputs. The white line marks the playhead and the highlighted span is the cut. Each source tick lasts 10 ms. Both endpoints count. Moving one past the other brings the markers together.</p>
 <div class="table"><table>
@@ -266,7 +268,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 </tr>
 <tr>
 <td>Trim</td>
-<td>Drag the cyan handles. <strong>Snap</strong> attracts them to nearby markers, original boundaries and changes in keys or crouch.</td>
+<td>Drag the handles at the ends of the highlighted span. <strong>Snap</strong> attracts them to nearby markers, original boundaries and changes in keys or crouch.</td>
 </tr>
 <tr>
 <td>Name a jump or turn</td>
@@ -370,8 +372,8 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <li><strong>For one cut</strong>, click a theme under <strong>Theme &amp; HUD</strong>. Its highlighted button shows which theme the cut uses. In the <strong>Theme</strong> menu, <strong>Inherit</strong> follows the recording’s <code>.replay.ini</code> when present. <strong>Auto</strong> skips the file’s theme and uses the movie theme.</li>
 <li><strong>For a custom accent</strong>, click the <strong>Accent</strong> swatch or enter a hex value such as <code>#A6FFBD</code>. The accent stays when you switch themes. Enter <code>auto</code> in <strong>Accent</strong> to use the theme color even if the recording has its own accent.</li>
 </ul>
-<p>Try <strong>Five custom cuts</strong> with <strong>Mono</strong> as the movie theme. The first four cuts keep their own themes and the last follows the movie. Drag the graph in <strong>Live SVR</strong> to check the credit, speed and keys.</p>
-<p><img src="docs/images/themes.jpg" alt="The same Dust II HUD in Glacier, Mono, Ember and Classic order" /></p>
+<p>Try <strong>Five custom cuts</strong> with <strong>Mono</strong> as the movie theme. Compare the first two Appreciation rows in Glacier and Ember. Row 3 shows <em>Bingo</em> by <strong>c</strong> on Compact at 1.25× speed with Mono and a custom accent. Row 4 returns to Appreciation in Classic with the keys hidden. Row 5 inherits the movie theme. Switch the movie theme and watch just that last row change.</p>
+<p><img src="docs/images/themes.jpg" alt="TrickSurf HUD comparison in Glacier, Mono, Ember and Classic order" /></p>
 <p><strong>Clean footage</strong> — Set <strong>Show credit</strong>, <strong>Show speed</strong> and <strong>Show keys</strong> to <strong>Hide</strong> for one cut. Use <a href="#defaults">Defaults</a> for the whole movie. Speed always reflects recorded movement, even during slow motion. Turning and strafing have separate indicators. The camera can remain crouched after Duck is released when a ramp blocks standing up.</p>
 <h3 id="design-a-hud">Design a HUD</h3>
 <ol>
@@ -384,7 +386,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <h3 id="animate-a-cut">Animate a cut</h3>
 <p>Choose <strong>Playback → Camera, speed &amp; freezes</strong>. Pick a track, choose a source tick on the graph or in the number box, enter a value and choose <strong>Set point</strong>. Adding another point at that tick replaces it. Check the new duration at the bottom, then choose <strong>Apply to clip</strong>.</p>
 <ul>
-<li><strong>Speed</strong> ramps between multipliers. Try 0.5× at tick 11, 1× at 41 and 2× at 80 on the bundled Dust II replay. The movie time changes, while the source ticks stay in place.</li>
+<li><strong>Speed</strong> ramps between multipliers. In the first Appreciation cut of <strong>Camera and timing project</strong>, inspect 0.5× at tick 300, 1× at 330 and 2× at 369. The movie time changes, while the source ticks stay in place.</li>
 <li><strong>Field of view</strong> changes gradually between angles. Try 75° at the start and 95° at the end. Clear the track to use the constant Playback field again.</li>
 <li><strong>Freeze</strong> holds a scene at the chosen tick for the specified milliseconds. Fades continue. An endpoint hold only holds the replay pose, so moving props can still animate.</li>
 <li>Keep <strong>Replay camera</strong> for the recorded path. <strong>Cinematic</strong> adds offsets to the recorded position in map coordinates and to the camera pitch and yaw. Check the entire move in Live CS:S. An offset can take the viewpoint through a wall.</li>
@@ -527,7 +529,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 </tbody>
 </table></div>
 <p>Supersampling reduces a 1440p scene to 1080p and needs at least two samples. One sample disables motion blur. <strong>Exposure</strong> controls the shutter interval. <strong>Fade</strong> sets both clip edges unless a cut overrides it. The defaults use exposure <strong>0.32</strong>, a <strong>240 ms</strong> fade, <strong>CRF 13</strong> and the <strong>fast</strong> x264 preset. A higher CRF saves space at the cost of detail. Faster presets generally make larger files.</p>
-<p><strong>HDR scale</strong> in <strong>SVR settings → Capture</strong> controls brightness on HDR maps. <strong>Auto</strong> keeps the game’s behavior. CS:S can adapt to the light at different rates during a scrub and a continuous export. Set a fixed percentage for more consistent lighting. Try <strong>50%</strong> on Dust II and check darker maps before starting a batch. This project setting applies to Live CS:S and movies. The game installation keeps its own configuration.</p>
+<p><strong>HDR scale</strong> in <strong>SVR settings → Capture</strong> controls brightness on HDR maps. <strong>Auto</strong> keeps the game’s behavior. CS:S can adapt to the light at different rates during a scrub and a continuous export. Set a fixed percentage for more consistent lighting. Compare <strong>50%</strong> with <strong>Auto</strong> and check darker maps before starting a batch. This project setting applies to Live CS:S and movies. The game installation keeps its own configuration.</p>
 <p>Frame rate, samples, exposure and fades update the live image. Changes to resolution, HDR scale, headless mode, fonts or HUD resources can restart a live game. Encoder quality applies on the next capture. Headless mode keeps the graphical client on a private Windows desktop or inside Gamescope on Linux. It still requires a GPU.</p>
 <h3 id="preflight-and-batch-rendering">Preflight and batch rendering</h3>
 <p><strong>Render clip</strong> starts with one cut. <strong>Render playlist</strong> starts with the enabled queue in order. Both include unsaved edits. <strong>Batch</strong> lets you choose a folder and filename pattern in one step.</p>
@@ -549,7 +551,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 </tr>
 <tr>
 <td><strong>Group by map</strong></td>
-<td>One movie per map in order of first appearance. Cuts keep their order within each map. For Dust II, Train, Dust II, this joins both Dust II cuts and writes Train separately.</td>
+<td>One movie per map in order of first appearance. <strong>Five custom cuts</strong> joins the four Appreciation cuts in order and writes Compact separately.</td>
 </tr>
 </tbody>
 </table></div>
@@ -571,15 +573,18 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 </section>
 <section id="advanced"><h2><span>09</span>Advanced</h2>
 <h3 id="write-a-playlist">Write a playlist</h3>
-<p>Save one entry per line as UTF-8. A line starts with the installed BSP stem and the path relative to the playlist. Include version suffixes and leave spaces in filenames unquoted. The same file can appear more than once. Try this alongside <code>examples/train.replay</code>.</p>
-<pre><code class="language-text">de_train|train.replay|range=full
-de_train|train.replay|start=30|end=69|speed=0.5|fov=75|hud_theme=ember
+<p>Open <code>examples/playlist.txt</code> in a text editor. Each row pairs a BSP stem with a recording path relative to the playlist. Include the map’s version suffix, omit <code>.bsp</code> and leave spaces in paths unquoted. Add <code>|key=value</code> after the path to change one occurrence. Save the following as a new UTF-8 file named <code>examples/my-cuts.txt</code>.</p>
+<pre><code class="language-text">tsurf_appreciation_b09|replays/appreciation/run.replay
+tsurf_appreciation_b09|replays/appreciation/run.replay|start=300|end=339|speed=0.5|hold_in_ms=100|hold_out_ms=100|smooth=0|fov=75|hud_theme=ember|fade_in_ms=0|fade_out_ms=0
+tsurf_compact_b04|replays/compact/run.replay|speed=1.25|hud_theme=mono|accent=#A6FFBD|fade_in_ms=0
 </code></pre>
-<p>For reusable file defaults, put one <code>key=value</code> per line in <code>train.replay.ini</code> beside the recording. Omit section headers. See the <a href="#per-clip-settings-reference">per-clip settings reference</a> and <a href="#map-names-and-credits">map names and credits</a>.</p>
+<p>Open the file through <strong>File → Open project or playlist</strong>. Compare the timed run on Appreciation with the one-second replay of the turn, then watch the switch to Compact. Reorder the lines and reopen the playlist to see the cuts move.</p>
+<p>Keep each <code>run.replay</code> with the <code>record.json</code> in its own folder so SVR can read the original credits. For reusable file defaults, put one <code>key=value</code> per line in <code>run.replay.ini</code> beside the recording. Omit section headers. See the <a href="#per-clip-settings-reference">per-clip settings reference</a> and <a href="#map-names-and-credits">map names and credits</a>.</p>
 <h3 id="render-from-powershell">Render from PowerShell</h3>
-<p>From the extracted Windows folder with Steam running and the game closed, adjust the game directory and choose an unused movie name. The editor normally installs this camera automatically.</p>
+<p>The native launcher requires installed BSPs. Before running the tour, install all 15 maps through an editor render or decompress the supplied <code>maps/*.bsp.bz2</code> files into <code>cstrike/custom/svr_tricksurf/maps/</code> in your CS:S installation. Keep the exact <code>.bsp</code> filenames. The camera installer below only registers the replay camera.</p>
+<p>Run these commands from the extracted Windows folder with Steam running and CS:S closed. Adjust the game directory and choose an unused movie name.</p>
 <pre><code class="language-powershell">.\Install-TrickSurfCamera.ps1 -GameDirectory 'C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Source'
-.\svr_launcher64.exe cstrike_steam.ini --playlist examples\playlist.txt --output stock.mp4 --theme mono
+.\svr_launcher64.exe cstrike_steam.ini --playlist examples\playlist.txt --output tour.mp4 --theme mono
 </code></pre>
 <p>Use <code>--theme</code> after the output name for the launch default. A clip’s own theme still wins. The command-line profile is <code>data/profiles/tricksurf.ini</code>. Use <code>.mov</code> with <code>video_encoder=dnxhr</code> and <code>.mp4</code> with either H.264 encoder. Run <code>.\svr_launcher64.exe --help</code> for syntax.</p>
 <h3 id="download-a-batch">Download a batch</h3>
@@ -692,8 +697,8 @@ de_train|train.replay|start=30|end=69|speed=0.5|fov=75|hud_theme=ember
 <p>Use whole numbers for static settings except speed. The field delimiter is a literal pipe. Keep option names and theme names lowercase. A comment starts with <code>#</code> on its own line. For a clean shot set <code>title_enabled=0|velo_enabled=0|input_enabled=0</code>. Encoding, resolution, frame rate and motion sampling stay fixed for the whole movie.</p>
 <h3 id="keyframes-and-layout-in-a-playlist">Keyframes and layout in a playlist</h3>
 <p>A track contains up to 4096 <code>tick:value</code> pairs separated by commas. Use unique, strictly increasing ticks in the original recording. Each line or sidecar sets the whole track. Rate, FOV and offsets interpolate linearly and hold the nearest value outside the points. A freeze adds time only if its tick lies within the cut. Set <code>speed_keys=auto</code> or <code>fov_keys=auto</code> to remove an inherited curve before using a constant.</p>
-<pre><code class="language-text">de_dust2|dust compressed.replay|start=11|end=80|speed_keys=11:0.5,41:1,80:2|fov_keys=11:75,60:95,80:80|freeze=50:300
-de_dust2|dust compressed.replay|camera=cinematic|camera_z=10:0,80:36|camera_yaw=10:0,80:15
+<pre><code class="language-text">tsurf_appreciation_b09|replays/appreciation/run.replay|start=300|end=369|speed_keys=300:0.5,330:1,369:2|fov_keys=300:85,339:65,369:85|freeze=339:300
+tsurf_appreciation_b09|replays/appreciation/run.replay|start=300|end=369|camera=cinematic|camera_z=300:0,339:18,369:0|camera_yaw=300:0,339:17,369:0
 </code></pre>
 <p>Use <strong>Design HUD &amp; presets</strong> to generate <code>hud_layout</code>. The component order is credit, speed and keys. For example, <code>-65,-85,-85,85,85,85,-1,-1,-1,120,120,110,95,110,2</code> sets the following fields.</p>
 <ol>
@@ -704,7 +709,7 @@ de_dust2|dust compressed.replay|camera=cinematic|camera_z=10:0,80:36|camera_yaw=
 <li>Font number. Use 0 for the profile, 1 for Arial, 2 for Segoe UI, 3 for Verdana or 4 for Courier New.</li>
 </ol>
 <h3 id="how-long-is-a-cut">How long is a cut?</h3>
-<p>At a constant speed and 100 recorded ticks per second, duration in seconds is <code>(end - start + 1) / (100 × speed) + (hold_in_ms + hold_out_ms) / 1000</code>. Ticks 30–69 at 0.5× with two 100 ms holds take exactly one second. Playback speed changes how quickly the camera advances. The HUD still reports recorded velocity and the button mask from the source tick. Turning and strafing remain independent.</p>
+<p>At a constant speed and 100 recorded ticks per second, duration in seconds is <code>(end - start + 1) / (100 × speed) + (hold_in_ms + hold_out_ms) / 1000</code>. Ticks 300–339 at 0.5× with two 100 ms holds take exactly one second. Playback speed changes how quickly the camera advances. The HUD still reports recorded velocity and the button mask from the source tick. Turning and strafing remain independent.</p>
 <p>With speed keyframes, SVR integrates the time spent between successive source ticks at the changing rate. Each freeze adds its duration once. The editor and renderer use the same native calculation.</p>
 <p>SVR rounds each cumulative frame boundary up once. This keeps long queues of fractional-speed clips in sync. Fades and map loading add no frames. If a cut receives zero output frames, increase the output rate, extend the range, add a hold or reduce speed. The log lists each entry’s zero-based source and output intervals. The editor shows the rounded frame totals before capture.</p>
 <h3 id="map-names-and-credits">Map names and credits</h3>

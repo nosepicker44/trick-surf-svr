@@ -445,7 +445,7 @@ class WorkspaceController:
 
     def ask_map(self, n):
         window = self.window
-        names = {'de_dust2', 'de_train', *(entry['bsp'] for entry in core.CATALOG.values())}
+        names = {entry['bsp'] for entry in core.CATALOG.values()}
         if window.playlist.clip and window.playlist.clip.map:
             names.add(window.playlist.clip.map)
         stem, ok = QInputDialog.getItem(
@@ -534,10 +534,8 @@ class WorkspaceController:
         def folder():
             name = QFileDialog.getExistingDirectory(dialog, 'Match filenames in folder', str(self.folder))
             if name:
-                for path in missing:
-                    candidate = Path(name) / path.name
-                    if candidate.is_file():
-                        links[path] = candidate
+                matches = core.match_recordings(Path(name), (c.file for c in window.playlist.clips))
+                links.update({path: matches[path] for path in missing if path in matches})
                 refresh()
 
         refresh()

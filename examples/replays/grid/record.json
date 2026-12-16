@@ -1,0 +1,10 @@
+{
+  "map": "tsurf_grid",
+  "bsp": "tsurf_grid_b01",
+  "replay_path": "replays/grid/run.replay",
+  "source": "offline",
+  "trick": "Grid · Bonus ramp",
+  "player": "TrickSurf SVR",
+  "description": "Recorded offline in CS:S on tsurf_grid_b01 using scripted movement. This is a local demonstration with no leaderboard rank.",
+  "sha256": "0632a094a5d1c343da50772591995af629a86701d91f9bf7529442bc8501e084"
+}

@@ -1,0 +1,13 @@
+{
+  "map": "tsurf_shimmer",
+  "bsp": "tsurf_shimmer_b01",
+  "replay_path": "replays/shimmer/run.replay",
+  "source": "trick.surf",
+  "trick": "End Credits",
+  "player": "Mason",
+  "trick_id": 4709,
+  "player_id": 4140,
+  "trick_url": "https://trick.surf/maps/tsurf_shimmer/tricks/end-credits",
+  "replay_url": "https://api.trick.surf/replays/f5027b02ea61401fb17124a41749b8fc.replay",
+  "sha256": "9bd21bfd6f35530ae9c96ec341fdcaa3dae3c72ecb5f8f7dbd9beb55ae81b0df"
+}

@@ -1,0 +1,13 @@
+{
+  "map": "tsurf_instantdeath",
+  "bsp": "tsurf_instantdeath_b08",
+  "replay_path": "replays/instantdeath/run.replay",
+  "source": "trick.surf",
+  "trick": "Sisyphus",
+  "player": "positive pedro",
+  "trick_id": 16381,
+  "player_id": 12783,
+  "trick_url": "https://trick.surf/maps/tsurf_instantdeath/tricks/sisyphus",
+  "replay_url": "https://api.trick.surf/replays/a75e81a4db514a42a8674597fbebd306.replay",
+  "sha256": "b75e9975c44a5e91893f2e1c426e61f412c26f3c214846389fe1f348ea1d1445"
+}

@@ -108,7 +108,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <div class="small">Counter-Strike: Source &nbsp; / &nbsp; Studio 49 preview · SVR 48</div>
 <h1>Replay to MP4</h1>
 <p>Open a run, trim the turn and export the movie from your desktop editor.</p>
-<div class="actions"><a href="#first-render">Try a stock replay</a><a href="#tutorial">@@ACTION@@</a></div>
+<div class="actions"><a href="#first-render">Try the map tour</a><a href="#tutorial">@@ACTION@@</a></div>
 </header>
 @@ARTICLES@@
 <footer><span>TrickSurf SVR &nbsp; / &nbsp; 16 December 2026</span><a href="#top">Back to top ↑</a></footer>

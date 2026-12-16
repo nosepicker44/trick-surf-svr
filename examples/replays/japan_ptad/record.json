@@ -1,0 +1,13 @@
+{
+  "map": "tsurf_japan_ptad",
+  "bsp": "tsurf_japan_ptad_b05",
+  "replay_path": "replays/japan_ptad/run.replay",
+  "source": "trick.surf",
+  "trick": "Oza's Walk To Opposite House",
+  "player": "Kenos",
+  "trick_id": 9657,
+  "player_id": 12138,
+  "trick_url": "https://trick.surf/maps/tsurf_japan_ptad/tricks/ozas-walk-to-opposite-house",
+  "replay_url": "https://api.trick.surf/replays/5066d19f7a0f462bb396e3d3f9091560.replay",
+  "sha256": "92da144ad2c7699c69126df52b8877c782a3164f71468db47aa7ef89e35f3035"
+}

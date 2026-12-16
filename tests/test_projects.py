@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 from threading import Event
 from unittest.mock import patch
 
+from stock_fixtures import write_stock_fixtures
 from tricksurf import config, core, engine, jobs, project, storage
 
 
@@ -20,7 +21,8 @@ class ProjectTests(unittest.TestCase):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.folder = Path(tmp.name)
-        self.clips, self.tail = core.read_playlist(core.ROOT / 'examples/custom.txt')
+        self.stock = write_stock_fixtures(self.folder)
+        self.clips, self.tail = core.read_playlist(self.stock / 'custom.txt')
         self.opts = engine.DEFAULTS.copy()
 
     def test_repeated_drafts_are_portable_and_independent(self):
@@ -184,7 +186,7 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(path.read_text(), 'unreadable history')
 
     def test_stock_boundaries_and_long_playlist(self):
-        stock, _ = core.read_playlist(core.ROOT / 'examples/playlist.txt')
+        stock, _ = core.read_playlist(self.stock / 'playlist.txt')
         inspector = jobs.Inspector()
         result, frames = jobs.scan(stock, 120, inspector)
         self.assertEqual(frames, [86, 85, 85])
@@ -465,8 +467,8 @@ class ProjectTests(unittest.TestCase):
         job.seek(rec, 50, self.opts)
         self.assertEqual(engine.LAYOUT.unpack(job.request[-1])[-1], 0)
 
-    def test_example_project(self):
-        clips, _, settings, i, tick = project.load_project(core.ROOT / 'examples/first-edit.svrproject')
+    def test_timing_project(self):
+        clips, _, settings, i, tick = project.load_project(self.stock / 'timing.svrproject')
         self.assertEqual(settings['hdr_percent'], 50)
         self.assertEqual(clips[i].markers[tick], 'Freeze')
         self.assertFalse(clips[-1].enabled)
@@ -494,7 +496,7 @@ class ProjectTests(unittest.TestCase):
         for value in (-1, 301, 5.0, '50', True):
             with self.assertRaises(ValueError):
                 config.validate_settings({'hdr_percent': value})
-        jobs_to_save, errors = self.plan([core.Clip('de_train', core.ROOT / 'examples/train.replay')])
+        jobs_to_save, errors = self.plan([core.Clip('de_train', self.stock / 'train.replay')])
         self.assertFalse(errors)
         queue = jobs.Journal(self.folder / 'old.json')
         row = queue.append(jobs_to_save)[0]

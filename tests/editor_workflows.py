@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
 )
+from stock_fixtures import write_stock_fixtures
 from test_download_replays import SampleApi
 
 from tricksurf import core, engine, jobs, scene
@@ -86,7 +87,8 @@ core.DOWNLOADS = folder / 'downloads'
 engine.DIAGNOSTICS = folder / 'diagnostics'
 setup.readiness = lambda *_: [('No Steam', False, 'Offline tests')]
 scene.find_game = lambda: (_ for _ in ()).throw(ValueError('Offline tests'))
-startup = core.ROOT / 'examples/first-edit.svrproject'
+stock = write_stock_fixtures(folder)
+startup = stock / 'timing.svrproject'
 w = Editor(startup)
 w.show()
 wait(lambda: w.isActiveWindow() and not w.playlist.loading and not w.setup_page.busy)
@@ -94,7 +96,7 @@ assert w.pages.currentWidget() == w.setup_page and not w.session.pending_live
 assert w.workspace.project == startup and w.playlist.tick == 50 and not w.session.job
 w.session.choose_start(False)
 assert not w.workspace.options['auto_live'] and w.pages.currentIndex() == 1 and w.playlist.tick == 50
-assert w.workspace.load(core.ROOT / 'examples/custom.txt')
+assert w.workspace.load(stock / 'custom.txt')
 w.resize(1280, 720)
 wait(lambda: len(w.queue.model().records) == 5 and not w.playlist.loading)
 assert w.height() == 720 and w.queue.viewport().height() >= w.queue.rowHeight(0) * 3
@@ -202,7 +204,7 @@ assert not recovered.exists() and list(recovered.parent.glob('interrupted.svrpro
 assert w.workspace.load(path) and w.playlist.tick == 46
 with (
     patch.object(
-        QFileDialog, 'getOpenFileNames', return_value=([str(core.ROOT / 'examples/train.replay')], '')
+        QFileDialog, 'getOpenFileNames', return_value=([str(stock / 'train.replay')], '')
     ),
     patch.object(QInputDialog, 'getItem', return_value=('', False)) as question,
 ):
@@ -210,7 +212,7 @@ with (
     assert question.called and len(w.playlist.clips) == 5
 with (
     patch.object(
-        QFileDialog, 'getOpenFileNames', return_value=([str(core.ROOT / 'examples/train.replay')] * 2, '')
+        QFileDialog, 'getOpenFileNames', return_value=([str(stock / 'train.replay')] * 2, '')
     ),
     patch.object(QInputDialog, 'getItem', return_value=('de_train', True)) as question,
 ):
@@ -280,7 +282,7 @@ assert w.svr.fields['hdr_percent'].value() == 0 and w.session.proof_current()
 w.workspace.settings_changed(dict(crf=18))
 assert not w.session.proof_current()
 w.workspace.save_to(path)
-w.workspace.load(core.ROOT / 'examples/custom.txt')
+w.workspace.load(stock / 'custom.txt')
 w.loop.setChecked(False)
 w.playlist.enable_rows(False, [1])
 w.playlist.play_all()
@@ -369,7 +371,7 @@ assert 'boot-1' in w.setup_page.detail.toPlainText()
 # Relinking applies to every occurrence. A sidecar update has its own backup.
 missing = folder / 'old' / 'take.replay'
 real = folder / 'take.replay'
-real.write_bytes((core.ROOT / 'examples' / 'dust compressed.replay').read_bytes())
+real.write_bytes((stock / 'dust compressed.replay').read_bytes())
 ini = folder / 'take.replay.ini'
 original = b'# keep\r\nspeed=0.5\r\nstart=10\r\nend=63\r\nfov=85\r\n'
 ini.write_bytes(original)
@@ -420,7 +422,7 @@ assert load_project(my_edit)[0] == w.playlist.clips
 
 # Save must not wait for the background validator. Deliberately freeze its
 # first read instead of relying on the test host to meet a timing threshold.
-sample = core.read_playlist(core.ROOT / 'examples/playlist.txt')[0][0]
+sample = core.read_playlist(stock / 'playlist.txt')[0][0]
 many = folder / 'large.svrproject'
 save_project(many, [sample] * 1200, [], w.workspace.options, 0, 10)
 assert w.workspace.load(many)

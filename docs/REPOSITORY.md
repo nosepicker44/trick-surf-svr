@@ -61,6 +61,14 @@ The native launcher in `src/svr_launcher/` starts a local game session. [game_tr
 | `dist/`, `release-assets/` | The packager writes verified archives and checksums to `dist/`. Existing release snapshots in `release-assets/` stay separate. |
 | `editor-data/`, `tricksurf-downloads/` | Private preferences, recovery files, diagnostics and downloaded recordings. Keep these out of releases. |
 
+## Keeping the example tour complete
+
+The [tour](../examples/playlist.txt) follows the [map catalog](../maps/catalog.json) in order. For each map, keep one unmodified player recording or a clearly labelled local demonstration at `examples/replays/<short name>/run.replay`. The short name drops `tsurf_` from the public map name. Its sibling `record.json` supplies the BSP stem, credit, provenance and SHA-256. The [tour tests](../tests/test_examples.py) check these files, the native timing and the release manifest. The [stock fixture generator](../tests/stock_fixtures.py) creates separate inputs for repeatable smoke checks.
+
+## Optional map tools
+
+[SourceUtils](https://github.com/Metapyziks/SourceUtils) provides C# readers for BSP, VPK and material data, with a WebGL viewer example. Its [compressed game lump reader](https://github.com/Metapyziks/SourceUtils/blob/e980f4f9c239c67386b820bc1a8c56c952908bb2/SourceUtils/ValveBsp/GameLump.cs) is a useful reference for static props. [srctools](https://srctools.readthedocs.io/en/stable/modules/bsp.html) can inspect BSP geometry, entities, materials and textures from Python. Keep either tool optional. A local test of srctools 2.7.0 read all 15 maps, but nine needed a separate read of compressed static prop data. Validate compressed lengths before using props for a preview.
+
 ## Before packaging
 
 Run `python3.14 tools/check.py --editor` after [building the editor](BUILD.md#2-build-the-desktop-editor). This covers offline behavior. Changes to playback or ordering also need the [stock-map smoke test](BUILD.md#stock-map-smoke-test). See [verification history](VERIFICATION.md) for previous game builds.

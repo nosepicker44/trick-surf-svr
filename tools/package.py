@@ -4,6 +4,7 @@ import csv
 import gzip
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import tarfile
@@ -47,6 +48,18 @@ data/shaders/convert_yuv444
 data/shaders/downsample
 data/shaders/mosample
 """.split()
+
+def example_recordings():
+    """Allow precisely one replay and its credit file for every bundled map."""
+    catalog = json.loads((ROOT / "maps/catalog.json").read_text(encoding="utf-8"))
+    for name in catalog:
+        if not re.fullmatch(r"tsurf_[a-z0-9_-]+", name):
+            raise ValueError(f"Invalid example map name: {name}")
+        folder = "examples/replays/" + name.removeprefix("tsurf_")
+        yield folder + "/run.replay"
+        yield folder + "/record.json"
+
+
 # Both apps share these sources and assets. Keep this explicit so local files stay local.
 APP_FILES = [
     "Install-TrickSurfCamera.ps1", "download_replays.py", "replay_editor.py",
@@ -63,7 +76,7 @@ APP_FILES = [
     "docs/images/home.png", "docs/images/hud.png", "docs/images/review.png",
     "docs/images/settings.png", "docs/images/shimmer.jpg", "docs/images/themes.jpg",
     "examples/playlist.txt", "examples/custom.txt", "examples/trick-links.txt", "examples/first-edit.svrproject",
-    "examples/dust compressed.replay", "examples/train.replay",
+    *example_recordings(),
     "examples/arrows-444.ini", "examples/editing-dnxhr.ini",
     "THIRD_PARTY.md", "licenses/editor-zlib.txt", "licenses/LGPL-3.0-only.txt", "licenses/GPL-3.0-only.txt",
     "licenses/FFmpeg-build.txt", "licenses/FFmpeg.txt", "licenses/MinHook.txt",

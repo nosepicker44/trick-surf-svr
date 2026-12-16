@@ -1,4 +1,5 @@
 """SVR desktop editor model. Paths, credits, sampling, API and render handoff."""
+from collections import Counter
 import ctypes as C
 from dataclasses import dataclass, field
 from functools import cache
@@ -97,6 +98,25 @@ def write_playlist(path, clips, tail=()):
         rows.extend(clip.comments)
         rows.append(clip.line(path.parent))
     save_bytes(path, ('\n'.join([*rows, *tail]) + '\n').encode('utf-8'))
+
+
+def match_recordings(folder, files):
+    """Match moved recordings without conflating same-named files from different maps."""
+    paths = list(dict.fromkeys(files))
+    names = Counter(p.name.casefold() for p in paths)
+    pairs = Counter((p.parent.name.casefold(), p.name.casefold()) for p in paths)
+    matches = {}
+    for path in paths:
+        parent, name = path.parent.name.casefold(), path.name.casefold()
+        candidate = folder / path.name
+        if names[name] > 1:
+            if not parent or pairs[parent, name] > 1:
+                continue
+            if folder.name.casefold() != parent:
+                candidate = folder / path.parent.name / path.name
+        if candidate.is_file():
+            matches[path] = candidate
+    return matches
 
 
 def record_metadata(file):

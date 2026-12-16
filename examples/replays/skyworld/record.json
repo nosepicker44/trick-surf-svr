@@ -1,0 +1,13 @@
+{
+  "map": "tsurf_skyworld",
+  "bsp": "tsurf_skyworld_fix",
+  "replay_path": "replays/skyworld/run.replay",
+  "source": "trick.surf",
+  "trick": "Pro C-Walk of Faith",
+  "player": "taunt",
+  "trick_id": 17420,
+  "player_id": 244,
+  "trick_url": "https://trick.surf/maps/tsurf_skyworld/tricks/pro-c-walk-of-faith",
+  "replay_url": "https://api.trick.surf/replays/c16d3fd641014a689dcb6bd8e53c5091.replay",
+  "sha256": "b095c6546ceb9f0ff4b89afa2a4cdfa1147d8a6972e2dc1ecf6016ce067a5039"
+}

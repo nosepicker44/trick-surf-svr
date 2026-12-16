@@ -147,17 +147,17 @@ def train(engine, clip, options, folder, index):
     print('Verified 1080p120 Train launch', index)
 
 
-def profiles(core, engine, folder):
+def profiles(core, engine, folder, stock):
     """Real encodes, including classic arrows and an independent MOV review."""
     import av
     from tricksurf import config, project
 
     dust = core.Clip(
         'de_dust2',
-        core.ROOT / 'examples/dust compressed.replay',
+        stock / 'dust compressed.replay',
         dict(range='full', title='Profile test', player='Zoë'),
     )
-    train_clip = core.Clip('de_train', core.ROOT / 'examples/train.replay', dict(range='full', title='Train'))
+    train_clip = core.Clip('de_train', stock / 'train.replay', dict(range='full', title='Train'))
     base = dict(
         engine.DEFAULTS,
         size='720p',
@@ -270,9 +270,15 @@ def main():
         sys.path.insert(1, str(app / 'build/editor-linux'))
     from tricksurf import core, engine, project
 
+    # The packaged Windows interpreter omits the script directory from sys.path.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from stock_fixtures import write_stock_fixtures
+
     require(core.RUNTIME == app, 'Wrong renderer root')
-    clips, _, settings, _, _ = project.load_project(app / 'examples/first-edit.svrproject')
-    require([c.enabled for c in clips] == [True, True, True, False], 'Wrong example project')
+    output.mkdir(parents=True)
+    stock = write_stock_fixtures(output)
+    clips, _, settings, _, _ = project.load_project(stock / 'timing.svrproject')
+    require([c.enabled for c in clips] == [True, True, True, False], 'Wrong timing fixture')
     authored = engine.DEFAULTS | settings
     opts = dict(authored, size='720p', samples=2, preset='ultrafast', crf=0, fade=0)
     rec = core.Recording(clips[0])
@@ -289,7 +295,6 @@ def main():
         text = re.sub(r'(?m)^(?:steam|other)_path=.*\n?', '', ini.read_text(encoding='utf-8'))
         ini.write_text(text.rstrip() + '\nother_path=' + path + '\n', encoding='utf-8')
 
-    output.mkdir(parents=True)
     print('Writing logs and movies to', output, flush=True)
     with (
         patch.object(core, 'find_game', return_value=game),
@@ -303,7 +308,7 @@ def main():
         for index in range(1, args.train_runs + 1):
             train(engine, clips[2], authored, output, index)
         if args.profiles:
-            profiles(core, engine, output)
+            profiles(core, engine, output, stock)
 
 
 if __name__ == '__main__':

@@ -12,7 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from PySide6.QtWidgets import QApplication, QWidget
 
-from tricksurf import ROOT, engine, scene
+from stock_fixtures import write_stock_fixtures
+from tricksurf import engine, scene
 from tricksurf.storage import file_stamp
 from tricksurf.themes import THEMES
 from tricksurf.ui import pages
@@ -140,7 +141,7 @@ with (
     patch.object(engine.Engine, 'run', lambda job, report: attempts.append(job.movie)),
 ):
     pages.SETTINGS.write_text('{"setup_done": true, "auto_live": false}', encoding='utf-8')
-    project = ROOT / 'examples/first-edit.svrproject'
+    project = write_stock_fixtures(Path(tmp)) / 'timing.svrproject'
     windows = [Editor(project), Editor(project)]
     try:
         for window in windows:

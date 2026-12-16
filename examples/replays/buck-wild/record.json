@@ -1,0 +1,13 @@
+{
+  "map": "tsurf_buck-wild",
+  "bsp": "tsurf_buck-wild",
+  "replay_path": "replays/buck-wild/run.replay",
+  "source": "trick.surf",
+  "trick": "Hard Main Wrap Mayhem",
+  "player": "goblin",
+  "trick_id": 2811,
+  "player_id": 56,
+  "trick_url": "https://trick.surf/maps/tsurf_buck-wild/tricks/hard-main-wrap-mayhem",
+  "replay_url": "https://api.trick.surf/replays/4c7b6f9be8f34bc58b219062e03f11a2.replay",
+  "sha256": "9273f216d1cc8d779ff8a537a0928dd238f127841f63cda081d5725fc2a3ddcc"
+}

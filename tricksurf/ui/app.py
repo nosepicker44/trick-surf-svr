@@ -213,7 +213,7 @@ class Editor(QWidget):
         right.addLayout(row(self.path,button('Replace', lambda: self.workspace.add_file(True))))
         self.map = QLineEdit()
         self.map.setPlaceholderText('Map name without .bsp')
-        names = sorted({'de_dust2', 'de_train', *(entry['bsp'] for entry in CATALOG.values())})
+        names = sorted({entry['bsp'] for entry in CATALOG.values()})
         suggestions = QCompleter(names, self.map)
         suggestions.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         suggestions.setFilterMode(Qt.MatchFlag.MatchContains)

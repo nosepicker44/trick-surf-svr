@@ -1,0 +1,13 @@
+{
+  "map": "tsurf_parc_colore",
+  "bsp": "tsurf_parc_colore_b06",
+  "replay_path": "replays/parc_colore/run.replay",
+  "source": "trick.surf",
+  "trick": "Violet Liquid",
+  "player": "prog",
+  "trick_id": 7702,
+  "player_id": 20679,
+  "trick_url": "https://trick.surf/maps/tsurf_parc_colore/tricks/violet-liquid",
+  "replay_url": "https://api.trick.surf/replays/bf03d70cdff242b1818cd993b1d78312.replay",
+  "sha256": "f12798b3a6b60d3fbc34b21ee769c9e42e0bc0109404df77d7181b53e013ecd7"
+}

@@ -4,17 +4,29 @@ For editor controls and walkthroughs, open the [offline guide](../START-HERE.htm
 
 ## Render a playlist directly
 
+The [map tour](../examples/playlist.txt) plays one timed recording on each of the 15 [bundled maps](MAPS.md) in catalog order. Fourteen runs have the original trick and player credits. The Grid entry, *Grid · Bonus ramp*, is a scripted offline CS:S demonstration with no leaderboard rank.
+
+**Install the maps first.** The native launcher checks for each BSP before capture. An editor render of the tour installs all 15 maps. To install manually, decompress the supplied `maps/*.bsp.bz2` files into `cstrike/custom/svr_tricksurf/maps/` in your CS:S installation, preserving each `.bsp` filename. Only Appreciation and Compact are required for [Five custom cuts](../examples/custom.txt).
+
 With Steam running and CS:S closed, run these commands in PowerShell from the extracted Windows app. Replace the game folder with the one containing `cstrike_win64.exe`. Install the camera once per release, then choose a new output filename for each run.
 
 ```powershell
 .\Install-TrickSurfCamera.ps1 -GameDirectory 'D:\SteamLibrary\steamapps\common\Counter-Strike Source'
-.\svr_launcher64.exe cstrike_steam.ini --playlist ".\examples\playlist.txt" --output ".\stock.mp4"
+.\svr_launcher64.exe cstrike_steam.ini --playlist ".\examples\playlist.txt" --output ".\tour.mp4"
 .\svr_launcher64.exe cstrike_steam.ini --playlist ".\examples\custom.txt" --output ".\cuts.mp4" --theme mono
 ```
 
-The [stock playlist](../examples/playlist.txt) uses Dust II, Train and Dust II in that order. At the shipped settings, expect 256 frames. The [five-cut example](../examples/custom.txt) produces 542 frames. Its first four entries set their own themes, so only the last inherits the launch theme.
+The command for `custom.txt` uses **Mono** as the movie theme. The first four cuts keep their own theme choices, and the fifth inherits Mono. The two opening cuts use *Pink Ambulance* by **prog** on Appreciation. The third changes maps for *Bingo* by **c** on Compact. The last two cuts return to Appreciation.
 
 Use UTF-8 text with one `map|replay-path` entry per line. Append `|key=value` for each override. Resolve relative replay paths from the playlist directory. Leave spaces unquoted inside the file. Map names accept 1–127 ASCII letters, digits, underscores or hyphens. Omit the `.bsp` extension. Blank lines and lines beginning with `#` are ignored. Repeated entries are kept in order.
+
+For a small playlist, save these lines in `examples/my-cuts.txt`. The first row uses the recorded timed interval. The second turns 40 ticks from the same file into a one-second shot. The third switches to Compact and plays at 1.25× speed.
+
+```text
+tsurf_appreciation_b09|replays/appreciation/run.replay
+tsurf_appreciation_b09|replays/appreciation/run.replay|start=300|end=339|speed=0.5|hold_in_ms=100|hold_out_ms=100|smooth=0|fov=75|hud_theme=ember|fade_in_ms=0|fade_out_ms=0
+tsurf_compact_b04|replays/compact/run.replay|speed=1.25|hud_theme=mono|accent=#A6FFBD|fade_in_ms=0
+```
 
 The editor also opens version 1 `.svrproject` JSON files, including [the bundled project](../examples/first-edit.svrproject). Projects keep marker names, disabled occurrences, the editing position and output settings. Save incomplete edits in a project. Use **File → Export enabled playlist** to create a `.txt` for the launcher. Apply equivalent profile settings if you need the same output as the project.
 
@@ -40,8 +52,8 @@ accent=#FFB25E
 **For one appearance**, add options after the path, separated by pipes. Values on a playlist line take priority over the matching file settings. The second entry below restores normal speed, clears the hold and inherits the movie’s theme and accent.
 
 ```text
-tsurf_shimmer_b01|run.replay
-tsurf_shimmer_b01|run.replay|speed=1|hold_out_ms=0|hud_theme=auto|accent=auto
+tsurf_appreciation_b09|replays/appreciation/run.replay
+tsurf_appreciation_b09|replays/appreciation/run.replay|speed=1|hold_out_ms=0|hud_theme=auto|accent=auto
 ```
 
 Omit a key to inherit it. Set a key to `auto` to bypass the file setting and restore its underlying default. For example, `speed=auto` selects 1× and `start=auto|end=auto` clears both saved endpoints. The editor reads sidecars automatically. **Import .ini** merges settings into selected cuts. **Export overrides** writes a separate file. **Update file defaults** backs up an existing sidecar and merges only the active cut’s overrides. **Clear overrides** restores inheritance.
@@ -78,8 +90,8 @@ Use whole numbers for static settings except speed. The field delimiter is a lit
 A track contains up to 4096 `tick:value` pairs separated by commas. Use unique, strictly increasing ticks in the original recording. Each line or sidecar sets the whole track. Rate, FOV and offsets interpolate linearly and hold the nearest value outside the points. A freeze adds time only if its tick lies within the cut. Set `speed_keys=auto` or `fov_keys=auto` to remove an inherited curve before using a constant.
 
 ```text
-de_dust2|dust compressed.replay|start=11|end=80|speed_keys=11:0.5,41:1,80:2|fov_keys=11:75,60:95,80:80|freeze=50:300
-de_dust2|dust compressed.replay|camera=cinematic|camera_z=10:0,80:36|camera_yaw=10:0,80:15
+tsurf_appreciation_b09|replays/appreciation/run.replay|start=300|end=369|speed_keys=300:0.5,330:1,369:2|fov_keys=300:85,339:65,369:85|freeze=339:300
+tsurf_appreciation_b09|replays/appreciation/run.replay|start=300|end=369|camera=cinematic|camera_z=300:0,339:18,369:0|camera_yaw=300:0,339:17,369:0
 ```
 
 Use **Design HUD & presets** to generate `hud_layout`. The component order is credit, speed and keys. For example, `-65,-85,-85,85,85,85,-1,-1,-1,120,120,110,95,110,2` sets the following fields.
@@ -92,7 +104,7 @@ Use **Design HUD & presets** to generate `hud_layout`. The component order is cr
 
 ### How long is a cut?
 
-At a constant speed and 100 recorded ticks per second, duration in seconds is `(end - start + 1) / (100 × speed) + (hold_in_ms + hold_out_ms) / 1000`. Ticks 30–69 at 0.5× with two 100 ms holds take exactly one second. Playback speed changes how quickly the camera advances. The HUD still reports recorded velocity and the button mask from the source tick. Turning and strafing remain independent.
+At a constant speed and 100 recorded ticks per second, duration in seconds is `(end - start + 1) / (100 × speed) + (hold_in_ms + hold_out_ms) / 1000`. Ticks 300–339 at 0.5× with two 100 ms holds take exactly one second. Playback speed changes how quickly the camera advances. The HUD still reports recorded velocity and the button mask from the source tick. Turning and strafing remain independent.
 
 With speed keyframes, SVR integrates the time spent between successive source ticks at the changing rate. Each freeze adds its duration once. The editor and renderer use the same native calculation.
 
@@ -106,10 +118,10 @@ The raw launcher produces one MP4 or MOV per playlist. The editor also offers se
 
 Use the map stem that CS:S can load with its `map` command. For example, a collection indexed under `tsurf_shimmer` can use the installed BSP `tsurf_shimmer_b01.bsp`. Install uncompressed BSPs under `cstrike/maps/` or `cstrike/custom/<pack>/maps/`, along with any map-specific materials and models.
 
-For a downloaded collection, the sibling `record.json` supplies the trick and player when the basename in `replay_path` matches the replay file. For a replay named `run.replay`, use the following fields.
+For the bundled examples and downloaded collections, a sibling `record.json` supplies the trick and player when the basename in `replay_path` matches the replay file. Keep each replay in its own folder so that files named `run.replay` have distinct credits. For the Appreciation example, the relevant fields look like this.
 
 ```json
-{"trick":"Alcatraz","player":"agent liq","replay_path":"replays/run.replay"}
+{"trick":"Pink Ambulance","player":"prog","replay_path":"replays/appreciation/run.replay"}
 ```
 
 A missing sidecar also permits folder attribution for a 32-hex-digit replay ID under `Tier N/Trick [id]/Player [id]/`. Otherwise the renderer uses the replay filename stem. Credits and paths support UTF-8.

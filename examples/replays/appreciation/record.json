@@ -1,0 +1,13 @@
+{
+  "map": "tsurf_appreciation",
+  "bsp": "tsurf_appreciation_b09",
+  "replay_path": "replays/appreciation/run.replay",
+  "source": "trick.surf",
+  "trick": "Pink Ambulance",
+  "player": "prog",
+  "trick_id": 11521,
+  "player_id": 20679,
+  "trick_url": "https://trick.surf/maps/tsurf_appreciation/tricks/pink-ambulance",
+  "replay_url": "https://api.trick.surf/replays/bd8c8b3b18e94522bb3093e70196d381.replay",
+  "sha256": "5570141a65870522ecba2ac27a770846fe60b2ff199772e5ad0797c176d6788e"
+}

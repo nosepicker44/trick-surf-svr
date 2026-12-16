@@ -6,13 +6,14 @@ from unittest.mock import patch
 
 from tricksurf import core as editor
 from tricksurf.scene import Scene, lump
+from stock_fixtures import write_stock_fixtures
 from test_download_replays import SampleApi
 
 
 class PlaylistTests(unittest.TestCase):
     def test_relative_paths_order_repeats_and_comments(self):
-        clips, tail = editor.read_playlist(editor.ROOT / 'examples/custom.txt')
         with tempfile.TemporaryDirectory() as tmp:
+            clips, tail = editor.read_playlist(write_stock_fixtures(Path(tmp)) / 'custom.txt')
             out = Path(tmp) / '新.txt'
             editor.write_playlist(out, clips, tail)
             self.assertEqual((clips, tail), editor.read_playlist(out))
@@ -53,7 +54,7 @@ class PreviewTests(unittest.TestCase):
         self.batch = self.library.resolve('https://trick.surf/maps/tsurf_concretejungle/tricks/fish')
 
     def test_clock_and_sample(self):
-        clips, _ = editor.read_playlist(editor.ROOT/'examples/custom.txt')
+        clips, _ = editor.read_playlist(write_stock_fixtures(self.root) / 'custom.txt')
         r = editor.Recording(clips[1])
         self.assertEqual((100, 30, 69), (r.count, r.start, r.end))
         self.assertEqual(1000, r.duration_ms)
@@ -110,8 +111,7 @@ class PreviewTests(unittest.TestCase):
         self.assertTrue(errors)
 
     def test_sidecar_inheritance_and_failed_preflight(self):
-        path = self.root/'train.replay'
-        path.write_bytes((editor.ROOT/'examples/train.replay').read_bytes())
+        path = write_stock_fixtures(self.root) / 'train.replay'
         path.with_name('train.replay.ini').write_text('speed=0.25\nfov=60\nstart=15\n')
         clip = editor.Clip('de_train', path, {'speed':'auto','end':'15'})
         r = editor.Recording(clip)

@@ -115,7 +115,7 @@ Omit `--linux` to build only the Windows and source ZIPs. On Windows, `publish.c
 | `SourceDemoRender-TrickSurf-source.zip` | Development tree under `source/`, including project files, tests, documentation, configurations and map catalog |
 | `*.sha256` | One checksum file per archive |
 
-Both apps include the Windows renderer, editor modules, map pack, camera installer, downloader, examples, notices, one offline guide and one copy of the MP4. The source ZIP omits prebuilt runtimes, downloaded dependencies, BSPs and video. The SDK and FFmpeg development files are separate inputs.
+All three archives include the map tour, five custom cuts, camera project and the selected replay files with their `record.json` credits. Keep the relative paths under `examples/replays/` intact. Both apps also include the Windows renderer, editor modules, map pack, camera installer, downloader, notices, one offline guide and one copy of the MP4. The source ZIP omits prebuilt runtimes, downloaded dependencies, BSPs and video. The SDK and FFmpeg development files are separate inputs.
 
 The source ZIP uses the paths returned by `git ls-files` and reads their current contents from disk. Stage added, renamed and removed paths before packaging. In an extracted source ZIP, edit `SOURCE_FILES.txt` to reflect those changes. Both app archives use the explicit `APP_FILES` list in `tools/package.py` for shared code and assets. Update it when moving modules, images or the stylesheet. The [layout tests](../tests/test_layout.py) check that the assembled package works outside the checkout.
 
@@ -125,7 +125,7 @@ From `dist/`, run `sha256sum -c SourceDemoRender-TrickSurf-*.sha256` for the che
 
 ### Stock-map smoke test
 
-Use the **source tree** for the test script and the **extracted Windows app** for the runtime. With Steam running and CS:S closed, select the directory containing `cstrike_win64.exe`. Put `ffmpeg` and `ffprobe` on PATH and use the shipped profile.
+Use the **source tree** for the test script and the **extracted Windows app** for the runtime. The script generates its own synthetic Dust II and Train traces in a temporary directory. These fixtures are separate from the public map tour. With Steam running and CS:S closed, select the directory containing `cstrike_win64.exe`. Put `ffmpeg` and `ffprobe` on PATH and use the shipped profile.
 
 ```powershell
 $app = 'D:\SVR'
@@ -148,18 +148,19 @@ python3.14 -B tests/studio_smoke.py "/path/to/TrickSurf" "/path/to/steamapps/com
 & "$app\editor-runtime\python.exe" -B .\tests\studio_smoke.py $app 'D:\SteamLibrary\steamapps\common\Counter-Strike Source' 'D:\test-output'
 ```
 
-Expect exact live source ticks 50 and 49, then a shutter sample between them. The example uses a fixed 50% HDR scale. The script compares ten live images to sampled RGB channels in a 119-frame lossless proof. A mean absolute error of 15 or more on any checked frame warrants investigation on this static scene. The proof includes a still interval and its reviewed copy must match by SHA-256. Both Stop tests must leave no movie or staging file. If the finalization test misses that short phase, run again with a new output directory and inspect the session logs. The last launch captures 120 Train frames at 1920×1080. Use `--train-runs 5` to repeat that startup check.
+The [fixture generator](../tests/stock_fixtures.py) creates the test recordings and timing project in `stock/` under the new output directory. Expect exact live source ticks 50 and 49, then a shutter sample between them. The fixture uses a fixed 50% HDR scale. The script compares ten live images to sampled RGB channels in a 119-frame lossless proof. A mean absolute error of 15 or more on any checked frame warrants investigation on this static scene. The proof includes a still interval and its reviewed copy must match by SHA-256. Both Stop tests must leave no movie or staging file. If the finalization test misses that short phase, run again with a new output directory and inspect the session logs. The last launch captures 120 Train frames at 1920×1080. Use `--train-runs 5` to repeat that startup check.
 
 Add `--profiles` to exercise the INI round trip, a two-map 4:4:4 all-keyframe H.264 job and a DNxHR SQ MOV. This checks for rendered direction arrows, 120 and 60 keyframes respectively, stereo AAC and a byte-identical reviewed MOV. These jobs include game audio and need a working audio output device.
 
 ### Desktop checks
 
-1. Open `examples/custom.txt` and select the second occurrence. Check source ticks 0–99, timed markers 10–80 and the one-second half-speed cut at ticks 30–69. Confirm the UTF-8 credit for Zoë.
-2. Scrub in both directions, set new endpoints and change the HUD. Check live speed, keys, accent, motion blur and fade bypass. Switch maps. Confirm local edits make no TrickSurf requests.
-3. Save and reopen the playlist. Verify repeated entries keep their own settings. Restore the original second cut for **Final preview**. Check frame 48 at tick 45, save the unchanged MP4 with **Render clip**, then compare hashes. Editing the theme should leave review.
-4. Stop a longer render after progress starts. Check that the requested destination is absent. Test the automatic Live CS:S preference in **Defaults** and both capture modes in **SVR settings**.
-5. Open `examples/first-edit.svrproject`. Verify the enabled clips schedule 119, 84 and 120 frames when exported separately and 323 frames when joined. Check the freeze at tick 50, raised second camera and disabled last entry. Retry an interrupted output without replacing the others.
-6. Reopen a project containing a missing replay. Relink it, undo and redo the change, then recover an autosave. Confirm **Start offline** never starts a game while browsing cuts.
+1. Choose **Start offline** and open **Home → Example / All 15 TrickSurf maps**. Check that `examples/playlist.txt` has one playable entry per catalogued BSP in order. Verify the original credits on the 14 player recordings, including *!fish* by **pls** on Concrete Jungle. Check the scripted Grid demonstration and its offline source in `examples/replays/grid/record.json`.
+2. Open **Example / Five custom cuts** (`examples/custom.txt`). Select the second *Pink Ambulance* by **prog** occurrence on Appreciation. Check ticks 300–339, speed 0.5×, 100 ms holds at both ends, 75° FOV and Ember. Expect one second or 120 frames at 120 fps. Row 3 should switch to *Bingo* by **c** on Compact.
+3. Scrub in both directions, set new endpoints and change the HUD. Check live speed, keys, accent, motion blur and fade bypass. Switch maps. Confirm local edits make no TrickSurf requests.
+4. Export the enabled playlist and reopen it. Verify repeated entries keep their own settings. Restore the original second cut for **Final preview**. At 120 fps with eight samples, frame 48 should display tick 315. Save the unchanged MP4 with **Render clip**, then compare hashes. Editing the theme should leave review.
+5. Stop a longer render after progress starts. Check that the requested destination is absent. Test the automatic Live CS:S preference in **Defaults** and both capture modes in **SVR settings**.
+6. Open **Example / Camera and timing project** (`examples/first-edit.svrproject`). Verify 323 frames for the three enabled cuts joined at 120 fps. Check the speed ramp on Appreciation from tick 300 to 369, the freeze at 339, the raised camera on the second cut, the Compact cut at ticks 230–329 and the disabled last entry. Retry an interrupted output without replacing the others.
+7. Reopen a project containing a missing replay. Relink it, undo and redo the change, then recover an autosave. Confirm **Start offline** never starts a game while browsing cuts.
 
 For shared encoder changes, play an ordinary offline demo and exercise `startmovie` with audio disabled and enabled. Check both tracks with `ffprobe`. The `aac` profile prefers Media Foundation and tries FFmpeg’s software AAC when the transform cannot open. Check `encoder_log.txt` for the selected implementation. The standard TrickSurf profile remains silent.
 

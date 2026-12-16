@@ -1,3 +1,51 @@
-de_dust2|dust compressed.replay
-de_train|train.replay
-de_dust2|dust compressed.replay
+# TrickSurf map tour / 15 maps, one recording per map
+# Open this file from Home or choose File > Open project or playlist.
+# Each row uses BSP stem|relative replay path|optional overrides.
+# The adjacent record.json supplies the trick and player. Keep it beside run.replay.
+# The first cut uses the movie theme. The next three show per-clip themes.
+# A bare row plays the entire timed run. Try a shorter cut in custom.txt.
+
+# 01  Appreciation · Pink Ambulance by prog
+tsurf_appreciation_b09|replays/appreciation/run.replay
+
+# 02  Buck-Wild · Hard Main Wrap Mayhem by goblin
+tsurf_buck-wild|replays/buck-wild/run.replay|hud_theme=mono
+
+# 03  Compact · Bingo by c
+tsurf_compact_b04|replays/compact/run.replay|hud_theme=ember
+
+# 04  Concrete Jungle · !fish by pls (the tutorial run)
+tsurf_concretejungle_b16|replays/concretejungle/run.replay|hud_theme=classic
+
+# 05  Greatriver xdre4m · all of r4 by jollymarmot63
+tsurf_greatriver_xdre4m_b07fix|replays/greatriver_xdre4m/run.replay
+
+# 06  Grid · Offline CS:S demonstration · no leaderboard entry
+tsurf_grid_b01|replays/grid/run.replay
+
+# 07  Innovation · Kill The Spider by jollymarmot63
+tsurf_innovation_b01|replays/innovation/run.replay
+
+# 08  Instant Death · Sisyphus by positive pedro
+tsurf_instantdeath_b08|replays/instantdeath/run.replay
+
+# 09  Japan PTAD · Oza's Walk To Opposite House by Kenos
+tsurf_japan_ptad_b05|replays/japan_ptad/run.replay
+
+# 10  Machine · Box Rise by suki xs
+tsurf_machine_b07|replays/machine/run.replay
+
+# 11  Parc Colore · Violet Liquid by prog
+tsurf_parc_colore_b06|replays/parc_colore/run.replay
+
+# 12  Shimmer · End Credits by Mason
+tsurf_shimmer_b01|replays/shimmer/run.replay
+
+# 13  Ski 2 · Shrine by Kenos
+tsurf_ski_2_gxds06_fix|replays/ski_2/run.replay
+
+# 14  Skyworld · Pro C-Walk of Faith by taunt
+tsurf_skyworld_fix|replays/skyworld/run.replay
+
+# 15  Strafes · Easy Super EZ Strafe by чевапчичччч
+tsurf_strafes_b02|replays/strafes/run.replay

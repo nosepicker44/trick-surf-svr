@@ -1,0 +1,13 @@
+{
+  "map": "tsurf_concretejungle",
+  "bsp": "tsurf_concretejungle_b16",
+  "replay_path": "replays/concretejungle/run.replay",
+  "source": "trick.surf",
+  "trick": "!fish",
+  "player": "pls",
+  "trick_id": 16243,
+  "player_id": 18698,
+  "replay_url": "https://api.trick.surf/replays/1672b5b3a1aa4220be49fe7d670bcd89.replay",
+  "trick_url": "https://trick.surf/maps/tsurf_concretejungle/tricks/fish",
+  "sha256": "0544598670499a0e87947ec17f9a52a897d4ef7fe4da83fd6e8bd3770d6d77c2"
+}

@@ -1,0 +1,13 @@
+{
+  "map": "tsurf_machine",
+  "bsp": "tsurf_machine_b07",
+  "replay_path": "replays/machine/run.replay",
+  "source": "trick.surf",
+  "trick": "Box Rise",
+  "player": "suki xs",
+  "trick_id": 12230,
+  "player_id": 13870,
+  "trick_url": "https://trick.surf/maps/tsurf_machine/tricks/box-rise",
+  "replay_url": "https://api.trick.surf/replays/3fb72fe07ff2440eb13c80356aa235df.replay",
+  "sha256": "ba23cc69f80bdf75e2742d4e66b1437133285fcf96579a52a2ba5ace9834523e"
+}

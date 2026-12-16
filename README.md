@@ -24,11 +24,13 @@ On GitHub, open **Releases** and download the asset for your platform. **Code �
 
 Use **START-HERE.html** in either extracted app or press **F1** in the editor. Both apps include the 90-second chaptered *Replay to MP4* tutorial and 15 compressed community maps. The source edition includes the written walkthrough and the tools to generate the guide.
 
-## Try the stock maps
+## Try all 15 TrickSurf maps
 
-1. Start Steam, launch Windows x64 CS:S (App 240) once, then close the game. Keep Steam running. On first launch choose **Start offline** to edit without touching the installation or **Connect Live CS:S** to start the game.
-2. On **Home**, choose **Five custom cuts**. Select the second entry for a one-second half-speed shot. The [stock examples](docs/GUIDE.md#first-render) need no TrickSurf download.
-3. Drag the graph, mark ticks with **I** and **O** and play with **Space**. Choose **Theme & HUD** for the credit, keys and speed. **Render clip** saves a new movie. **Render playlist** joins enabled entries in order. Check the preflight summary and choose **Render now**.
+Choose **Start offline** and click **Open map tour** on Home. The [tour playlist](examples/playlist.txt) includes one timed recording per [catalogued map](docs/MAPS.md), in order. Fourteen runs carry their original trick and player credits. The Grid clip is a scripted offline CS:S demonstration. All 17 Grid leaderboards were empty when the tour was assembled. No replay download is needed.
+
+1. Click **Play all** or select a row and press **Space**. Drag the graph to scrub and set endpoints with **I** and **O**. The Concrete Jungle row contains *!fish* by **pls** from the [video tutorial](docs/GUIDE.md#tutorial).
+2. To see how one replay can make several shots, open **Home → Example / Five custom cuts**. The [second entry](examples/custom.txt) turns 40 ticks of *Pink Ambulance* by **prog** into a [one-second half-speed clip](docs/GUIDE.md#first-render). The camera and timing project adds keyframes and a freeze.
+3. For game graphics and export, start Steam, launch Windows x64 CS:S (App 240) once, then close the game and leave Steam running. **Live CS:S** and editor renders install the replay camera and required maps. Use **Render clip** for the current shot or **Render playlist** for all enabled rows in order. Check the summary and choose **Render now**.
 
 ## Find a specific task
 
@@ -37,7 +39,7 @@ Use **START-HERE.html** in either extracted app or press **F1** in the editor. B
 | Follow the !fish video or get a public replay | [Chapter list](docs/GUIDE.md#tutorial) · [Downloads and API traffic](docs/GUIDE.md#downloads) |
 | Set up a replay or troubleshoot the game | [Editing](docs/GUIDE.md#editing) · [Maps and credits](docs/MAPS.md) · [Troubleshooting](docs/GUIDE.md#troubleshooting) |
 | Adjust appearance and export | [Customization](docs/GUIDE.md#customization) · [Defaults](docs/GUIDE.md#defaults) · [Rendering](docs/GUIDE.md#rendering) |
-| Automate a batch or hand-edit a playlist | [CLI and per-file reference](docs/RENDERING.md) · [Example playlist](examples/custom.txt) |
+| Automate a batch or hand-edit a playlist | [CLI and per-file reference](docs/RENDERING.md) · [Map tour](examples/playlist.txt) · [Five custom cuts](examples/custom.txt) |
 | Find the code and build the app | [Repository guide](docs/REPOSITORY.md) · [Build, test and package](docs/BUILD.md) |
 | Review past releases | [Verification history](docs/VERIFICATION.md) · [Changes](CHANGELOG.TXT) |
 

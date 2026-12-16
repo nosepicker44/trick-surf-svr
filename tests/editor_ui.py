@@ -17,6 +17,7 @@ from tricksurf.storage import file_stamp
 from tricksurf.ui import pages
 from tricksurf.ui.app import Editor, STYLE
 from tricksurf.ui.widgets import Browser
+from stock_fixtures import write_stock_fixtures
 from test_download_replays import SampleApi
 
 
@@ -41,17 +42,29 @@ app.setStyle('Fusion')
 app.setStyleSheet(STYLE)
 
 scratch = TemporaryDirectory()
+stock = write_stock_fixtures(Path(scratch.name))
 pages.SETTINGS = Path(scratch.name)/'test.json'
-with patch.object(scene, 'find_game', side_effect=ValueError('No game installed')):
+with (
+    patch.object(scene, 'find_game', side_effect=ValueError('No game installed')),
+    patch.object(scene.maps, 'MAPS', Path(scratch.name) / 'no-maps'),
+):
     editor = Editor()
     editor.show()
     wait(lambda: not editor.playlist.loading)
     assert editor.status.text() == '' and editor.scene_label.text() == 'Route only'
-    assert 'de_dust2.bsp' in editor.scene_label.toolTip()
+    assert editor.playlist.clip.map + '.bsp' in editor.scene_label.toolTip()
 assert editor.pages.currentWidget() is editor.setup_page and not editor.session.pending_live and not editor.session.job
 editor.session.choose_start(False)
 assert editor.pages.currentWidget() is editor.home
-assert not editor.home.findChild(pages.Banner).image.isNull()
+banner = editor.home.findChild(pages.Banner)
+assert not banner.image.isNull()
+with patch.object(core.downloads, 'urlopen') as requests:
+    banner.tour.click()
+    wait(lambda: len(editor.queue.model().records) == len(core.CATALOG))
+    assert editor.pages.currentWidget() is editor.workspace_page
+    assert [c.map for c in editor.playlist.clips] == [m['bsp'] for m in core.CATALOG.values()]
+    assert not editor.session.job and not requests.called
+editor.page(0)
 guide = Path(scratch.name)/'Zoë #1 雪'/'START-HERE.html'
 guide.parent.mkdir()
 with patch.object(core, 'ROOT', guide.parent), \
@@ -82,7 +95,7 @@ with patch.object(core, 'ROOT', guide.parent), \
     assert str(guide) in editor.status.text() and not http.called
 with patch.object(editor.session, 'begin_job') as start, patch.object(core.downloads,'urlopen') as http:
     editor.session.choose_start(True, connect=False)
-    editor.workspace.load(ROOT/'examples/custom.txt')
+    editor.workspace.load(stock / 'custom.txt')
     wait(lambda: start.called and not editor.playlist.loading)
     assert start.call_args.args[1] is None
     assert start.call_args.args[0][0].map == editor.playlist.clip.map
@@ -121,7 +134,7 @@ with patch.object(core,'DOWNLOADS',Path(scratch.name)/'downloads'):
     assert editor.playlist.rec.info['speed'] == .75
     editor.workspace.dirty = False
     wait(lambda: not editor.playlist.loading)
-editor.workspace.load(ROOT / 'examples/custom.txt')
+editor.workspace.load(stock / 'custom.txt')
 editor.queue.setCurrentRow(1)
 wait(lambda: not editor.playlist.loading)
 assert editor.playlist.rec.duration_ms == 1000
@@ -170,4 +183,5 @@ browser.close()
 editor.workspace.dirty = False
 wait(lambda: not editor.playlist.loading and not editor.setup_page.busy)
 editor.close()
+wait(lambda: not editor.isVisible())
 print('Desktop UI passed')

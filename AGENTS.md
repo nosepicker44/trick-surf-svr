@@ -10,7 +10,7 @@
 | `src/svr_game/`, `src/svr_encoder/` | Scene sampling, HUD composition, and media encoding |
 | `bin/data/` | Tracked runtime configs and default profiles. Compiled shaders go to `bin/data/shaders/`. |
 | `download_replays.py`, `tricksurf/downloads.py` | Resolve public trick links, collect current CS:S leaderboard replays, and write SVR credits and an ordered playlist |
-| `examples/`, `tests/` | Stock-map fixtures, portable and Qt checks, guide and archive tests, and the smoke script run from source against an extracted app |
+| `examples/`, `tests/` | One replay and credit per catalog map, custom cuts and a sample project. Stock data is generated under temporary test directories by `tests/stock_fixtures.py`. |
 | `maps/catalog.json`, `tricksurf/maps.py` | Verified BSP names and hashes, Steam discovery, map installation and handoff to the renderer |
 | `replay_editor.py`, `tricksurf/ui/` | Desktop entry point, Qt controls, stylesheet and editor workflows |
 | `tricksurf/` | Qt-free playlist, project, storage, configuration, BSP and job modules. See the [repository map](docs/REPOSITORY.md). |
@@ -31,4 +31,4 @@ Preserve the conventional demo and Studio code paths when changing shared overla
 
 ## Documentation and distribution
 
-After editing the guide or template, run `python3 tools/build_guide.py` and include `START-HERE.html` in the source tree. The app guide adds the video during packaging. Keep the tutorial, map binaries, local preferences and downloads out of the source inventory. Track new source paths in Git or list them in `SOURCE_FILES.txt` for an exported tree. Add shared app files to `APP_FILES` in `tools/package.py`. Use `python3 tools/package.py --linux` to stage all three distributions after building both editor targets.
+After editing the guide or template, run `python3 tools/build_guide.py` and include `START-HERE.html` in the source tree. The app guide adds the video during packaging. Keep the tutorial, map binaries, local preferences and downloads out of the source inventory. Keep each curated sample at `examples/replays/<map without tsurf_>/run.replay` with its own `record.json`. Track new source paths in Git or list them in `SOURCE_FILES.txt` for an exported tree. Add shared app files to `APP_FILES` in `tools/package.py`. Use `python3 tools/package.py --linux` to stage all three distributions after building both editor targets.

@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
+from stock_fixtures import write_stock_fixtures
 from tricksurf import config, core, engine
 
 
@@ -119,8 +120,7 @@ class EngineTests(unittest.TestCase):
         'build the preview library first',
     )
     def test_live_theme_and_accent_precedence_on_repeated_clips(self):
-        replay = self.folder / 'train.replay'
-        shutil.copyfile(core.ROOT / 'examples/train.replay', replay)
+        replay = write_stock_fixtures(self.folder) / 'train.replay'
         replay.with_suffix('.replay.ini').write_text('hud_theme=ember\naccent=#0aBcDe\n')
 
         def live_style(options, **overrides):

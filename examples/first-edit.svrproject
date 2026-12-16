@@ -2,62 +2,57 @@
   "version": 1,
   "clips": [
     {
-      "file": "dust compressed.replay",
-      "map": "de_dust2",
+      "file": "replays/appreciation/run.replay",
+      "map": "tsurf_appreciation_b09",
       "options": {
-        "start": "11",
-        "end": "80",
-        "fov_keys": "11:85,50:65,80:85",
-        "speed_keys": "11:0.5,41:1,80:2",
-        "freeze": "50:300",
-        "hud_theme": "glacier",
-        "title": "Through the arch",
-        "player": "Zoë",
-        "hud_layout": "-65,-85,-85,85,85,85,13434111,11466487,4114126,120,120,110,95,110,2"
+        "start": "300",
+        "end": "369",
+        "fov_keys": "300:85,339:65,369:85",
+        "speed_keys": "300:0.5,330:1,369:2",
+        "freeze": "339:300",
+        "hud_theme": "glacier"
       },
       "comments": [],
       "enabled": true,
       "markers": {
-        "20": "Approach",
-        "50": "Freeze",
-        "72": "Exit"
+        "309": "Approach",
+        "339": "Freeze",
+        "361": "Exit"
       }
     },
     {
-      "file": "dust compressed.replay",
-      "map": "de_dust2",
+      "file": "replays/appreciation/run.replay",
+      "map": "tsurf_appreciation_b09",
       "options": {
-        "start": "11",
-        "end": "80",
-        "title": "Second angle",
+        "start": "300",
+        "end": "369",
         "camera": "cinematic",
-        "camera_z": "11:0,50:18,80:0",
-        "camera_yaw": "11:0,50:17,80:0",
+        "camera_z": "300:0,339:18,369:0",
+        "camera_yaw": "300:0,339:17,369:0",
         "hud_theme": "ember"
       },
       "comments": [],
       "enabled": true,
       "markers": {
-        "50": "Raised camera"
+        "339": "Raised camera"
       }
     },
     {
-      "file": "train.replay",
-      "map": "de_train",
+      "file": "replays/compact/run.replay",
+      "map": "tsurf_compact_b04",
       "options": {
-        "title": "Train",
-        "hud_theme": "mono",
-        "range": "full"
+        "start": "230",
+        "end": "329",
+        "hud_theme": "mono"
       },
       "comments": [],
       "enabled": true,
       "markers": {}
     },
     {
-      "file": "dust compressed.replay",
-      "map": "de_dust2",
+      "file": "replays/appreciation/run.replay",
+      "map": "tsurf_appreciation_b09",
       "options": {
-        "title": "Uncut alternate",
         "range": "full"
       },
       "comments": [],
@@ -83,6 +78,6 @@
     "preset": "fast"
   },
   "selected": 0,
-  "tick": 50,
+  "tick": 339,
   "original": null
 }

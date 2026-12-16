@@ -1,0 +1,13 @@
+{
+  "map": "tsurf_strafes",
+  "bsp": "tsurf_strafes_b02",
+  "replay_path": "replays/strafes/run.replay",
+  "source": "trick.surf",
+  "trick": "Easy Super EZ Strafe",
+  "player": "чевапчичччч",
+  "trick_id": 12161,
+  "player_id": 31147,
+  "trick_url": "https://trick.surf/maps/tsurf_strafes/tricks/easy-super-ez-strafe",
+  "replay_url": "https://api.trick.surf/replays/a4ebe377613c41e188b44277ed83fbf1.replay",
+  "sha256": "387f271ef46dacde79398973e1ae3bd48b9733b85e3d07df71c92e2931992f49"
+}

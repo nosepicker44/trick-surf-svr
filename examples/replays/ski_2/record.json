@@ -1,0 +1,13 @@
+{
+  "map": "tsurf_ski_2",
+  "bsp": "tsurf_ski_2_gxds06_fix",
+  "replay_path": "replays/ski_2/run.replay",
+  "source": "trick.surf",
+  "trick": "Shrine",
+  "player": "Kenos",
+  "trick_id": 17978,
+  "player_id": 12138,
+  "trick_url": "https://trick.surf/maps/tsurf_ski_2/tricks/shrine",
+  "replay_url": "https://api.trick.surf/replays/79407d6469974ad2b47361d4d328eafb.replay",
+  "sha256": "0fa75a4329b3033e9214bc52081be6569c123cd205d9b5170707203ccda02b7a"
+}

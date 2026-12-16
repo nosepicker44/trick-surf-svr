@@ -1,0 +1,13 @@
+{
+  "map": "tsurf_greatriver_xdre4m",
+  "bsp": "tsurf_greatriver_xdre4m_b07fix",
+  "replay_path": "replays/greatriver_xdre4m/run.replay",
+  "source": "trick.surf",
+  "trick": "all of r4",
+  "player": "jollymarmot63",
+  "trick_id": 13996,
+  "player_id": 42011,
+  "trick_url": "https://trick.surf/maps/tsurf_greatriver_xdre4m/tricks/all-of-r4",
+  "replay_url": "https://api.trick.surf/replays/667323a58c534413b918b8550618a7f0.replay",
+  "sha256": "6e382843525bd349394151937faee515ed436ad3b2a022471ff8428264b3062d"
+}

@@ -65,6 +65,7 @@ def check(root):
     assert s.values()['fps'] == 75 and s.values()['audio_enabled'] and s.values()['crf'] == 17
     assert s.values()['theme'] == w.workspace.options['theme'] == 'ember'
     assert w.themes['ember'].isChecked() and w.accent.lower() == THEMES['ember']
+    initial_overrides = w.playlist.clip.options.copy()
     designer = Designer(w)
     for theme, color in THEMES.items():
         for picker in (fields['theme'], w.defaults.fields['theme'], designer.theme):
@@ -74,7 +75,7 @@ def check(root):
         assert fields['input_active_color'].color().name() == color
         assert all(example.profile['hud_theme'] == theme for example in s.examples)
         assert designer.overrides()['hud_theme'] == theme
-        assert w.workspace.options['theme'] == 'ember' and w.playlist.clip.options == {}
+        assert w.workspace.options['theme'] == 'ember' and w.playlist.clip.options == initial_overrides
     designer.close()
     w.defaults.reset()
     s.reset()
