@@ -10,7 +10,11 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from tricksurf import engine
+from tricksurf import config, core, engine
+
+
+# Values from HudTheme in src/tricksurf/clip.h, independent of UI ordering.
+HUD_IDS = {'classic': 0, 'glacier': 1, 'mono': 2, 'ember': 3}
 
 
 class FakeProcess:
@@ -110,25 +114,57 @@ class EngineTests(unittest.TestCase):
             job.monitor(FakeProcess(data,[(2,0)]),data,lambda _:None)
         self.assertIsNone(job.image)
 
+    @unittest.skipUnless(
+        (core.RUNTIME / 'svr_preview64.dll' if os.name == 'nt' else core.ROOT / 'build/libsvr_preview.so').is_file(),
+        'build the preview library first',
+    )
+    def test_live_theme_and_accent_precedence_on_repeated_clips(self):
+        replay = self.folder / 'train.replay'
+        shutil.copyfile(core.ROOT / 'examples/train.replay', replay)
+        replay.with_suffix('.replay.ini').write_text('hud_theme=ember\naccent=#0aBcDe\n')
+
+        def live_style(options, **overrides):
+            rec = core.Recording(core.Clip('de_train', replay, overrides))
+            payload = engine.live_request(rec, rec.start, options)
+            return engine.HUD.unpack_from(payload)[:2]
+
+        self.assertEqual(live_style(engine.DEFAULTS), (3, 0x0ABCDE))
+        self.assertEqual(live_style(engine.DEFAULTS, hud_theme='auto', accent='auto'), (1, -1))
+        for theme, wire_id in HUD_IDS.items():
+            with self.subTest(theme=theme):
+                options = dict(engine.DEFAULTS, theme=theme)
+                self.assertEqual(live_style(options, hud_theme='auto', accent='auto'), (wire_id, -1))
+                self.assertEqual(live_style(engine.DEFAULTS, hud_theme=theme, accent='#000000'), (wire_id, 0))
+                self.assertEqual(live_style(options), (3, 0x0ABCDE))
+
     def test_stage_isolated_profile(self):
-        runtime = self.folder/'runtime'
-        session = self.folder/'session'
-        session.mkdir()
-        for d in ['cfg','profiles','shaders','input','games']:
-            (runtime/'data'/d).mkdir(parents=True)
-        source = runtime/'data/profiles/tricksurf.ini'
-        original = 'video_fps=120\nvelo_font=Arial\n'
-        source.write_text(original)
-        (runtime/'data/games/cstrike_steam.ini').write_text('args=-game cstrike -fullscreen -w 1920 -h 1080\n')
-        with patch.object(engine.core,'RUNTIME',runtime), patch.object(engine.os,'link'):
-            engine.stage(session,dict(engine.DEFAULTS, fps=60, samples=1, size='720p', theme='mono'))
-        self.assertEqual(source.read_text(),original)
-        profile = (session/'data/profiles/tricksurf.ini').read_text()
-        self.assertEqual(1,profile.count('video_fps='))
-        for line in ('video_fps=60','hud_theme=mono','motion_blur_enabled=0','velo_font=Arial'):
-            self.assertIn(line,profile)
-        self.assertIn('-w 1280 -h 720',(session/'data/games/cstrike_steam.ini').read_text())
-        self.assertFalse((session / 'data/cfg/svr_movie_start_user.cfg').exists())
+        runtime = self.folder / 'runtime'
+        for d in ('cfg', 'profiles', 'shaders', 'input', 'games'):
+            (runtime / 'data' / d).mkdir(parents=True)
+        profile = Path('data/profiles/tricksurf.ini')
+        base = Path('data/profiles/default.ini')
+        original = 'video_fps=120\nvelo_font=Arial\nhud_theme=classic\ninput_active_color=1 2 3 255\n'
+        (runtime / profile).write_text(original)
+        (runtime / base).write_text('video_fps=30\n')
+        game = Path('data/games/cstrike_steam.ini')
+        (runtime / game).write_text('args=-game cstrike -fullscreen -w 1920 -h 1080\n')
+        with patch.object(core, 'RUNTIME', runtime), patch.object(engine, 'BINARIES', ()):
+            for theme in HUD_IDS:
+                with self.subTest(theme=theme):
+                    session = self.folder / theme
+                    session.mkdir()
+                    options = dict(engine.DEFAULTS, fps=60, samples=1, size='720p', theme=theme)
+                    engine.stage(session, options)
+                    staged = config.parse_ini((session / profile).read_text(encoding='utf-8'))
+                    self.assertEqual(staged['hud_theme'], theme)
+                    self.assertNotIn('input_active_color', staged)
+                    self.assertEqual(staged['video_fps'], '60')
+                    self.assertEqual(staged['motion_blur_enabled'], '0')
+                    self.assertEqual(staged['velo_font'], 'Arial')
+                    self.assertEqual((session / base).read_text(), 'video_fps=30\n')
+                    self.assertIn('-w 1280 -h 720', (session / game).read_text())
+                    self.assertFalse((session / 'data/cfg/svr_movie_start_user.cfg').exists())
+        self.assertEqual((runtime / profile).read_text(), original)
 
     def test_fixed_hdr_is_isolated_and_preserves_local_commands(self):
         runtime = self.folder / 'runtime'

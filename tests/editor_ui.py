@@ -45,11 +45,11 @@ pages.SETTINGS = Path(scratch.name)/'test.json'
 with patch.object(scene, 'find_game', side_effect=ValueError('No game installed')):
     editor = Editor()
     editor.show()
-    wait(lambda: not editor.loading)
+    wait(lambda: not editor.playlist.loading)
     assert editor.status.text() == '' and editor.scene_label.text() == 'Route only'
     assert 'de_dust2.bsp' in editor.scene_label.toolTip()
-assert editor.pages.currentWidget() is editor.setup_page and not editor.pending_live and not editor.job
-editor.choose_start(False)
+assert editor.pages.currentWidget() is editor.setup_page and not editor.session.pending_live and not editor.session.job
+editor.session.choose_start(False)
 assert editor.pages.currentWidget() is editor.home
 assert not editor.home.findChild(pages.Banner).image.isNull()
 guide = Path(scratch.name)/'Zoë #1 雪'/'START-HERE.html'
@@ -66,30 +66,30 @@ with patch.object(core, 'ROOT', guide.parent), \
         editor.help_button.click()
         url = opened.call_args.args[0]
         assert url.isLocalFile() and Path(url.toLocalFile()) == guide and url.fragment() == section
-        assert editor.pages.currentIndex() == index and not editor.job
+        assert editor.pages.currentIndex() == index and not editor.session.job
     editor.nav[1].click()
     editor.inspector.setCurrentIndex(1)
-    editor.play()
+    editor.playlist.play()
     wait(lambda: editor.isActiveWindow())
     opened.reset_mock()
     QTest.keyClick(editor.fields['title'], Qt.Key.Key_F1)
     wait(lambda: opened.called)
-    assert opened.call_args.args[0].fragment() == 'customization' and editor.timer.isActive()
-    editor.pause()
+    assert opened.call_args.args[0].fragment() == 'customization' and editor.playlist.timer.isActive()
+    editor.playlist.pause()
     editor.inspector.setCurrentIndex(0)
     opened.return_value = False
     editor.help_button.click()
     assert str(guide) in editor.status.text() and not http.called
-with patch.object(editor,'begin_job') as start, patch.object(core.downloads,'urlopen') as http:
-    editor.choose_start(True, connect=False)
-    editor.load(ROOT/'examples/custom.txt')
-    wait(lambda: start.called and not editor.loading)
+with patch.object(editor.session, 'begin_job') as start, patch.object(core.downloads,'urlopen') as http:
+    editor.session.choose_start(True, connect=False)
+    editor.workspace.load(ROOT/'examples/custom.txt')
+    wait(lambda: start.called and not editor.playlist.loading)
     assert start.call_args.args[1] is None
-    assert start.call_args.args[0][0].map == editor.clip.map
+    assert start.call_args.args[0][0].map == editor.playlist.clip.map
     for tick in (32,55,76,54,33):
-        editor.seek(tick)
+        editor.playlist.seek(tick)
     assert not http.called and start.call_count == 1
-editor.demo = True
+editor.workspace.demo = True
 editor.nav[3].click()
 assert editor.defaults.fields["auto_live"].isChecked()
 editor.defaults.fields["auto_live"].setChecked(False)
@@ -117,42 +117,42 @@ with patch.object(core,'DOWNLOADS',Path(scratch.name)/'downloads'):
     assert not table.isRowHidden(0)
     table.selectRow(0)
     editor.downloads.insert.click()
-    assert editor.pages.currentWidget() is editor.workspace
-    assert editor.rec.info['speed'] == .75
-    editor.dirty = False
-    wait(lambda: not editor.loading)
-editor.load(ROOT / 'examples/custom.txt')
+    assert editor.pages.currentWidget() is editor.workspace_page
+    assert editor.playlist.rec.info['speed'] == .75
+    editor.workspace.dirty = False
+    wait(lambda: not editor.playlist.loading)
+editor.workspace.load(ROOT / 'examples/custom.txt')
 editor.queue.setCurrentRow(1)
-wait(lambda: not editor.loading)
-assert editor.rec.duration_ms == 1000
-assert editor.clip.options['player'] == 'Zoë'
+wait(lambda: not editor.playlist.loading)
+assert editor.playlist.rec.duration_ms == 1000
+assert editor.playlist.clip.options['player'] == 'Zoë'
 proof = Path(scratch.name)/'proof.mp4'
 proof.write_bytes(b'preview')
-editor.proof = (editor.signature(), proof, file_stamp(proof))
-assert editor.proof_current()
+editor.session.proof = (editor.session.signature(), proof, file_stamp(proof))
+assert editor.session.proof_current()
 proof.write_bytes(b'replaced preview')
-assert not editor.proof_current()
+assert not editor.session.proof_current()
 timeline = editor.timeline
 for tick, key in [(24, Qt.Key.Key_I), (56, Qt.Key.Key_O)]:
     x = timeline.x(tick)
     QTest.mouseClick(timeline, Qt.MouseButton.LeftButton, pos=QPoint(x, 20))
-    assert editor.tick == tick
+    assert editor.playlist.tick == tick
     QTest.keyClick(editor.view, key)
-assert (editor.rec.start, editor.rec.end) == (24, 56)
+assert (editor.playlist.rec.start, editor.playlist.rec.end) == (24, 56)
 QTest.keyClick(editor.view, Qt.Key.Key_Left)
-assert editor.tick == 55
-editor.duplicate()
+assert editor.playlist.tick == 55
+editor.playlist.duplicate()
 editor.option('speed', '0.25')
 editor.themes['mono'].click()
-assert editor.clips[1].options['speed'] == '0.5'
-editor.seek(24)
-editor.play()
-wait(lambda: editor.tick > 24)
-editor.pause()
+assert editor.playlist.clips[1].options['speed'] == '0.5'
+editor.playlist.seek(24)
+editor.playlist.play()
+wait(lambda: editor.playlist.tick > 24)
+editor.playlist.pause()
 assert editor.view.pose
 with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(ROOT/'ui-test-only.mp4'), '')), \
-        patch.object(editor, 'confirm_engine', return_value=True), \
-        patch.object(editor, 'start_render') as job:
+        patch.object(editor.session, 'confirm_engine', return_value=True), \
+        patch.object(editor.production, 'start_render') as job:
     editor.render_clip.click()
     assert len(job.call_args.args[0]) == 1
     assert job.call_args.args[0][0].options['hud_theme'] == 'mono'
@@ -167,7 +167,7 @@ assert browser.table.rowCount() == 2
 browser.table.selectAll()
 assert len(browser.selected()) == 2
 browser.close()
-editor.dirty = False
-wait(lambda: not editor.loading and not editor.setup_page.busy)
+editor.workspace.dirty = False
+wait(lambda: not editor.playlist.loading and not editor.setup_page.busy)
 editor.close()
 print('Desktop UI passed')

@@ -22,7 +22,8 @@ from PySide6.QtWidgets import (
 from tricksurf import config, core
 from tricksurf.engine import BASE_LAYOUT
 from tricksurf.storage import save_json
-from tricksurf.ui.widgets import CENTER, ICE, KEYS, THEMES, button, label, row
+from tricksurf.themes import DEFAULT_THEME, THEMES, accent_color
+from tricksurf.ui.widgets import CENTER, KEYS, ThemePicker, button, label, row
 
 FONTS = ('Profile', 'Arial', 'Segoe UI', 'Verdana', 'Courier New')
 COMPONENTS = ('Credit', 'Speed', 'Keys')
@@ -43,22 +44,28 @@ def profile_ink(profile, key):
     return QColor(*config.vector(profile.get(key, config.ADVANCED[key]), True))
 
 
+def hud_colors(theme, rgb, profile, colors):
+    """Use the same colors for the offline sketch and the designer's color dialogs."""
+    accent = QColor(accent_color(theme, rgb))
+    active = accent
+    if rgb < 0 and profile.get('input_active_color', 'auto') != 'auto':
+        active = profile_ink(profile, 'input_active_color')
+    ink = [
+        QColor.fromRgb(v) if v >= 0 else default
+        for v, default in zip(colors, (QColor('white'), profile_ink(profile, 'velo_color'), active))
+    ]
+    return accent, ink
+
+
 def paint_hud(p, w, h, info, profile, pose):
     """Route/sketch guide. Live and encoded views always use native D2D."""
     layout = info.get('layout', BASE_LAYOUT)
-    theme = info['hud_theme'] or profile.get('hud_theme', 'glacier')
-    accent = QColor(THEMES.get(theme, ICE)) if info['accent'] < 0 else QColor.fromRgb(info['accent'])
-    active = accent
-    if info['accent'] < 0 and profile.get('input_active_color', 'auto') != 'auto':
-        active = profile_ink(profile, 'input_active_color')
+    theme = info['hud_theme'] or profile.get('hud_theme', DEFAULT_THEME)
+    accent, ink = hud_colors(theme, info['accent'], profile, layout[6:9])
     idle = profile_ink(profile, 'input_inactive_color')
     defaults = profile_align(profile)
-    ink = [
-        QColor.fromRgb(v) if v >= 0 else default
-        for v, default in zip(layout[6:9], (QColor('white'), profile_ink(profile, 'velo_color'), active))
-    ]
     boxes = [QRectF() for _ in COMPONENTS]
-    panel = QColor(7, 18, 26, 202)
+    panel = QColor(25, 21, 16, 210) if theme == 'ember' else QColor(14, 19, 23, 210)
     p.save()
     p.setOpacity(layout[12] / 100)
     unit = w / 1920
@@ -209,7 +216,7 @@ class Canvas(QWidget):
         self.background = None
         w = designer.window
         if w.view.scene:
-            frame = w.view.scene.draw(w.view.pose, w.rec.fov_at(w.tick), self.width(), self.height())
+            frame = w.view.scene.draw(w.view.pose, w.playlist.rec.fov_at(w.playlist.tick), self.width(), self.height())
             self.background = QImage(frame, self.width(), self.height(), QImage.Format.Format_RGB32).copy()
 
     def paintEvent(self, event):
@@ -223,15 +230,16 @@ class Canvas(QWidget):
         else:
             d.window.view.draw_path(p, w, h)
         info = d.original if d.compare.isChecked() else d.effective()
-        self.boxes = paint_hud(p, w, h, info, d.window.profile, d.window.view.pose)
+        self.boxes = paint_hud(p, w, h, info, d.window.workspace.profile, d.window.view.pose)
         if d.guides.isChecked():
             p.setPen(QPen(QColor('#88d0efff'), 1, Qt.PenStyle.DashLine))
-            inset = w * (16 if info['hud_theme'] == 'classic' else 28) / 1920
+            theme = info['hud_theme'] or d.window.workspace.options['theme']
+            inset = w * (16 if theme == 'classic' else 28) / 1920
             p.drawRect(QRectF(inset, inset, w - 2 * inset, h - 2 * inset))
             p.drawLine(w // 2, 0, w // 2, h)
             p.drawLine(0, h // 2, w, h // 2)
         if not d.compare.isChecked():
-            p.setPen(QPen(QColor(ICE), 1, Qt.PenStyle.DotLine))
+            p.setPen(QPen(QColor(THEMES[d.theme.currentData()]), 1, Qt.PenStyle.DotLine))
             for box in self.boxes:
                 if not box.isEmpty():
                     p.drawRect(box.adjusted(-2, -2, 2, 2))
@@ -252,7 +260,7 @@ class Canvas(QWidget):
             return
         i, offset, size = self.drag
         loc = event.position() - offset
-        inset = self.width() * (16 if self.designer.theme.currentText() == 'classic' else 28) / 1920
+        inset = self.width() * (16 if self.designer.theme.currentData() == 'classic' else 28) / 1920
         for k, v, extent in [
             (i * 2, loc.x(), self.width() - size.width()),
             (i * 2 + 1, loc.y(), self.height() - size.height()),
@@ -290,8 +298,8 @@ class Designer(QDialog):
         super().__init__(window)
         self.window = window
         self.setWindowTitle('HUD designer')
-        self.original = window.rec.info.copy()
-        self.path = window.data_dir / 'hud-presets.json'
+        self.original = window.playlist.rec.info.copy()
+        self.path = window.workspace.data_dir / 'hud-presets.json'
         self.presets = read_presets(self.path)
         root = QVBoxLayout(self)
         self.guides = QCheckBox('Safe area')
@@ -326,8 +334,8 @@ class Designer(QDialog):
             self.color_buttons.append(color)
             grid.addWidget(color, i + 1, 4)
             grid.addWidget(button('Auto', lambda checked=False, n=i: self.set_color(n, -1)), i + 1, 5)
-        self.theme = QComboBox()
-        self.theme.addItems(list(THEMES))
+        self.theme = ThemePicker()
+        self.theme.setMinimumWidth(276)
         self.font_box = QComboBox()
         self.font_box.addItems(FONTS)
         self.opacity = self.number(12, 0, 100)
@@ -338,7 +346,7 @@ class Designer(QDialog):
         for signal in (
             self.compare.toggled,
             self.guides.toggled,
-            self.theme.currentIndexChanged,
+            self.theme.activated,
             self.font_box.currentIndexChanged,
         ):
             signal.connect(lambda *_: self.canvas.update())
@@ -351,7 +359,7 @@ class Designer(QDialog):
                 button('Reset layout', lambda: self.fill(dict(self.original, layout=BASE_LAYOUT))),
                 None,
                 button('Cancel', self.reject),
-                button(f'Apply to {len(window.selected_rows())} selected', self.accept, True),
+                button(f'Apply to {len(window.playlist.selected_rows())} selected', self.accept, True),
             )
         )
 
@@ -367,18 +375,17 @@ class Designer(QDialog):
     def fill(self, info):
         values = info['layout']
         self.accent = info['accent']
-        self.theme.setCurrentText(info['hud_theme'] or self.window.options['theme'])
+        self.theme.setValue(info['hud_theme'] or self.window.workspace.options['theme'])
         self.font_box.setCurrentIndex(values[14])
         for k, field in self.fields.items():
             field.setValue(values[k])
         for i, k in enumerate(VISIBLE):
             self.set_color(i, values[6 + i])
-            self.visible[i].setChecked(info[k] == 1 or info[k] < 0 and self.window.profile.get(k, '1') == '1')
+            self.visible[i].setChecked(info[k] == 1 or info[k] < 0 and self.window.workspace.profile.get(k, '1') == '1')
 
     def pick(self, i):
-        color = QColorDialog.getColor(
-            QColor.fromRgb(self.colors[i] if self.colors[i] >= 0 else 0x91E4FF), self
-        )
+        _, ink = hud_colors(self.theme.currentData(), self.accent, self.window.workspace.profile, self.colors)
+        color = QColorDialog.getColor(ink[i], self)
         if color.isValid():
             self.set_color(i, color.rgb() & 0xFFFFFF)
 
@@ -398,7 +405,7 @@ class Designer(QDialog):
         return dict(
             self.original,
             layout=values,
-            hud_theme=self.theme.currentText(),
+            hud_theme=self.theme.currentData(),
             accent=self.accent,
             **{k: int(self.visible[i].isChecked()) for i, k in enumerate(VISIBLE)},
         )
@@ -432,7 +439,7 @@ class Designer(QDialog):
             return
         try:
             values = self.presets[self.presets_box.currentText()]
-            c = self.window.clip
+            c = self.window.playlist.clip
             self.fill(core.Recording(core.Clip(c.map, c.file, c.options | preset_values(values, c))).info)
             self.compare.setChecked(False)
         except (OSError, ValueError, TypeError) as exc:
@@ -451,7 +458,7 @@ class KeyGraph(QWidget):
         d = self.dialog
         key = d.track.currentData()
         points = d.curves[key]
-        r = d.window.rec
+        r = d.window.playlist.rec
         ticks = [r.start, r.end, d.tick.value(), *points] if r.valid else [0, r.count - 1]
         a = min(ticks)
         b = max(a + 1, max(ticks))
@@ -476,7 +483,7 @@ class KeyGraph(QWidget):
         p.setPen(QColor('#35495a'))
         for v in (lo, (lo + hi) / 2, hi):
             p.drawLine(54, y(v), 54 + w, y(v))
-        r = d.window.rec
+        r = d.window.playlist.rec
         if r.valid:
             p.fillRect(x(r.start), 14, max(1, x(r.end) - x(r.start)), h, QColor('#432c5a6e'))
         p.setPen(QColor('#a6b9c9'))
@@ -485,7 +492,7 @@ class KeyGraph(QWidget):
         p.drawText(54, self.height() - 6, f'Tick {a}')
         p.drawText(self.width() - 65, self.height() - 6, str(b))
         ticks = sorted(points)
-        p.setPen(QPen(QColor(ICE), 2))
+        p.setPen(QPen(self.palette().windowText().color(), 2))
         if ticks and key != 'freeze':
             start = a
             value = points[ticks[0]]
@@ -493,7 +500,7 @@ class KeyGraph(QWidget):
                 p.drawLine(x(start), y(value), x(t), y(points[t]))
                 start, value = t, points[t]
             p.drawLine(x(start), y(value), x(b), y(value))
-        p.setBrush(QColor(ICE))
+        p.setBrush(self.palette().windowText().color())
         for t, v in points.items():
             if key == 'freeze':
                 p.drawLine(x(t), y(lo), x(t), y(v))
@@ -535,11 +542,11 @@ class Curves(QDialog):
         self.setWindowTitle('Camera and timing')
         self.resize(650, 525)
         self.window = window
-        self.curves = {k: dict(window.rec.info[k]) for k in self.TYPES}
+        self.curves = {k: dict(window.playlist.rec.info[k]) for k in self.TYPES}
         self.camera = QComboBox()
         self.camera.addItem('Replay camera', 'recorded')
         self.camera.addItem('Cinematic offsets', 'cinematic')
-        self.camera.setCurrentIndex(int(window.rec.info['camera'] == 'cinematic'))
+        self.camera.setCurrentIndex(int(window.playlist.rec.info['camera'] == 'cinematic'))
         self.edited = set()
         box = QVBoxLayout(self)
         box.addLayout(row(label('Camera mode', 'muted'), self.camera, None))
@@ -556,8 +563,8 @@ class Curves(QDialog):
             self.track.addItem(name, k)
         self.tick = QSpinBox()
         self.tick.setPrefix('Tick ')
-        self.tick.setRange(0, window.rec.count - 1)
-        self.tick.setValue(int(window.tick))
+        self.tick.setRange(0, window.playlist.rec.count - 1)
+        self.tick.setValue(int(window.playlist.tick))
         self.value = QDoubleSpinBox()
         self.graph = KeyGraph(self)
         self.tick.valueChanged.connect(self.graph.update)
@@ -593,7 +600,7 @@ class Curves(QDialog):
         for index, key in enumerate(self.TYPES):
             if key.startswith('camera_'):
                 self.track.model().item(index).setEnabled(enabled)
-        if self.camera.currentData() != self.window.rec.info['camera']:
+        if self.camera.currentData() != self.window.playlist.rec.info['camera']:
             self.edited.add('camera')
         else:
             self.edited.discard('camera')
@@ -654,7 +661,7 @@ class Curves(QDialog):
         self.ticks = sorted(points)
         for t in self.ticks:
             self.list.addItem(f'Tick {t}     ·     {t / 100:.2f} s     →     {points[t]:g}')
-        c = self.window.clip
+        c = self.window.playlist.clip
         try:
             rec = core.Recording(core.Clip(c.map, c.file, c.options | self.overrides()))
             self.status.clear()
@@ -668,32 +675,32 @@ class Curves(QDialog):
 
 
 def design(self):
-    if not self.selected_rows() or self.index not in self.selected_rows():
+    if not self.playlist.selected_rows() or self.playlist.index not in self.playlist.selected_rows():
         self.message('Select the cut to preview its HUD.')
         return
-    self.pause()
-    if self.change_timer.isActive():
-        self.apply()
-    if not self.rec or not self.view.pose:
+    self.playlist.pause()
+    if self.playlist.change_timer.isActive():
+        self.playlist.apply()
+    if not self.playlist.rec or not self.view.pose:
         self.fail('Choose a playable recording for the HUD designer.')
         return
     try:
         dialog = Designer(self)
         if dialog.exec():
-            self.bulk_options(dialog.overrides())
+            self.playlist.bulk_options(dialog.overrides())
         dialog.deleteLater()
     except (OSError, ValueError) as exc:
         self.fail(exc)
 
 
 def keyframes(self):
-    self.pause()
-    if self.change_timer.isActive():
-        self.apply()
-    if not self.rec:
+    self.playlist.pause()
+    if self.playlist.change_timer.isActive():
+        self.playlist.apply()
+    if not self.playlist.rec:
         self.fail('Choose a playable recording to edit keyframes.')
         return
     dialog = Curves(self)
     if dialog.exec() and dialog.edited:
-        self.bulk_options(dialog.overrides(), [self.index])
+        self.playlist.bulk_options(dialog.overrides(), [self.playlist.index])
     dialog.deleteLater()

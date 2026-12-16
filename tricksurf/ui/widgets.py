@@ -5,15 +5,14 @@ import traceback
 from threading import Event
 
 from tricksurf import core
+from tricksurf.themes import DEFAULT_THEME, THEMES
 
 from PySide6.QtCore import Qt, QThread, Signal, QRectF, QPointF
 from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QPolygonF
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QHBoxLayout, QHeaderView,
+from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QDialog, QHBoxLayout, QHeaderView,
                                QLabel, QLineEdit, QListWidget, QMessageBox, QPushButton,
                                QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
-ICE = '#91e4ff'
-THEMES = {'glacier': ICE, 'mono': '#ffffff', 'ember': '#ffc078', 'classic': '#d6f5e8'}
 KEYS = [('+left', 128), ('W', 8), ('+right', 256), ('A', 512), ('S', 16), ('D', 1024),
         ('Walk', 1 << 18), ('Duck', 4), ('Jump', 2)]
 CENTER = Qt.AlignmentFlag.AlignCenter
@@ -46,6 +45,49 @@ def row(*items):
         else:
             layout.addWidget(item)
     return layout
+
+
+class ThemePicker(QWidget):
+    """Exclusive HUD swatches. Filling a form never activates a clip override."""
+
+    activated = Signal(str)
+
+    def __init__(self):
+        super().__init__()
+        hints = {
+            'glacier': 'Ice blue accents, floating credits and a glass keypad',
+            'mono': 'White accents, light type and transparent keys',
+            'ember': 'Amber accents, rounded panels and compact credits',
+            'classic': 'Mint accents, dark tiles and larger keys',
+        }
+        self.group = QButtonGroup(self)
+        self.buttons = {}
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(5)
+        for name, color in THEMES.items():
+            b = button(name.title(), lambda checked, key=name: self.activated.emit(key), hint=hints[name])
+            b.setObjectName('theme')
+            b.setCheckable(True)
+            b.setStyleSheet(
+                f'QPushButton#theme {{color:{color}; border-bottom:3px solid {color};}}'
+                f'QPushButton#theme:checked {{background:{color}; color:#0c2333; border-color:{color};}}'
+                'QPushButton#theme:focus {border:2px solid #6087aa;}'
+            )
+            self.group.addButton(b)
+            self.buttons[name] = b
+            layout.addWidget(b, 1)
+        self.setValue(DEFAULT_THEME)
+
+    def setValue(self, name):
+        active = self.buttons[name]
+        active.setChecked(True)
+        self.setFocusProxy(active)
+
+    def currentData(self):
+        return next(name for name, b in self.buttons.items() if b.isChecked())
+
+    value = currentData
 
 
 class Worker(QThread):
@@ -262,8 +304,8 @@ class Timeline(QWidget):
         if r.valid:
             for tick, side in ((start, 1), (end, -1)):
                 pos = x(tick)
-                p.fillRect(pos - 1, 27, 2, 85, QColor(ICE))
-                p.fillRect(pos if side == 1 else pos - 7, 27, 8, 11, QColor(ICE))
+                p.fillRect(pos - 1, 27, 2, 85, self.palette().windowText().color())
+                p.fillRect(pos if side == 1 else pos - 7, 27, 8, 11, self.palette().windowText().color())
         pos = x(self.tick)
         p.fillRect(pos - 1, 15, 2, 98, QColor('white'))
         p.setPen(Qt.PenStyle.NoPen)
@@ -390,7 +432,7 @@ class Viewport(QWidget):
         p.rotate(-self.pose.yaw)
         p.scale(1/scale, 1/scale)
         p.setPen(QPen(QColor('#0a1a22'), 2))
-        p.setBrush(QColor(ICE))
+        p.setBrush(self.palette().windowText().color())
         p.drawPolygon(QPolygonF([QPointF(14,0), QPointF(-9,9), QPointF(-5,0), QPointF(-9,-9)]))
         p.restore()
 
@@ -416,7 +458,7 @@ class Viewport(QWidget):
             p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
             p.drawImage(QRectF(0,0,w,h),self.picture)
         elif self.encoded and not self.overhead:
-            p.setPen(QColor(ICE))
+            p.setPen(self.palette().windowText().color())
             p.drawText(QRectF(0,0,w,h),CENTER,'Decoding movie…')
         elif self.scene and not self.overhead:
             sw = min(1280, w)

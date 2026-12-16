@@ -28,9 +28,10 @@ from PySide6.QtWidgets import (
 
 from tricksurf import config, core
 from tricksurf.engine import DEFAULTS, FPS, SAMPLES
+from tricksurf.themes import THEMES
 from tricksurf.ui.config_files import ConfigFiles
 from tricksurf.ui.creative import paint_hud
-from tricksurf.ui.widgets import THEMES, button, label, row
+from tricksurf.ui.widgets import ThemePicker, button, label, row
 
 
 class HudExample(QWidget):
@@ -230,7 +231,8 @@ class SVRSettings(QWidget):
         root.addLayout(
             row(
                 button(
-                    'Restore defaults', self.reset, hint='Load the original Studio settings into the controls'
+                    'Restore TrickSurf defaults', self.reset,
+                    hint='Load the installed TrickSurf profile and reset local capture preferences'
                 ),
                 button(
                     'Reload INIs',
@@ -243,17 +245,18 @@ class SVRSettings(QWidget):
                 self.save_button,
             )
         )
-        self.fill(window.options)
+        self.fill(window.workspace.options)
         self.describe_source()
 
     def describe_source(self):
-        scope = 'Project settings' if self.window.project else 'Studio defaults'
-        self.scope.setText(f'{scope}    /    default.ini   →   tricksurf.ini   →   Studio')
-        self.notice.setVisible(bool(self.window.ini_warnings))
-        self.notice.setToolTip('\n'.join(self.window.ini_warnings))
+        scope = 'Project settings' if self.window.workspace.project else 'Studio defaults'
+        self.scope.setText(f'{scope}    /    TrickSurf profile')
+        self.scope.setToolTip('SVR loads default.ini, then tricksurf.ini, then your saved settings.')
+        self.notice.setVisible(bool(self.window.workspace.ini_warnings))
+        self.notice.setToolTip('\n'.join(self.window.workspace.ini_warnings))
 
     def warnings(self):
-        QMessageBox.warning(self, 'SVR configuration', '\n'.join(self.window.ini_warnings))
+        QMessageBox.warning(self, 'SVR configuration', '\n'.join(self.window.workspace.ini_warnings))
 
     def setup_search(self):
         self.index = {}
@@ -282,7 +285,7 @@ class SVRSettings(QWidget):
             if query in caption.casefold():
                 self.search.clear()
                 if key is None:
-                    self.open_file(config.PROFILE_FILES[0], find='lagcomp_override=')
+                    self.open_file(config.BASE_PROFILE, find='lagcomp_override=')
                     return
                 area = self.owners[key]
                 self.tabs.setCurrentWidget(area)
@@ -355,7 +358,10 @@ class SVRSettings(QWidget):
         return box
 
     def control(self, key):
-        if key in config.ALIGNMENTS:
+        if key == 'theme':
+            control = ThemePicker()
+            signal = control.activated
+        elif key in config.ALIGNMENTS:
             control = Position()
             signal = control.changed
         elif key in config.COLORS:
@@ -642,12 +648,12 @@ class SVRSettings(QWidget):
             opts = self.values()
             audio = 'AAC' if opts['audio_enabled'] else 'Silent'
             self.summary.setText(f'{config.codec_text(opts)}   /   {opts["fps"]} fps   /   {audio}')
-            self.summary.setStyleSheet('color:#91e4ff')
+            self.summary.setStyleSheet('color:' + THEMES[opts['theme']])
             profile = {k: str(v) for k, v in config.profile(opts).items()}
             for example in self.examples:
                 example.profile = profile
                 example.update()
-            pending = any(opts[k] != self.window.options[k] for k in opts)
+            pending = any(opts[k] != self.window.workspace.options[k] for k in opts)
         except ValueError as exc:
             self.summary.setText(str(exc))
             self.summary.setStyleSheet('color:#ffac96')
@@ -655,25 +661,17 @@ class SVRSettings(QWidget):
         self.save_button.setText('Save settings  •' if pending else 'Save settings')
 
     def reset(self):
-        self.fill(DEFAULTS)
-        self.window.message('Factory settings loaded. Choose Save settings to apply.')
+        self.fill(DEFAULTS | self.window.workspace.ini_defaults)
+        self.window.message('TrickSurf defaults loaded. Choose Save settings to apply.')
 
     def refresh_base(self):
-        w = self.window
-        base, warnings = config.installed_options(core.RUNTIME)
-        # Follow newly edited defaults without changing explicit Studio overrides
-        # or the open project. Saving an unrelated preference must not pin the old INIs.
-        for key, old in w.ini_defaults.items():
-            if w.global_options[key] == old:
-                w.global_options[key] = base[key]
-        config.resolve_conflicts(w.global_options, warnings)
-        w.ini_defaults, w.ini_warnings = base, warnings
+        self.window.workspace.reload_profile()
         self.describe_source()
 
     def reload_ini(self):
         self.refresh_base()
-        self.fill(self.window.ini_defaults)
-        self.window.message('Loaded default.ini and tricksurf.ini. Choose Save settings to apply.')
+        self.fill(self.window.workspace.ini_defaults)
+        self.window.message('TrickSurf profile reloaded. Choose Save settings to apply.')
 
     def import_ini(self):
         path, _ = QFileDialog.getOpenFileName(
@@ -726,7 +724,7 @@ class SVRSettings(QWidget):
             self.window.fail(exc)
 
     def files(self):
-        self.open_file(config.PROFILE_FILES[1])
+        self.open_file(config.TRICKSURF_PROFILE)
 
     def preview_profile(self):
         try:
@@ -758,4 +756,4 @@ class SVRSettings(QWidget):
         except ValueError as exc:
             self.window.fail(exc)
             return
-        self.window.settings_changed(values)
+        self.window.workspace.settings_changed(values)

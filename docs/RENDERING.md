@@ -20,7 +20,9 @@ The editor also opens version 1 `.svrproject` JSON files, including [the bundled
 
 ## Choose where settings apply
 
-**From the editor**, save movie appearance in **Defaults** and capture options in **SVR settings**. The editor applies these values to a private profile for each session. New replay entries copy nonstandard speed, FOV, smoothing and range defaults unless a sidecar already supplies those keys. Existing playlists keep their edits. See [review and export](../START-HERE.html#rendering).
+**From the editor**, set the movie theme in **Defaults → TrickSurf HUD** or **SVR settings → Keys & credits**. Click **Save settings**. The editor stages a private TrickSurf profile for each live session and export. With a project open, save the project to carry its movie settings with the cuts. Without a project, Studio remembers overrides in the local preferences. See [review and export](../START-HERE.html#rendering).
+
+New replay entries copy nonstandard speed, FOV, smoothing and range defaults unless a sidecar already supplies those keys. Existing playlists keep their edits. A queued job keeps the settings you chose when you added it.
 
 **For a whole movie at the command line**, edit `data/profiles/tricksurf.ini` in the release or `bin/data/profiles/tricksurf.ini` in the source tree. A launch option such as `--theme mono` temporarily changes the theme. Place it after the output filename.
 
@@ -57,8 +59,8 @@ Each key can appear once in the sidecar and once on each playlist line. Empty fi
 | `smooth` | 0–100 | Strength of the centered three-tick look filter. 100 is the stock filter. 0 keeps the recorded angles. Interpolation still operates between ticks. |
 | `fov` | 30–140 degrees | Set the Source tool view angle. Default leaves the game’s field of view unchanged. Reinstall the current camera for this option. |
 | `fade_in_ms`, `fade_out_ms` | 0–2000 each | Override one edge of the clip. Both inherit `playlist_fade_ms` (240). Set both to 0 for hard cuts. |
-| `hud_theme` | `glacier`, `mono`, `ember`, `classic` | Overrides the launch theme or profile for this entry. |
-| `accent` | `#RRGGBB` | Overrides the theme accent and pressed key fill. A fixed profile `input_active_color` otherwise takes priority over theme fills. |
+| `hud_theme` | `glacier`, `mono`, `ember`, `classic`, `auto` | Overrides the theme for this entry. Use `auto` to skip the recording’s theme and use the movie theme. |
+| `accent` | `#RRGGBB` or `auto` | Sets the accent and pressed key fill. A fixed key color in `hud_layout` still wins. Use `auto` to clear the clip accent, including any sidecar accent. |
 | `title_enabled`, `velo_enabled`, `input_enabled` | 0 or 1 | Hide or show the credit, speed and keys independently. The stock profile shows all three. |
 | `title`, `player` | UTF-8 text, up to 512 bytes each | Replace the automatic credit fields independently. SVR adds “by” before the player. Omit pipes and line breaks. |
 | `hud_layout` | 15 comma-separated integers | Positions, colors, sizes, opacity, spacing and font. See below. |
@@ -114,13 +116,15 @@ A missing sidecar also permits folder attribution for a 32-hex-digit replay ID u
 
 ## Playlist defaults
 
-The stock profile produces a silent 1920×1080 H.264 movie at 120 fps. CS:S renders at 2560×1440 with 16× anisotropic filtering and its own screen-space motion blur disabled. SVR samples camera motion at 960 Hz. The 0.32 exposure blends the last 2.67 ms of each output frame. SVR downsamples the scene in linear light, draws the overlays at output resolution, then fades the complete picture.
+Live preview and playlist exports use the **TrickSurf profile**. SVR reads `default.ini` as a shared base, then applies `tricksurf.ini`. The shipped TrickSurf profile selects Glacier, enables credits, speed and the keypad, and produces a silent 1920×1080 H.264 movie at 120 fps.
+
+CS:S renders at 2560×1440 with 16× anisotropic filtering and its own screen-space motion blur disabled. SVR samples camera motion at 960 Hz. The 0.32 exposure blends the last 2.67 ms of each output frame. SVR downsamples the scene in linear light, draws the overlays at output resolution, then fades the complete picture.
 
 Studio’s optional **HDR scale** fixes scene brightness independently of the motion shutter. Zero leaves CS:S in control. A nonzero `hdr_percent` in a project adds `mat_force_tonemap_scale` to a temporary copy of the movie startup configuration. A value of 50 sets a scale of 0.50. This affects Live and encoded sessions on HDR maps. The command-line playlist and ordinary demo defaults remain unchanged.
 
 The launcher uses the resolution in `data/games/cstrike_steam.ini` if you specify one with `-w` and `-h`. Use `-windowed -w 1920 -h 1080` to reduce GPU work. The 1440p resolve applies only to a 2560×1440 surface with motion sampling enabled. Set `playlist_downsample=0` to keep its native dimensions. Other resolutions pass through unchanged.
 
-Edit `data/profiles/tricksurf.ini` in a release or `bin/data/profiles/tricksurf.ini` in a checkout. SVR loads `default.ini` first. The following values ship in the TrickSurf profile.
+Edit `data/profiles/tricksurf.ini` in a release or `bin/data/profiles/tricksurf.ini` in a checkout. The following values ship in the TrickSurf profile.
 
 ```ini
 video_fps=120
@@ -157,16 +161,25 @@ $env:SVR_TRICKSURF_SMOOTH_LOOK = '0'  # Use the original look angles
 
 ## Configure the HUD
 
-Change the `hud_theme` line, choose an editor preset or append `--theme ember` to the launch command. All themes preserve the original names, key labels and recorded input timing.
+Use the same four theme buttons in the settings pages, **Theme & HUD** and **Design HUD & presets**. In the editor, the highlighted button shows the effective theme for the active cut. The inspector’s **Inherit** option follows the recording’s sidecar when available. **Auto** uses the movie theme.
 
-| Value | Appearance |
-| --- | --- |
-| `glacier` | Floating two-line credit, ice-blue speed marks and a compact dark keypad |
-| `mono` | Light lettering, white highlights and an open keypad with fine row dividers |
-| `ember` | Amber highlights, separate dark keys and a single line for short credits |
-| `classic` | The previous graphite panels and mint keys |
+For the standalone launcher, the playlist entry takes priority over its sidecar, then `--theme`, then `hud_theme` in the profile. For example, with `--theme mono`, a cut with `hud_theme=ember` uses Ember. A second occurrence with `hud_theme=auto` uses Mono even if the file’s sidecar specifies Ember. Theme choices leave recorded input timing unchanged.
 
-Glacier, Mono and Ember reserve four speed digits to keep the units steady. Key fills change immediately. A small underline recedes over 90 ms after release and resets on each cut. Set `input_active_color` to four space-separated RGBA values from 0 to 255 to override a theme's key fill.
+| Value | Accent | Appearance |
+| --- | --- | --- |
+| `glacier` (default) | `#91E4FF` | Floating two-line credit, ice-blue speed marks and a compact dark keypad |
+| `mono` | `#FFFFFF` | Light lettering, white highlights and an open keypad with fine row dividers |
+| `ember` | `#FFC078` | Amber highlights, separate dark keys and a single line for short credits |
+| `classic` | `#D6F5E8` | Graphite panels and larger mint keys |
+
+Glacier, Mono and Ember reserve four speed digits to keep the units steady. Key fills change immediately. A small underline recedes over 90 ms after release and resets on each cut.
+
+**Pressed key color** follows the first available choice in this list.
+
+1. The key color in `hud_layout`, if set. Use `-1` for that component to remove it.
+2. The cut’s `accent`, including an inherited sidecar accent. Use `accent=auto` to clear it.
+3. A fixed `input_active_color` in the profile, such as `145 228 255 255` for opaque ice blue. For automatic color, keep `hud_theme` and omit or comment out `input_active_color` in `tricksurf.ini`.
+4. The active theme’s accent.
 
 | Display | Settings |
 | --- | --- |

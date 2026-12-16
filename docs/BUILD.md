@@ -68,7 +68,7 @@ After building the [native preview](#linux-package-inputs) and installing the [g
 python3.14 tools/check.py --editor
 ```
 
-This runs the two portable C++ tests, Python discovery and three offscreen Qt scripts. The runner uses `g++` or the compiler in `CXX`, adds `build/editor-linux` on Linux and stops at the first failed command. Omit `--editor` to skip the three Qt scripts. The separate queue and live game checks below require additional setup.
+This runs the two portable C++ tests, Python discovery and four offscreen Qt scripts. The runner uses `g++` or the compiler in `CXX`, adds `build/editor-linux` on Linux and stops at the first failed command. Omit `--editor` to skip the four Qt scripts. The separate queue and live game checks below require additional setup.
 
 To run a single suite or pass optional inputs, use the individual commands below.
 
@@ -82,6 +82,7 @@ PYTHONPATH=build/editor-linux python3.14 -m unittest discover -s tests -p 'test_
 PYTHONPATH=build/editor-linux python3.14 tests/editor_ui.py
 PYTHONPATH=build/editor-linux python3.14 tests/editor_workflows.py
 PYTHONPATH=build/editor-linux python3.14 tests/editor_settings_ui.py
+PYTHONPATH=build/editor-linux python3.14 tests/editor_controllers.py
 ```
 
 The replay test accepts an optional second argument pointing to the [reference recording](VERIFICATION.md#verification). The credit test accepts a collection directory containing `records.json` as its optional second argument. Downloader tests use simulated responses. Check test output for skipped native or decoder cases before claiming coverage.

@@ -16,10 +16,12 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from tricksurf import core, config
+from tricksurf import config, core
+from tricksurf.core import DOWNLOADS, suggested_map
 from tricksurf.project import PROJECT_KEYS, load_project, merge_defaults, save_project
 from tricksurf.storage import file_stamp, save_bytes
 from tricksurf.ui import pages
+from tricksurf.ui.pages import save_preferences
 from tricksurf.ui.widgets import button, label, row
 
 REPLAY_FILTER = 'TrickSurf recordings (*.replay *.gz);;All files (*)'
@@ -33,8 +35,17 @@ def unpack(c):
     return core.Clip(c[0], c[1], dict(c[2]), list(c[3]), c[4], dict(c[5]))
 
 
-class Workspace:
-    def init_workspace(self):
+class WorkspaceController:
+    """Own project settings, history, local preferences and recovery files."""
+
+    def __init__(self, window):
+        self.window = window
+        self.ini_defaults, self.ini_warnings = config.installed_options(core.RUNTIME)
+        self.options, self.recents = pages.read_preferences(self.ini_defaults)
+        self.profile = {k: str(v) for k, v in config.profile(self.options).items()}
+        self.folder = core.ROOT
+        self.demo = True
+        self.dirty = False
         self.data_dir = pages.SETTINGS.parent
         self.project = self.saved_stamp = None
         self.recovery_dir = self.data_dir / 'recovery'
@@ -43,13 +54,12 @@ class Workspace:
         self.redo_stack = []
         self.edit_group = None
         self.global_options = self.options.copy()
-        self.autosave_timer = QTimer(self)
+        self.autosave_timer = QTimer(window)
         self.autosave_timer.setSingleShot(True)
         self.autosave_timer.timeout.connect(self.autosave)
-        self.manual_offline = False
-        self.file_menu = button('File', lambda: None)
-        menu = QMenu(self.file_menu)
-        self.file_menu.setMenu(menu)
+        window.file_menu = button('File', lambda: None)
+        menu = QMenu(window.file_menu)
+        window.file_menu.setMenu(menu)
         for name, slot, shortcut in [
             ('New from recordings…', self.new_project, 'Ctrl+N'),
             ('Open project or playlist…', self.open_playlist, 'Ctrl+O'),
@@ -63,22 +73,23 @@ class Workspace:
         ]:
             menu.addAction(name + ('\t' + shortcut if shortcut else ''), slot)
             if shortcut:
-                QShortcut(shortcut, self, self.save_current_page if shortcut == 'Ctrl+S' else slot)
-        self.undo_btn = button('Undo', self.undo, hint='Ctrl+Z')
-        self.redo_btn = button('Redo', self.redo, hint='Ctrl+Shift+Z')
+                QShortcut(shortcut, window, self.save_current_page if shortcut == 'Ctrl+S' else slot)
+        window.undo_btn = button('Undo', self.undo, hint='Ctrl+Z')
+        window.redo_btn = button('Redo', self.redo, hint='Ctrl+Shift+Z')
         for seq, action in [
             ('Ctrl+Z', self.undo),
             ('Ctrl+Shift+Z', self.redo),
             ('Ctrl+Y', self.redo),
-            ('F11', self.fullscreen),
+            ('F11', window.fullscreen),
         ]:
-            shortcut = QShortcut(seq, self.workspace, action)
+            shortcut = QShortcut(seq, window.workspace_page, action)
             shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 
     def snapshot(self):
+        window = self.window
         return (
-            tuple(pack(c) for c in self.clips),
-            tuple(self.tail),
+            tuple(pack(c) for c in window.playlist.clips),
+            tuple(window.playlist.tail),
             tuple(self.options[k] for k in PROJECT_KEYS),
         )
 
@@ -99,16 +110,18 @@ class Workspace:
         self.update_title()
 
     def update_title(self):
+        window = self.window
         title = self.project.name if self.project else 'Example' if self.demo else 'Untitled'
-        self.setWindowTitle(f'{"● " if self.dirty else ""}{title}  /  TrickSurf Studio')
-        if self.pages.currentIndex() == 1:
-            self.title.setText('Editor  •' if self.dirty else 'Editor')
-            self.title.setToolTip(title + (' · Unsaved edits' if self.dirty else ''))
-        self.undo_btn.setEnabled(bool(self.undo_stack))
-        self.redo_btn.setEnabled(bool(self.redo_stack))
+        window.setWindowTitle(f'{"● " if self.dirty else ""}{title}  /  TrickSurf Studio')
+        if window.pages.currentIndex() == 1:
+            window.title.setText('Editor  •' if self.dirty else 'Editor')
+            window.title.setToolTip(title + (' · Unsaved edits' if self.dirty else ''))
+        window.undo_btn.setEnabled(bool(self.undo_stack))
+        window.redo_btn.setEnabled(bool(self.redo_stack))
 
     def changed(self, group=None):
         """Coalesce typing in one field and share unchanged rows between undo states."""
+        window = self.window
         state = self.snapshot()
         if self.previous == state:
             return
@@ -121,7 +134,7 @@ class Workspace:
         )
         now = time.monotonic()
         if not group or group != self.edit_group or now - self.last_edit > 0.75:
-            self.undo_stack.append((self.previous, self.index, int(self.tick)))
+            self.undo_stack.append((self.previous, window.playlist.index, int(window.playlist.tick)))
             del self.undo_stack[:-100]
         self.last_edit, self.edit_group = now, group
         self.previous = state
@@ -139,18 +152,18 @@ class Workspace:
             self.clear_recovery()
 
     def restore_history(self, source, dest):
+        window = self.window
         if not source:
             return
-        self.pause()
-        dest.append((self.previous, self.index, int(self.tick)))
+        window.playlist.pause()
+        dest.append((self.previous, window.playlist.index, int(window.playlist.tick)))
         self.previous, i, tick = source.pop()
         rows, tail, settings = self.previous
-        self.clips = [unpack(c) for c in rows]
-        self.tail = list(tail)
+        window.playlist.replace_all([unpack(c) for c in rows], list(tail))
         self.restore_options(dict(zip(PROJECT_KEYS, settings)))
         self.edit_group = None
-        self.rebuild(min(i, len(rows) - 1))
-        self.seek(tick)
+        window.playlist.rebuild(min(i, len(rows) - 1))
+        window.playlist.seek(tick)
         self.mark_dirty()
 
     def undo(self):
@@ -159,44 +172,55 @@ class Workspace:
     def redo(self):
         self.restore_history(self.redo_stack, self.undo_stack)
 
-    def restore_options(self, values):
-        restart = any(values.get(k, self.options[k]) != self.options[k] for k in config.RESTART)
-        self.options.update(values)
-        # Session settings can change even when the map stays the same.
-        if self.job and self.job.live and (self.manual_offline or restart):
-            self.pending_live = self.live_wanted and not self.manual_offline
-            self.stop_job()
-            self.view.picture = None
+    def refresh_profile(self, values):
+        # The viewport holds the same dict for its entire lifetime.
         self.profile.clear()
         self.profile.update({k: str(v) for k, v in config.profile(self.options).items()})
-        self.defaults.fill(self.options)
-        self.svr.fill(self.options)
-        self.mode.setText(
-            '  ' + ('Headless' if self.options['headless'] else 'Windowed') + f'\n  {self.options["fps"]} fps'
-        )
+        self.window.defaults.fill(values)
+        self.window.svr.fill(values)
+        self.window.update_movie_theme()
+        self.window.update_mode()
 
-    def reselect(self):
-        tick = self.tick
-        self.select(self.index)
-        self.seek(int(tick))
+    def restore_options(self, values):
+        before = self.options.copy()
+        self.options.update(values)
+        self.window.session.settings_changed(before)
+        self.refresh_profile(self.options)
+
+    def save_startup_mode(self, live):
+        self.options.update(setup_done=True, auto_live=live)
+        self.global_options.update(setup_done=True, auto_live=live)
+        self.window.defaults.fill(self.options)
+        save_preferences(self.window)
+
+    def reload_profile(self):
+        # Follow changed INI defaults without pinning them as local overrides.
+        base, warnings = config.installed_options(core.RUNTIME)
+        for key, old in self.ini_defaults.items():
+            if self.global_options[key] == old:
+                self.global_options[key] = base[key]
+        config.resolve_conflicts(self.global_options, warnings)
+        self.ini_defaults, self.ini_warnings = base, warnings
 
     def clear_recovery(self):
+        window = self.window
         self.autosave_timer.stop()
         if self.recovery_file:
             try:
                 self.recovery_file.unlink(missing_ok=True)
             except OSError as exc:
-                self.fail(exc)
+                window.fail(exc)
 
     def autosave(self):
+        window = self.window
         if not self.dirty:
             return
         try:
             save_project(
-                self.recovery_file, self.clips, self.tail, self.options, self.index, self.tick, self.project
+                self.recovery_file, window.playlist.clips, window.playlist.tail, self.options, window.playlist.index, window.playlist.tick, self.project
             )
         except (ValueError, OSError) as exc:
-            self.fail(f'Autosave failed. Save a project copy now. {exc}')
+            window.fail(f'Autosave failed. Save a project copy now. {exc}')
             self.autosave_timer.start(15000)
 
     def recoveries(self):
@@ -207,9 +231,10 @@ class Workspace:
         )
 
     def recover(self):
+        window = self.window
         files = self.recoveries()
         if not files:
-            self.message('No other recovery copies were found.')
+            window.message('No other recovery copies were found.')
             return
         names = []
         for p in files:
@@ -217,18 +242,19 @@ class Workspace:
             when = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(stamp[1] / 1e9)) if stamp else ''
             names.append(f'{when}    ·    {p.stem[20:] if len(p.stem) > 20 else p.stem}')
         name, ok = QInputDialog.getItem(
-            self, 'Recover draft', 'Last autosave. Open a copy and save it as a new project.', names, 0, False
+            window, 'Recover draft', 'Last autosave. Open a copy and save it as a new project.', names, 0, False
         )
         if ok:
             self.load(files[names.index(name)], recovery=True)
 
     def discard(self):
+        window = self.window
         if not self.dirty:
             self.clear_recovery()
             return True
         choice = QMessageBox.StandardButton
         result = QMessageBox.question(
-            self,
+            window,
             'Unsaved edits',
             'Save changes to this project?',
             choice.Save | choice.Discard | choice.Cancel,
@@ -242,6 +268,7 @@ class Workspace:
         return False
 
     def load(self, path, append=False, recovery=False):
+        window = self.window
         path = Path(path).absolute()
         is_project = path.suffix.lower() == '.svrproject'
         try:
@@ -251,7 +278,7 @@ class Workspace:
                 clips, tail = core.read_playlist(path)
                 settings, index, tick = {}, 0, None
         except (ValueError, OSError) as exc:
-            self.fail(exc)
+            window.fail(exc)
             return False
         if append:
             self.append_clips(clips, False)
@@ -267,32 +294,29 @@ class Workspace:
         self.recovered_from = path if recovery else None
         self.recovered_stamp = file_stamp(path) if recovery else None
         self.folder = path.parent if not recovery else core.ROOT
-        self.manual_offline = recovery
-        self.auto_timer.stop()
-        self.pending_live = False
-        self.live_wanted = self.options['auto_live'] and self.setup_done and not recovery
-        self.stop_review()
+        window.session.open_document(recovery)
         self.restore_options({k: settings.get(k, self.global_options[k]) for k in PROJECT_KEYS})
-        self.clips, self.tail = clips, tail
+        window.playlist.replace_all(clips, tail)
         self.demo = False
         self.reset_history(recovery)
-        self.search.clear()
-        self.page(1)
-        self.rebuild(index)
+        window.search.clear()
+        window.page(1)
+        window.playlist.rebuild(index)
         if tick is not None:
-            self.seek(tick)
+            window.playlist.seek(tick)
         if recovery:
             self.autosave_timer.start(4000)
-            self.message('Recovered an offline draft. Save it as a new project to keep editing.')
+            window.message('Recovered an offline draft. Save it as a new project to keep editing.')
         else:
             self.remember(path)
         self.update_title()
         return True
 
     def open_playlist(self, append=False):
-        self.pause()
+        window = self.window
+        window.playlist.pause()
         path = QFileDialog.getOpenFileName(
-            self,
+            window,
             'Append' if append else 'Open project or playlist',
             str(self.folder),
             'Studio projects and SVR playlists (*.svrproject *.txt);;All files (*)',
@@ -301,27 +325,30 @@ class Workspace:
             self.load(Path(path), append)
 
     def save_current_page(self):
-        page = self.pages.currentWidget()
-        if page in (self.defaults, self.svr):
+        window = self.window
+        page = window.pages.currentWidget()
+        if page in (window.defaults, window.svr):
             page.save()
         else:
             self.save()
 
     def save(self):
+        window = self.window
         if not self.project or self.project == core.ROOT / 'examples/first-edit.svrproject':
             return self.save_as()
         if file_stamp(self.project) != self.saved_stamp:
-            self.message('Project changed on disk. Choose another filename.')
+            window.message('Project changed on disk. Choose another filename.')
             return self.save_as()
         return self.save_to(self.project)
 
     def save_as(self):
-        self.pause()
+        window = self.window
+        window.playlist.pause()
         default = self.project or self.folder / 'Untitled.svrproject'
         if default == core.ROOT / 'examples/first-edit.svrproject':
             default = self.folder / 'My edit.svrproject'
         name = QFileDialog.getSaveFileName(
-            self, 'Save project as', str(default), 'Studio project (*.svrproject)'
+            window, 'Save project as', str(default), 'Studio project (*.svrproject)'
         )[0]
         if not name:
             return False
@@ -329,19 +356,20 @@ class Workspace:
         if not path.suffix:
             path = path.with_suffix('.svrproject')
             if path.exists():
-                self.fail('Choose another filename. That project exists.')
+                window.fail('Choose another filename. That project exists.')
                 return False
         return self.save_to(path)
 
     def save_to(self, path):
+        window = self.window
         try:
             if path.suffix.lower() != '.svrproject':
                 raise ValueError('Use the .svrproject extension.')
             if self.recovery_file and path.resolve() == self.recovery_file.resolve():
                 raise ValueError('Choose a project filename separate from the automatic recovery copy.')
-            save_project(path, self.clips, self.tail, self.options, self.index, self.tick)
+            save_project(path, window.playlist.clips, window.playlist.tail, self.options, window.playlist.index, window.playlist.tick)
         except (OSError, ValueError) as exc:
-            self.fail(exc)
+            window.fail(exc)
             return False
         self.project, self.folder = path, path.parent
         self.saved_stamp = file_stamp(path)
@@ -366,12 +394,13 @@ class Workspace:
         self.recovered_from = self.recovered_stamp = None
         self.new_recovery_file()
         self.remember(path)
-        self.message('Saved project  ·  ' + str(path))
+        window.message('Saved project  ·  ' + str(path))
         return True
 
     def export_playlist(self):
+        window = self.window
         name = QFileDialog.getSaveFileName(
-            self, 'Export enabled cuts', str(self.folder / 'playlist-edited.txt'), 'SVR playlist (*.txt)'
+            window, 'Export enabled cuts', str(self.folder / 'playlist-edited.txt'), 'SVR playlist (*.txt)'
         )[0]
         if not name:
             return
@@ -379,72 +408,48 @@ class Workspace:
             path = Path(name)
             if path.suffix.lower() != '.txt':
                 raise ValueError('Use a .txt filename for SVR.')
-            clips = [c for c in self.clips if c.enabled]
+            clips = [c for c in window.playlist.clips if c.enabled]
             if not clips:
                 raise ValueError('Enable at least one recording.')
-            core.write_playlist(path, clips, self.tail)
-            self.message(
+            core.write_playlist(path, clips, window.playlist.tail)
+            window.message(
                 'Exported enabled cuts. Save a project to keep markers, disabled cuts and render settings.'
             )
         except (ValueError, OSError) as exc:
-            self.fail(exc)
+            window.fail(exc)
 
     def add_marker(self, tick=None):
-        if not self.rec:
+        window = self.window
+        if not window.playlist.rec:
             return
         if tick is None or type(tick) is bool:
-            tick = int(self.tick)
-        previous = self.clip.markers.get(tick, '')
+            tick = int(window.playlist.tick)
+        previous = window.playlist.clip.markers.get(tick, '')
         name, ok = QInputDialog.getText(
-            self, f'Marker at tick {tick}', 'Name the marker. Clear its name to remove it.', text=previous
+            window, f'Marker at tick {tick}', 'Name the marker. Clear its name to remove it.', text=previous
         )
         if not ok:
             return
-        if name.strip():
-            self.clip.markers[tick] = name.strip()
-        else:
-            self.clip.markers.pop(tick, None)
-        self.changed()
-        self.timeline.set_markers(self.clip.markers)
+        window.playlist.set_marker(tick, name.strip())
 
     def marker_list(self):
-        choices = [f'{t:06d}   {name}' for t, name in sorted(self.clip.markers.items())]
+        window = self.window
+        choices = [f'{t:06d}   {name}' for t, name in sorted(window.playlist.clip.markers.items())]
         if not choices:
             return self.add_marker()
         result, ok = QInputDialog.getItem(
-            self, 'Go to marker', 'Source tick and marker name', choices, 0, False
+            window, 'Go to marker', 'Source tick and marker name', choices, 0, False
         )
         if ok:
-            self.seek(int(result.split()[0]))
-
-    def fullscreen(self):
-        if getattr(self, 'viewer', None):
-            self.viewer.close()
-            return
-        dialog = self.viewer = QDialog(self)
-        layout = QVBoxLayout(dialog)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self.view)
-
-        def restore(*_):
-            self.preview_box.insertWidget(1, self.view, 5)
-            self.view.show()
-            self.viewer = None
-            dialog.deleteLater()
-
-        dialog.finished.connect(restore)
-        QShortcut('F11', dialog, dialog.close)
-        QShortcut('Space', dialog, self.play)
-        QShortcut('Left', dialog, lambda: self.seek(int(self.tick) - 1))
-        QShortcut('Right', dialog, lambda: self.seek(int(self.tick) + 1))
-        dialog.showFullScreen()
+            window.playlist.seek(int(result.split()[0]))
 
     def ask_map(self, n):
+        window = self.window
         names = {'de_dust2', 'de_train', *(entry['bsp'] for entry in core.CATALOG.values())}
-        if self.clip and self.clip.map:
-            names.add(self.clip.map)
+        if window.playlist.clip and window.playlist.clip.map:
+            names.add(window.playlist.clip.map)
         stem, ok = QInputDialog.getItem(
-            self,
+            window,
             'Assign the recorded map',
             f'BSP for {n} recording(s). Leave blank to save an unresolved draft.',
             ['', *sorted(names)],
@@ -456,19 +461,20 @@ class Workspace:
         try:
             return core.check_map(stem.strip()) if stem.strip() else ''
         except ValueError as exc:
-            self.fail(exc)
+            window.fail(exc)
             return None
 
     def new_project(self):
         self.add_file(new_project=True)
 
     def add_file(self, replace=False, new_project=False):
-        self.pause()
+        window = self.window
+        window.playlist.pause()
         if replace:
-            name = QFileDialog.getOpenFileName(self, 'Replace recording', str(self.folder), REPLAY_FILTER)[0]
+            name = QFileDialog.getOpenFileName(window, 'Replace recording', str(self.folder), REPLAY_FILTER)[0]
             paths = [name] if name else []
         else:
-            paths = QFileDialog.getOpenFileNames(self, 'Add recordings', str(self.folder), REPLAY_FILTER)[0]
+            paths = QFileDialog.getOpenFileNames(window, 'Add recordings', str(self.folder), REPLAY_FILTER)[0]
         if not paths:
             return
         new = [core.Clip(core.suggested_map(Path(p)), Path(p)) for p in paths]
@@ -483,27 +489,25 @@ class Workspace:
             if not self.discard():
                 return
             self.project = self.recovered_from = None
-            self.manual_offline = False
-            self.live_wanted = self.setup_done and self.options['auto_live']
+            window.session.open_document()
             self.restore_options({k: self.global_options[k] for k in PROJECT_KEYS})
             self.demo = True
         self.folder = Path(paths[0]).parent
         if replace:
-            self.clip.file, self.clip.map = new[0].file, new[0].map
-            self.changed()
-            self.reselect()
+            window.playlist.replace_recording(new[0])
         else:
             self.append_clips(new)
-        if not self.clip.map:
-            self.map.setFocus()
-            self.message('Assign a BSP before rendering. You can save this draft now.')
+        if not window.playlist.clip.map:
+            window.map.setFocus()
+            window.message('Assign a BSP before rendering. You can save this draft now.')
 
     def relink(self):
-        missing = list(dict.fromkeys(c.file for c in self.clips if not c.file.is_file()))
+        window = self.window
+        missing = list(dict.fromkeys(c.file for c in window.playlist.clips if not c.file.is_file()))
         if not missing:
-            self.message('All recording files are present.')
+            window.message('All recording files are present.')
             return
-        dialog = QDialog(self)
+        dialog = QDialog(window)
         dialog.setWindowTitle('Relink missing recordings')
         dialog.resize(660, 380)
         box = QVBoxLayout(dialog)
@@ -547,15 +551,12 @@ class Workspace:
             )
         )
         if dialog.exec() and links:
-            for c in self.clips:
-                c.file = links.get(c.file, c.file)
-            self.changed()
-            self.reselect()
-            self.start_scan()
+            window.playlist.relink(links)
 
     def load_ini(self):
+        window = self.window
         name = QFileDialog.getOpenFileName(
-            self, 'Import overrides', str(self.clip.file.parent), 'Settings (*.ini)'
+            window, 'Import overrides', str(window.playlist.clip.file.parent), 'Settings (*.ini)'
         )[0]
         if name:
             try:
@@ -563,17 +564,18 @@ class Workspace:
                 options = core.parse_options(
                     line for line in lines if line.strip() and not line.lstrip().startswith('#')
                 )
-                core.Recording(core.Clip(self.clip.map, self.clip.file, self.clip.options | options))
-                self.bulk_options(options)
+                core.Recording(core.Clip(window.playlist.clip.map, window.playlist.clip.file, window.playlist.clip.options | options))
+                window.playlist.bulk_options(options)
             except (ValueError, OSError) as exc:
-                self.fail(exc)
+                window.fail(exc)
 
     def save_ini(self):
+        window = self.window
         try:
-            if not self.clip.options:
+            if not window.playlist.clip.options:
                 raise ValueError('Set at least one override first.')
             name = QFileDialog.getSaveFileName(
-                self, 'Export overrides', str(self.folder / 'overrides.ini'), 'Settings (*.ini)'
+                window, 'Export overrides', str(self.folder / 'overrides.ini'), 'Settings (*.ini)'
             )[0]
             if not name:
                 return
@@ -581,17 +583,18 @@ class Workspace:
             if path.suffix.lower() != '.ini':
                 raise ValueError('Choose an .ini file.')
             if path.name.lower().endswith(('.replay.ini', '.gz.ini')) or any(
-                path.resolve() == Path(str(c.file) + '.ini').resolve() for c in self.clips
+                path.resolve() == Path(str(c.file) + '.ini').resolve() for c in window.playlist.clips
             ):
                 raise ValueError('Use Update file defaults to modify a recording’s own settings.')
-            save_bytes(path, ('\n'.join(self.clip.pairs()) + '\n').encode())
-            self.message('Exported overrides  ·  ' + str(path))
+            save_bytes(path, ('\n'.join(window.playlist.clip.pairs()) + '\n').encode())
+            window.message('Exported overrides  ·  ' + str(path))
         except (ValueError, OSError) as exc:
-            self.fail(exc)
+            window.fail(exc)
 
     def update_defaults(self):
+        window = self.window
         try:
-            c = self.clip
+            c = window.playlist.clip
             if not c.options:
                 raise ValueError('Set at least one override first.')
             r = core.Recording(c)
@@ -601,8 +604,8 @@ class Workspace:
             stamp = file_stamp(path)
             impacted = [
                 str(i + 1)
-                for i, other in enumerate(self.clips)
-                if i != self.index and other.file == c.file and c.options.keys() - other.options.keys()
+                for i, other in enumerate(window.playlist.clips)
+                if i != window.playlist.index and other.file == c.file and c.options.keys() - other.options.keys()
             ]
             message = (
                 f'Update {path.name} with {", ".join(c.options)}?\n\n'
@@ -613,7 +616,7 @@ class Workspace:
             )
             if (
                 QMessageBox.question(
-                    self,
+                    window,
                     'Update file defaults',
                     message,
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
@@ -625,7 +628,91 @@ class Workspace:
             if stamp != file_stamp(path):
                 raise ValueError('File defaults changed on disk. Review them and try again.')
             backup = merge_defaults(path, c)
-            self.apply()
-            self.message('Updated defaults' + ('  ·  Backup ' + str(backup) if backup else ''))
+            window.playlist.apply()
+            window.message('Updated defaults' + ('  ·  Backup ' + str(backup) if backup else ''))
         except (OSError, ValueError) as exc:
-            self.fail(exc)
+            window.fail(exc)
+
+    def remember(self, path):
+        window = self.window
+        self.recents = [path] + [p for p in self.recents if p != path][:7]
+        save_preferences(window)
+
+    def settings_changed(self, values):
+        window = self.window
+        before = self.options.copy()
+        self.options.update(values)
+        # Project settings travel with the project. Unrelated edits must not
+        # silently promote a project's profile to a machine-wide default.
+        self.global_options.update(
+            {k: v for k, v in values.items() if k not in PROJECT_KEYS or not self.project}
+        )
+        movie_changed = any(before[k] != self.options[k] for k in PROJECT_KEYS)
+        if not self.demo and movie_changed:
+            self.changed()
+        elif self.demo:
+            self.reset_history()
+        self.refresh_profile(values)
+        window.loop.setChecked(self.options['loop'])
+        if movie_changed:
+            window.playlist.apply()
+        window.session.settings_changed(before)
+        window.message('Settings applied. Save the project to keep these edits.' if self.dirty else 'Settings saved.')
+        save_preferences(window)
+
+    def defaults_for(self, clip):
+        # Persist non-stock defaults on new occurrences so saved playlists travel.
+        o = self.options
+        if (o['speed'], o['smooth'], o['fov'], o['full']) == (1, 100, 0, False):
+            return
+        try:
+            inherited = {
+                s.partition('=')[0].strip()
+                for s in Path(str(clip.file) + '.ini')
+                .read_text(encoding='utf-8-sig', errors='replace')
+                .splitlines()
+            }
+        except FileNotFoundError:
+            inherited = set()
+        except OSError:
+            return  # Never mask unknown file settings.
+        for k, value, default in [('speed',o['speed'],1),('fov',o['fov'],0),('smooth',o['smooth'],100),
+                                  ('range','full' if o['full'] else 'timed','timed')]:
+            if value!=default and k not in inherited:
+                clip.options.setdefault(k, str(value))
+
+    def append_clips(self, clips, defaults=True):
+        window = self.window
+        if defaults:
+            for clip in clips:
+                self.defaults_for(clip)
+        window.page(1)
+        if clips and suggested_map(clips[0].file):
+            self.remember(clips[0].file)
+        if not clips:
+            return
+        initial = self.demo
+        if initial:
+            self.project = None
+        first = window.playlist.append(clips, replace=initial)
+        if initial:
+            self.demo = False
+            self.reset_history(True)
+            self.mark_dirty()
+        else:
+            self.changed()
+        window.search.clear()
+        window.playlist.rebuild(first)
+        if window.playlist.rec and window.playlist.rec.valid:
+            window.message(f'Added {len(clips)} replay(s). Press Play to preview the selected run.')
+
+    def recent(self):
+        window = self.window
+        window.playlist.pause()
+        path = DOWNLOADS / 'editor.txt'
+        if not path.is_file():
+            path = DOWNLOADS / 'playlist.txt'
+        if path.is_file():
+            self.load(path, True)
+        else:
+            window.message('No recent batch. Browse TrickSurf or open an existing playlist.')

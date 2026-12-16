@@ -25,8 +25,8 @@ from PySide6.QtWidgets import (
 
 from tricksurf import engine, config
 from tricksurf.jobs import GROUPED, JOINED, SEPARATE, Journal, now, plan, recover_output
-from tricksurf.ui.pages import save_preferences
-from tricksurf.ui.playlist import duration
+from tricksurf.themes import THEMES
+from tricksurf.ui.playlist_view import duration
 from tricksurf.ui.setup import Setup
 from tricksurf.ui.widgets import Worker, button, label, row
 
@@ -42,9 +42,9 @@ class Jobs(QWidget):
             row(
                 self.summary,
                 None,
-                button('Add batch…', window.batch_dialog),
-                button('Run queued', window.resume_queue, True),
-                button('Stop queue', window.stop_batch),
+                button('Add batch…', window.production.batch_dialog),
+                button('Run queued', window.production.resume_queue, True),
+                button('Stop queue', window.production.stop_batch),
             )
         )
         self.table = QTableWidget(0, 6)
@@ -77,8 +77,8 @@ class Jobs(QWidget):
 
     def selected(self):
         i = self.table.currentRow()
-        if 0 <= i < len(self.window.journal.rows):
-            return self.window.journal.rows[i]
+        if 0 <= i < len(self.window.production.journal.rows):
+            return self.window.production.journal.rows[i]
 
     def describe(self, *_):
         item = self.selected()
@@ -99,7 +99,7 @@ class Jobs(QWidget):
         self.detail.setPlainText('\n'.join(lines))
 
     def refresh(self, changed=None):
-        history = self.window.journal
+        history = self.window.production.journal
         entries = history.rows
         self.summary.setText(
             history.error
@@ -131,7 +131,7 @@ class Jobs(QWidget):
                             if value == 'Complete'
                             else '#ffac96'
                             if value in ('Failed', 'Interrupted')
-                            else '#91e4ff'
+                            else THEMES[item['settings']['theme']]
                         )
                     )
                 self.table.setItem(i, j, cell)
@@ -142,18 +142,18 @@ class Jobs(QWidget):
     def retry(self):
         item = self.selected()
         if item:
-            self.window.retry_rows([item])
+            self.window.production.retry_rows([item])
 
     def retry_all(self):
-        self.window.retry_rows(
-            [r for r in self.window.journal.rows if r['state'] in ('Failed', 'Interrupted')]
+        self.window.production.retry_rows(
+            [r for r in self.window.production.journal.rows if r['state'] in ('Failed', 'Interrupted')]
         )
 
     def cancel(self):
         item = self.selected()
         if item and item['state'] == 'Queued':
             item['state'] = 'Cancelled'
-            self.window.persist_jobs(item)
+            self.window.production.persist_jobs(item)
 
     def folder(self):
         item = self.selected()
@@ -182,7 +182,7 @@ class Preflight(QDialog):
         super().__init__(window)
         self.window = window
         self.clips = clips
-        self.settings = window.options.copy()
+        self.settings = window.workspace.options.copy()
         self.preview = preview
         self.jobs = []
         self.cancelled = None
@@ -192,7 +192,7 @@ class Preflight(QDialog):
         self.mode = QComboBox()
         self.mode.addItems([JOINED, SEPARATE, GROUPED])
         self.folder = QLineEdit(
-            str(movie.parent if movie else Path(self.settings['folder'] or window.folder))
+            str(movie.parent if movie else Path(self.settings['folder'] or window.workspace.folder))
         )
         self.extension = config.suffix(self.settings)
         self.template = QLineEdit(movie.name if movie else 'surf' + self.extension)
@@ -264,7 +264,7 @@ class Preflight(QDialog):
 
     def dismiss(self, *_):
         self.cleanup()
-        self.window.preflight_dialog = None
+        self.window.production.dismiss_preflight(self)
         self.deleteLater()
 
     def cleanup(self, *_):
@@ -296,7 +296,7 @@ class Preflight(QDialog):
             return
         clips, opts = self.clips, self.settings
         empty_folder = not self.folder.text().strip()
-        inspector = self.window.inspections
+        inspector = self.window.playlist.inspections
 
         def inspect(_):
             jobs, errors = plan(clips, opts, mode, folder, name, inspector, cancel)
@@ -313,7 +313,7 @@ class Preflight(QDialog):
             jobs, errors, free = result
             reserved = {
                 str(Path(r['movie']).absolute()).casefold()
-                for r in self.window.journal.rows
+                for r in self.window.production.journal.rows
                 if r['state'] in ('Queued', 'Running', 'Checking')
             }
             for job in jobs:
@@ -321,7 +321,7 @@ class Preflight(QDialog):
                     errors.append(f'Already queued — {job.movie.name}')
             frames = sum(j.frames for j in jobs)
             fps = opts['fps']
-            rate = self.window.journal.rate(opts)
+            rate = self.window.production.journal.rate(opts)
             eta = duration(frames / rate) if rate else 'after a similar job'
             changes = sum(
                 a.map.casefold() != b.map.casefold() for j in jobs for a, b in zip(j.clips, j.clips[1:])
@@ -344,7 +344,7 @@ class Preflight(QDialog):
             self.details.setPlainText('\n'.join(lines))
             self.jobs = [] if errors else jobs
             self.run.setEnabled(
-                bool(self.jobs) and not self.window.rendering and not self.window.batch_active
+                bool(self.jobs) and not self.window.session.rendering and not self.window.production.batch_active
             )
             self.queue.setEnabled(bool(self.jobs))
 
@@ -356,88 +356,88 @@ class Preflight(QDialog):
             return
         w = self.window
         if self.preview:
-            w.queue_job(self.jobs[0].clips, self.jobs[0].movie, True, self.settings)
+            w.session.queue_job(self.jobs[0].clips, self.jobs[0].movie, True, self.settings)
         else:
             try:
-                added = w.journal.append(self.jobs)
+                added = w.production.journal.append(self.jobs)
             except (ValueError, OSError) as exc:
                 self.details.setPlainText(str(exc))
                 return
             w.jobs_page.refresh()
             if start:
-                w.run_rows(added)
+                w.production.run_rows(added)
             else:
                 w.page(5)
                 w.message(f'Queued {len(added)} output(s).')
         self.accept()
 
 
-class Production:
-    def init_production(self):
-        self.setup_done = self.options['setup_done']
-        self.journal = Journal(self.data_dir / 'render-queue.json')
+class ProductionController:
+    """Serialize preflight, journal updates and batch retries for one editor."""
+
+    def __init__(self, window):
+        self.window = window
+        self.journal = Journal(window.workspace.data_dir / 'render-queue.json')
         self.batch_active = False
         self.batch_row = None
         self.batch_waiting = []
         self.batch_cancel = None
         self.preflight_dialog = None
+        self.next_row_timer = QTimer(window)
+        self.next_row_timer.setSingleShot(True)
+        self.next_row_timer.timeout.connect(self.start_next)
+
+    def dismiss_preflight(self, dialog):
+        if self.preflight_dialog is dialog:
+            self.preflight_dialog = None
+
+    def attach_batch_inputs(self, job):
+        row = self.batch_row
+        if row is not None:
+            job.job_id = row['id']
+            job.expected_config = row.get('config_hash')
+            job.expected_inputs = self.journal.job(row).inputs
 
     def production_pages(self):
-        self.jobs_page = Jobs(self)
-        self.setup_page = Setup(self)
-
-    def choose_start(self, live, connect=True):
-        if self.batch_active or self.rendering:
-            self.fail('Wait for this render to finish first.')
-            return
-        self.setup_done = True
-        self.options.update(setup_done=True, auto_live=live)
-        self.global_options.update(setup_done=True, auto_live=live)
-        self.defaults.fill(self.options)
-        save_preferences(self)
-        self.manual_offline = not live
-        self.live_wanted = live
-        if not live:
-            self.pending_live = False
-            self.auto_timer.stop()
-            if self.job and self.job.live:
-                self.stop_job()
-        if connect:
-            self.page(1 if live or not self.demo else 0)
-            if live and not self.job:
-                self.live()
+        window = self.window
+        window.jobs_page = Jobs(window)
+        window.setup_page = Setup(window)
 
     def batch_dialog(self):
-        self.preflight(deepcopy(self.clips))
+        window = self.window
+        self.preflight(deepcopy(window.playlist.clips))
 
     def preflight(self, clips, movie=None, preview=False):
-        self.pause()
+        window = self.window
+        window.playlist.pause()
         if self.preflight_dialog and self.preflight_dialog.isVisible():
             self.preflight_dialog.raise_()
             return
-        self.preflight_dialog = Preflight(self, clips, movie, preview)
+        self.preflight_dialog = Preflight(window, clips, movie, preview)
         self.preflight_dialog.open()
 
     def persist_jobs(self, row=None):
+        window = self.window
         try:
             self.journal.save()
-            self.jobs_page.refresh(row)
+            window.jobs_page.refresh(row)
             return True
         except (OSError, ValueError) as exc:
             self.batch_active = False
             self.batch_waiting = []
-            self.fail(f'Paused the queue. Could not save render history. {exc}')
+            window.fail(f'Paused the queue. Could not save render history. {exc}')
             return False
 
     def retry_rows(self, rows):
+        window = self.window
         retry = [r for r in rows if r['state'] in ('Failed', 'Interrupted', 'Cancelled')]
         if not retry:
-            self.message('Choose a failed, cancelled or interrupted job.')
+            window.message('Choose a failed, cancelled or interrupted job.')
             return
-        if self.batch_active or self.rendering:
-            self.message('Stop the active batch before retrying.')
+        if self.batch_active or window.session.rendering:
+            window.message('Stop the active batch before retrying.')
             return
-        if not self.confirm_engine(
+        if not window.session.confirm_engine(
             f'Recheck and retry {len(retry)} output(s)? Existing movies will be preserved.'
         ):
             return
@@ -447,19 +447,20 @@ class Production:
             self.run_rows(retry)
 
     def resume_queue(self):
+        window = self.window
         rows = [r for r in self.journal.rows if r['state'] == 'Queued']
         if not rows:
-            self.message('No queued outputs. Add a batch or retry a failed job.')
+            window.message('No queued outputs. Add a batch or retry a failed job.')
             return
-        if not self.batch_active and self.confirm_engine(f'Run {len(rows)} queued output(s)?'):
+        if not self.batch_active and window.session.confirm_engine(f'Run {len(rows)} queued output(s)?'):
             self.run_rows(rows)
 
     def run_rows(self, rows):
-        if self.batch_active or self.rendering:
-            self.message('These outputs are queued. Run them after the current job.')
+        window = self.window
+        if self.batch_active or window.session.rendering:
+            window.message('These outputs are queued. Run them after the current job.')
             return
-        self.pending_live = False
-        self.auto_timer.stop()
+        window.session.cancel_auto_live()
         self.batch_active = True
         self.batch_waiting = rows.copy()
         self.start_next()
@@ -468,22 +469,27 @@ class Production:
         return self.batch_active and any(r['state'] == 'Queued' for r in self.batch_waiting)
 
     def start_next(self):
-        if not self.more_jobs() or self.wait_close:
+        window = self.window
+        # A retry may already own a row when an earlier timeout is delivered.
+        if self.batch_row is not None:
+            return
+        if not self.more_jobs() or window.session.wait_close:
             self.batch_active = False
             self.batch_waiting = []
             return
         row = self.batch_row = self.batch_waiting.pop(0)
         if row['state'] != 'Queued':
             self.batch_row = None
-            QTimer.singleShot(0, self.start_next)
+            self.next_row_timer.start(0)
             return
         self.batch_cancel = cancel = Event()
         self.batch_start = time.monotonic()
         row.update(state='Checking', reason='')
         if not self.persist_jobs(row):
+            self.batch_cancel = None
             self.batch_row = None
             return
-        self.message('Checking ' + Path(row['movie']).name + '…')
+        window.message('Checking ' + Path(row['movie']).name + '…')
 
         def check(_):
             j = self.journal.job(row)
@@ -491,7 +497,7 @@ class Production:
             if receipt:
                 return j, [], receipt
             outputs, errors = plan(
-                j.clips, j.settings, JOINED, j.movie.parent, j.movie.name, self.inspections, cancel
+                j.clips, j.settings, JOINED, j.movie.parent, j.movie.name, window.playlist.inspections, cancel
             )
             if row.get('config_hash') and config.command_digest(engine.core.RUNTIME) != row['config_hash']:
                 errors.append('CS:S launch or movie commands changed. Check the settings and queue this output again.')
@@ -520,11 +526,13 @@ class Production:
                 if not self.persist_jobs(row):
                     self.batch_row = None
                     return
-                self.queue_job(job.clips, job.movie, settings=job.settings)
+                window.session.queue_job(job.clips, job.movie, settings=job.settings)
 
-        Worker(self, check, ready, lambda _: None, lambda exc: ready((None, [exc], False))).start()
+        Worker(window, check, ready, lambda _: None, lambda exc: ready((None, [exc], False))).start()
 
     def stop_batch(self):
+        window = self.window
+        self.next_row_timer.stop()
         self.batch_waiting = []
         self.batch_active = False
         if self.batch_cancel:
@@ -534,13 +542,13 @@ class Production:
             self.batch_cancel = None
             self.finish_batch_row(None, '')
         if self.batch_row:
-            if self.next_job:
-                self.next_job = None
+            if window.session.cancel_queued_job():
                 self.finish_batch_row(None, '')
-            elif self.job and not self.job.live:
-                self.stop_job()
+            elif window.session.job and not window.session.job.live:
+                window.session.stop_job()
 
     def finish_batch_row(self, result, error, job=None, recovered=False):
+        window = self.window
         row, self.batch_row = self.batch_row, None
         if row is None:
             return
@@ -560,9 +568,38 @@ class Production:
             row['logs'] = str(job.diagnostics)
         self.persist_jobs(row)
         if error:
-            self.fail(f'{Path(row["movie"]).name}  ·  {error.splitlines()[0].rstrip(". ")}. See Render queue.')
+            window.fail(f'{Path(row["movie"]).name}  ·  {error.splitlines()[0].rstrip(". ")}. See Render queue.')
         if self.more_jobs():
-            QTimer.singleShot(0, self.start_next)
+            self.next_row_timer.start(0)
         else:
             self.batch_active = False
             self.batch_waiting = []
+
+    def export(self, all_clips):
+        window = self.window
+        if window.session.rendering or self.batch_active:
+            window.message('Use Batch to queue another render while this one runs.')
+            return
+        window.playlist.pause()
+        if window.playlist.change_timer.isActive():
+            window.playlist.apply()
+        extension = config.suffix(window.workspace.options)
+        movie = QFileDialog.getSaveFileName(
+            window, 'Render a new movie', str(Path(window.workspace.options['folder'] or window.workspace.folder) / ('surf' + extension)),
+            f'{config.codec_text(window.workspace.options)} (*{extension})', options=QFileDialog.Option.DontConfirmOverwrite,
+        )[0]
+        if not movie:
+            return
+        if not Path(movie).suffix:
+            movie += extension
+        if Path(movie).exists() or Path(movie).is_symlink() or Path(movie).suffix.lower() != extension:
+            window.fail(f'Choose a new {extension} filename. Existing files are preserved.')
+            return
+        clips = deepcopy(window.playlist.clips if all_clips else [window.playlist.clip])
+        if len(clips) == 1 and clips[0].enabled and window.session.proof_current():
+            window.session.copy_movie(window.session.proof[1], Path(movie))
+            return
+        self.start_render(clips, Path(movie))
+
+    def start_render(self, clips, movie):
+        self.preflight(clips, movie)

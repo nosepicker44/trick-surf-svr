@@ -15,7 +15,10 @@
 | `replay_editor.py`, `tricksurf/ui/` | Desktop entry point, Qt controls, stylesheet and editor workflows |
 | `tricksurf/` | Qt-free playlist, project, storage, configuration, BSP and job modules. See the [repository map](docs/REPOSITORY.md). |
 | `tricksurf/engine.py`, `src/svr_standalone/game_editor.h` | SVR2 live camera requests, D3D11 composited readback, heartbeat, progress and cancellation. Keep the 192-byte header and 3,296-byte live payload in sync with `svr_playlist_capture.h`. |
-| `tricksurf/ui/pages.py`, `tricksurf/ui/session.py` | Navigation, local preferences, live session handoff and encoded review |
+| `tricksurf/ui/app.py` | Window and widgets. Each window creates its own workspace, playlist, session and production controllers. |
+| `tricksurf/ui/workspace.py`, `tricksurf/ui/playlist.py` | Project settings, undo and recovery, ordered occurrences, selection and playback |
+| `tricksurf/ui/session.py`, `tricksurf/ui/production.py` | Live handoff, review, preflight, export and render queue |
+| `tricksurf/themes.py`, `tricksurf/config.py` | Four built-in themes, fixed native IDs and the TrickSurf profile layered over the shared SVR defaults |
 | `src/editor/`, `tools/build_editor.py` | C++ camera bridge, software preview, Windows bootstrap and private runtime |
 | `docs/GUIDE.md`, `docs/guide.html.in`, `tools/build_guide.py` | Shared guide content, offline template and generator. Keep the section IDs used by editor Help and F1 stable. |
 | `tools/package.py` | App and source manifests, tutorial and map checks, ZIP and tar.gz creation, integrity checks and checksums |

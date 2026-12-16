@@ -143,7 +143,7 @@ class Downloads(QWidget):
         super().__init__()
         self.window = window
         self.indexing = self.refreshing = None
-        self.path = window.data_dir / 'favorites.json'
+        self.path = window.workspace.data_dir / 'favorites.json'
         self.favorites = set()
         if self.path.exists():
             try:
@@ -328,4 +328,4 @@ class Downloads(QWidget):
     def add(self):
         clips = [core.Clip(self.model.rows[i][2][3], self.model.rows[i][0]) for i in self.selection()]
         if clips:
-            self.window.append_clips(clips)
+            self.window.workspace.append_clips(clips)

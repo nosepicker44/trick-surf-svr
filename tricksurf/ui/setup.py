@@ -235,12 +235,12 @@ class Setup(QWidget):
         )
         intro.setWordWrap(True)
         box.addWidget(intro)
-        self.recover = button('Recover draft…', window.recover)
+        self.recover = button('Recover draft…', window.workspace.recover)
         self.refresh_btn = button('Check again', self.refresh)
         box.addLayout(
             row(
-                button('Start offline', lambda: window.choose_start(False)),
-                button('Connect Live CS:S', lambda: window.choose_start(True), True),
+                button('Start offline', lambda: window.session.choose_start(False)),
+                button('Connect Live CS:S', lambda: window.session.choose_start(True), True),
                 self.recover,
                 None,
                 self.refresh_btn,
@@ -318,7 +318,7 @@ class Setup(QWidget):
 
     def camera(self, restore):
         w = self.window
-        if w.job or w.batch_active:
+        if w.session.job or w.production.batch_active:
             w.fail('Stop the current session first.')
             return
         try:
@@ -347,21 +347,21 @@ class Setup(QWidget):
             ):
                 return
             core.maps.remove_camera(game, core.RUNTIME, backup)
-            w.choose_start(False, connect=False)
+            w.session.choose_start(False, connect=False)
             self.refresh()
             w.message('Camera registration updated. Automatic connection is off.')
         except (ValueError, OSError) as exc:
             w.fail(exc)
 
     def refresh(self):
-        self.recover.setVisible(bool(self.window.recoveries()))
+        self.recover.setVisible(bool(self.window.workspace.recoveries()))
         self.list_sessions()
         if self.busy:
             return
         self.busy = True
         self.refresh_btn.setEnabled(False)
         self.refresh_btn.setText('Checking…')
-        options, folder = self.window.options.copy(), self.window.folder
+        options, folder = self.window.workspace.options.copy(), self.window.workspace.folder
 
         def done(checks):
             self.busy = False

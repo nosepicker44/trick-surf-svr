@@ -10,6 +10,8 @@ Turn TrickSurf replays into H.264 MP4 or DNxHR MOV files with the 64-bit Steam v
 
 [**SVR settings**](docs/GUIDE.md#svr-settings) lets you find controls by INI key, import or export a profile and adjust encoding, optional AAC game audio, inputs and speed typography. The file editor keeps a backup when you explicitly change an installed profile or a local command file. Try the [H.264 arrow profile](examples/arrows-444.ini) or [DNxHR editing profile](examples/editing-dnxhr.ini) through **Import INI**.
 
+The editor starts with the **TrickSurf profile** and its **Glacier** HUD on a fresh installation. Pick **Glacier**, **Mono**, **Ember** or **Classic** in **Defaults** to set the movie theme and editor accent. Use **Theme & HUD** for [individual cuts and custom colors](docs/GUIDE.md#customization).
+
 ## Pick a release
 
 On GitHub, open **Releases** and download the asset for your platform. **Code → Download ZIP** gives you the development files. For a source copy you can repackage without Git, choose the named source ZIP in Releases.

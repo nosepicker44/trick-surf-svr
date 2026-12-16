@@ -13,6 +13,7 @@ import time
 
 from tricksurf import config, core
 from tricksurf.storage import file_stamp, input_stamps, save_json
+from tricksurf.themes import NATIVE_THEME_IDS
 
 CONTROL = 192
 MAGIC = 0x32525653
@@ -62,8 +63,8 @@ def runtime_missing():
         *BINARIES,
         'svr_tricksurf_camera64.dll',
         'data/games/cstrike_steam.ini',
-        'data/profiles/tricksurf.ini',
-        'data/profiles/default.ini',
+        'data/' + config.TRICKSURF_PROFILE,
+        'data/' + config.BASE_PROFILE,
         'data/cfg/svr_movie_start.cfg',
         'data/cfg/svr_movie_end.cfg',
         'data/input/arrow.png',
@@ -134,7 +135,7 @@ def live_request(rec, tick, options, milliseconds=None, fades=True):
     def resolve(key, default):
         return info[key] if info[key] >= 0 else int(options[default])
 
-    theme = ('classic','glacier','mono','ember').index(info['hud_theme'] or options['theme'])
+    theme = NATIVE_THEME_IDS[info['hud_theme'] or options['theme']]
     title = info['title']
     credit = title + ('\nby '+info['player'] if info['player'] else '')
     raw = credit.encode('utf-16-le')[:CREDIT_BYTES-2]
@@ -191,7 +192,7 @@ def stage(folder, options):
     args = config.game_args(args, w, h, options.get('audio_enabled', False))
     lines = [line for line in lines if line.partition('=')[0].strip().lower() != 'args']
     (games / game_file.name).write_text('\n'.join([*lines, 'args=' + args]) + '\n', encoding='utf-8')
-    path = folder / 'data/profiles/tricksurf.ini'
+    path = folder / 'data' / config.TRICKSURF_PROFILE
     text = path.read_text(encoding='utf-8-sig')
     path.write_text(config.render_profile(text, options), encoding='utf-8')
 
@@ -333,7 +334,7 @@ class Engine:
                         'process.log',
                         'data/svr_log.txt',
                         'data/encoder_log.txt',
-                        'data/profiles/tricksurf.ini',
+                        'data/' + config.TRICKSURF_PROFILE,
                     ):
                         path = folder / name
                         if path.is_file():

@@ -28,7 +28,7 @@ def portable_tests(scratch):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--editor", action="store_true", help="also run the three offscreen Qt tests")
+    parser.add_argument("--editor", action="store_true", help="also run the offscreen Qt tests")
     args = parser.parse_args()
 
     with tempfile.TemporaryDirectory(prefix="tricksurf-check-") as tmp:
@@ -41,7 +41,7 @@ def main():
     python = (sys.executable, "-B")
     run(*python, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "--failfast", env=env)
     if args.editor:
-        for script in ("editor_ui.py", "editor_workflows.py", "editor_settings_ui.py"):
+        for script in ("editor_ui.py", "editor_workflows.py", "editor_settings_ui.py", "editor_controllers.py"):
             run(*python, "tests/" + script, env=env)
 
 

@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 
 from tricksurf import core
-from tricksurf.config import COMMAND_FILES, RENDER_DEFAULTS, validate_settings
+from tricksurf.config import COMMAND_FILES, PROFILE_FILES, RENDER_DEFAULTS, validate_settings
 from tricksurf.core import Clip, parse_options
 from tricksurf.storage import file_stamp, input_stamps, publish_new, save_bytes, save_json
 
@@ -136,14 +136,12 @@ def review_inputs(file):
     replay, sidecar, metadata = input_stamps(file)
     record = core.record_metadata(file) if metadata else {}
     credit = (record.get('trick'), record.get('player')) if metadata else None
-    profiles = core.RUNTIME / 'data/profiles'
+    data = core.RUNTIME / 'data'
     return (
         replay,
         sidecar,
         credit,
-        file_stamp(profiles / 'default.ini'),
-        file_stamp(profiles / 'tricksurf.ini'),
-        *(file_stamp(core.RUNTIME / 'data' / name) for name in COMMAND_FILES),
+        *(file_stamp(data / name) for name in (*PROFILE_FILES, *COMMAND_FILES)),
     )
 
 

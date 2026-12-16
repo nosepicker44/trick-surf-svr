@@ -1,8 +1,8 @@
 """UI lifetime of a live game, completed movie or background capture."""
 from copy import deepcopy
-from pathlib import Path
 import math
 import uuid
+from threading import Event
 
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QImage
@@ -10,149 +10,122 @@ from PySide6.QtWidgets import QMessageBox, QProgressBar, QHBoxLayout, QWidget
 
 from tricksurf import config
 from tricksurf.engine import Engine, MovieFrames, frame_count, frame_tick
-from tricksurf.project import PROJECT_KEYS, review_inputs
+from tricksurf.project import publish_copy, review_inputs
 from tricksurf.storage import file_stamp
-from tricksurf.ui.pages import DATA, save_preferences
+from tricksurf.ui.pages import DATA
 from tricksurf.ui.widgets import button, label, Worker
 
 
-class Sessions:
-    def session_controls(self, layout):
+class SessionController:
+    """Own live capture, encoded review, movie copy and pending handoffs."""
+
+    def __init__(self, window):
+        self.window = window
         self.job = self.decoder = self.proof = self.next_job = None
-        self.last_private_preview = None
-        self.review_pending = False
-        self.live_wanted = self.pending_live = False
-        self.auto_timer = QTimer(self)
+        self.last_private_preview = self.copy_cancel = self.movie = None
+        self.review_pending = self.wait_close = False
+        self.live_wanted = self.pending_live = self.manual_offline = False
+        self.last_image = -1
+        self.auto_timer = QTimer(window)
         self.auto_timer.setSingleShot(True)
         self.auto_timer.timeout.connect(self.start_pending_live)
-        self.wait_close = False
-        self.last_image = -1
-        self.progress_panel = QWidget()
-        box = QHBoxLayout(self.progress_panel)
+
+    @property
+    def setup_done(self):
+        return self.window.workspace.options['setup_done']
+
+    @property
+    def rendering(self):
+        return self.copy_cancel is not None or self.next_job is not None or (
+            self.job is not None and not self.job.live
+        )
+
+    def cancel_auto_live(self):
+        self.pending_live = False
+        self.auto_timer.stop()
+
+    def open_document(self, recovery=False):
+        self.cancel_auto_live()
+        self.review_pending = False
+        self.stop_review()
+        self.manual_offline = recovery
+        self.live_wanted = self.setup_done and not recovery and self.window.workspace.options['auto_live']
+
+    def restart_live(self):
+        if self.job and self.job.live:
+            self.pending_live = self.live_wanted and not self.manual_offline
+            self.stop_job()
+            self.window.view.picture = None
+
+    def settings_changed(self, before):
+        workspace = self.window.workspace
+        options = workspace.options
+        if before['auto_live'] != options['auto_live']:
+            self.live_wanted = (
+                self.setup_done and options['auto_live'] and not workspace.demo and not self.manual_offline
+            )
+            if self.live_wanted:
+                self.schedule_live()
+            else:
+                self.cancel_auto_live()
+        if self.manual_offline or any(before[k] != options[k] for k in config.RESTART):
+            self.restart_live()
+
+    def prepare_clip(self, clip, selected):
+        workspace = self.window.workspace
+        if selected and self.setup_done and not self.manual_offline and not workspace.demo:
+            self.live_wanted = self.live_wanted or workspace.options['auto_live']
+        if self.decoder and not self.proof_current():
+            self.stop_review()
+            self.window.scene_label.setText(self.window.playlist.draft_label)
+        if self.job and self.job.live and clip.map != self.job.clips[0].map:
+            self.restart_live()
+
+    def request_close(self):
+        self.wait_close = True
+        self.window.production.stop_batch()
+        self.next_job = None
+        self.review_pending = False
+        self.stop_job()
+
+    def shutdown(self):
+        self.cancel_auto_live()
+        self.refresh.stop()
+        if self.copy_cancel:
+            self.copy_cancel.set()
+        self.stop_review()
+
+    def cancel_queued_job(self):
+        if self.next_job is None:
+            return False
+        self.next_job = None
+        return True
+
+    def session_controls(self, layout):
+        window = self.window
+        window.progress_panel = QWidget()
+        box = QHBoxLayout(window.progress_panel)
         box.setContentsMargins(0,0,0,0)
-        self.phase = label('', 'caption')
-        self.bar = QProgressBar()
-        self.bar.setTextVisible(False)
-        self.bar.setMaximumHeight(7)
-        self.counter = label('', 'muted')
-        self.cancel = button('Stop',self.user_stop)
-        for w in [self.phase,self.bar,self.counter,self.cancel]:
+        window.phase = label('', 'caption')
+        window.bar = QProgressBar()
+        window.bar.setTextVisible(False)
+        window.bar.setMaximumHeight(7)
+        window.counter = label('', 'muted')
+        window.cancel = button('Stop',self.user_stop)
+        for w in [window.phase,window.bar,window.counter,window.cancel]:
             box.addWidget(w)
         box.setStretch(1,1)
-        self.progress_panel.hide()
-        layout.addWidget(self.progress_panel)
-        self.refresh = QTimer(self)
+        window.progress_panel.hide()
+        layout.addWidget(window.progress_panel)
+        self.refresh = QTimer(window)
         self.refresh.setInterval(16)
         self.refresh.timeout.connect(self.poll)
         self.refresh.start()
 
-    def page(self, index):
-        self.pause()
-        self.pages.setCurrentIndex(index)
-        for n,b in enumerate(self.nav):
-            b.setChecked(n == index)
-        self.header_actions.setVisible(index==1)
-        self.title.setText(
-            [
-                'Home',
-                'Editor',
-                'Downloads',
-                'Default settings',
-                'SVR settings',
-                'Render queue',
-                'Setup & logs',
-            ][index]
-        )
-        if index == 5:
-            self.jobs_page.refresh()
-        if index == 6:
-            self.setup_page.refresh()
-        if index == 1:
-            self.update_title()
-        if index == 0:
-            self.home.refresh()
-        if index == 2:
-            self.downloads.refresh()
-        self.mode.setText('  '+('Headless' if self.options['headless'] else 'Windowed')+
-                          f"\n  {self.options['fps']} fps")
-        if index == 1:
-            self.message('Drag to scrub    ·    Space to play    ·    ←  → to step    ·    I and O to trim')
-        elif index == 3:
-            self.message('Projects store movie appearance. New replay preferences stay on this computer.')
-        elif index == 4:
-            self.svr.describe_source()
-            self.message('Output folder, review and headless mode stay on this computer.')
-        else:
-            self.message('')
-
-    def remember(self, path):
-        self.recents = [path] + [p for p in self.recents if p != path][:7]
-        save_preferences(self)
-
-    def settings_changed(self, values):
-        before = self.options.copy()
-        self.options.update(values)
-        # Project settings travel with the project. Unrelated edits must not
-        # silently promote a project's profile to a machine-wide default.
-        self.global_options.update(
-            {k: v for k, v in values.items() if k not in PROJECT_KEYS or not self.project}
-        )
-        if not self.demo and any(before[k] != self.options[k] for k in PROJECT_KEYS):
-            self.changed()
-        elif self.demo:
-            self.reset_history()
-        self.mode.setText('  '+('Headless' if self.options['headless'] else 'Windowed')+
-                          f"\n  {self.options['fps']} fps")
-        self.profile.clear()
-        self.profile.update({k:str(v) for k,v in config.profile(self.options).items()})
-        self.defaults.fill(values)
-        self.svr.fill(values)
-        self.loop.setChecked(self.options['loop'])
-        if any(before[k] != self.options[k] for k in PROJECT_KEYS):
-            self.apply()
-        if before['auto_live'] != self.options['auto_live']:
-            self.live_wanted = (
-                self.setup_done and self.options['auto_live'] and not self.demo and not self.manual_offline
-            )
-            if not self.live_wanted:
-                self.pending_live = False
-            elif not self.decoder:
-                self.schedule_live()
-        if (
-            self.job
-            and self.job.live
-            and not self.manual_offline
-            and any(before[k] != self.options[k] for k in config.RESTART)
-        ):
-            self.live_wanted = self.pending_live = True
-            self.stop_job()
-        self.message('Settings applied. Save the project to keep these edits.' if self.dirty else 'Settings saved.')
-        save_preferences(self)
-
-    def defaults_for(self, clip):
-        # Persist non-stock defaults on new occurrences so saved playlists travel.
-        o = self.options
-        if (o['speed'], o['smooth'], o['fov'], o['full']) == (1, 100, 0, False):
-            return
-        try:
-            inherited = {
-                s.partition('=')[0].strip()
-                for s in Path(str(clip.file) + '.ini')
-                .read_text(encoding='utf-8-sig', errors='replace')
-                .splitlines()
-            }
-        except FileNotFoundError:
-            inherited = set()
-        except OSError:
-            return  # Never mask unknown file settings.
-        for k, value, default in [('speed',o['speed'],1),('fov',o['fov'],0),('smooth',o['smooth'],100),
-                                  ('range','full' if o['full'] else 'timed','timed')]:
-            if value!=default and k not in inherited:
-                clip.options.setdefault(k, str(value))
-
     def signature(self, clip=None, settings=None):
-        clip = clip or self.clip
-        options = settings or self.options
+        window = self.window
+        clip = clip or window.playlist.clip
+        options = settings or window.workspace.options
         file = clip.file
         return (
             clip.map,
@@ -163,70 +136,75 @@ class Sessions:
         )
 
     def stop_review(self):
+        window = self.window
         if self.decoder:
             self.decoder.close()
             self.decoder = None
-            self.view.encoded = False
-            self.view.picture = None
-            self.view.update()
-        self.output_position.hide()
-        self.final_btn.setText('Final preview')
+            window.view.encoded = False
+            window.view.picture = None
+            window.view.update()
+        window.output_position.hide()
+        window.final_btn.setText('Final preview')
 
     def proof_current(self):
         return bool(self.proof and self.proof[0] == self.signature() and self.proof[2]
                     and self.proof[2] == file_stamp(self.proof[1]))
 
     def review(self):
+        window = self.window
         self.stop_review()
-        self.map_toggle.setChecked(False)
-        self.view.overhead = False
-        self.view.encoded = True
+        window.map_toggle.setChecked(False)
+        window.view.overhead = False
+        window.view.encoded = True
         self.last_image = -1
         self.decoder = MovieFrames(self.proof[1])
-        self.output_position.setRange(0, frame_count(self.rec, self.options['fps']) - 1)
-        self.output_position.show()
-        self.final_btn.setText('Exit review')
+        window.output_position.setRange(0, frame_count(window.playlist.rec, window.workspace.options['fps']) - 1)
+        window.output_position.show()
+        window.final_btn.setText('Exit review')
         self.seek_frame(0)
-        self.message('Reviewing encoded frames. Scrub inside the cut or choose Exit review to return to the source.')
+        window.message('Reviewing encoded frames. Scrub inside the cut or choose Exit review to return to the source.')
 
     def seek_frame(self, value):
-        if self.decoder and self.rec:
-            self.pause()
-            ms = value*1000/self.options['fps']
-            self.display(self.rec.at_ms(ms),milliseconds=ms)
+        window = self.window
+        if self.decoder and window.playlist.rec:
+            window.playlist.pause()
+            ms = value*1000/window.workspace.options['fps']
+            window.playlist.display(window.playlist.rec.at_ms(ms),milliseconds=ms)
 
     def final_preview(self):
-        self.pause()
-        if self.change_timer.isActive():
-            self.apply()
+        window = self.window
+        window.playlist.pause()
+        if window.playlist.change_timer.isActive():
+            window.playlist.apply()
         if self.decoder:
             self.stop_review()
-            self.seek(self.tick)
-            self.scene_label.setText(self.draft_label)
+            window.playlist.seek(window.playlist.tick)
+            window.scene_label.setText(window.playlist.draft_label)
         elif self.proof_current():
             if self.job and self.job.live:
                 # Don't allow a late D3D readback to overwrite a decoded frame.
                 self.review_pending = True
                 self.stop_job()
-                self.final_btn.setEnabled(False)
-                self.render_all.setEnabled(False)
-                self.render_clip.setEnabled(False)
+                window.final_btn.setEnabled(False)
+                window.render_all.setEnabled(False)
+                window.render_clip.setEnabled(False)
             else:
                 self.review()
-        elif self.rec and self.rec.valid:
-            path = DATA/'preview'/f'svr-preview-{uuid.uuid4().hex}{config.suffix(self.options)}'
+        elif window.playlist.rec and window.playlist.rec.valid:
+            path = DATA/'preview'/f'svr-preview-{uuid.uuid4().hex}{config.suffix(window.workspace.options)}'
             try:
                 path.parent.mkdir(parents=True,exist_ok=True)
             except OSError as e:
-                self.fail(e)
+                window.fail(e)
                 return
-            self.preflight([deepcopy(self.clip)], path, True)
+            window.production.preflight([deepcopy(window.playlist.clip)], path, True)
         else:
-            self.fail('Choose a valid recording and cut before rendering a preview.')
+            window.fail('Choose a valid recording and cut before rendering a preview.')
 
     def confirm_engine(self, action):
-        mode = 'headless' if self.options['headless'] else 'windowed'
-        msg = QMessageBox(self)
+        window = self.window
+        mode = 'headless' if window.workspace.options['headless'] else 'windowed'
+        msg = QMessageBox(window)
         msg.setWindowTitle('Counter-Strike: Source')
         msg.setText(action)
         msg.setInformativeText(f'SVR will install the required maps and replay camera, then run CS:S in {mode} mode. '
@@ -236,6 +214,7 @@ class Sessions:
         return msg.exec()==QMessageBox.StandardButton.Yes
 
     def schedule_live(self):
+        window = self.window
         # Only actual opens and map changes arm automatic startup. The built-in
         # placeholder, normal scrubs and per-tick edits never launch a process.
         if (
@@ -243,14 +222,15 @@ class Sessions:
             and not self.manual_offline
             and self.live_wanted
             and not self.decoder
-            and not self.demo
+            and not window.workspace.demo
             and not self.rendering
-            and not self.batch_active
+            and not window.production.batch_active
         ):
             self.pending_live = True
             self.auto_timer.start(250)
 
     def start_pending_live(self):
+        window = self.window
         if (
             not self.pending_live
             or self.wait_close
@@ -258,28 +238,29 @@ class Sessions:
             or self.review_pending
             or self.manual_offline
             or not self.setup_done
-            or self.batch_active
+            or window.production.batch_active
         ):
             return
         if self.job and self.job.cancel.is_set():
             return  # The closing session will pick up the latest selection.
         self.pending_live = False
-        if (self.live_wanted and self.clip.map and self.rec and self.rec.valid
+        if (self.live_wanted and window.playlist.clip.map and window.playlist.rec and window.playlist.rec.valid
                 and not self.job and not self.rendering and not self.decoder):
-            self.begin_job([deepcopy(self.clip)],None)
+            self.begin_job([deepcopy(window.playlist.clip)],None)
 
     def live(self):
-        if self.batch_active or self.rendering:
-            self.message('Finish the active render before connecting to CS:S.')
+        window = self.window
+        if window.production.batch_active or self.rendering:
+            window.message('Finish the active render before connecting to CS:S.')
             return
         if self.job:
             if self.job.live:
                 self.user_stop()
             return
-        if self.change_timer.isActive():
-            self.apply()
-        if not self.rec or not self.rec.valid:
-            self.fail('Select a playable clip first.')
+        if window.playlist.change_timer.isActive():
+            window.playlist.apply()
+        if not window.playlist.rec or not window.playlist.rec.valid:
+            window.fail('Select a playable clip first.')
             return
         if not self.setup_done:
             if not self.confirm_engine('Connect Live CS:S for this recording?'):
@@ -288,17 +269,18 @@ class Sessions:
         self.manual_offline = False
         self.live_wanted = True
         self.pending_live = False
-        self.begin_job([deepcopy(self.clip)],None)
+        self.begin_job([deepcopy(window.playlist.clip)],None)
 
     def user_stop(self):
+        window = self.window
         if self.copy_cancel:
             self.copy_cancel.set()
-            self.cancel.setEnabled(False)
+            window.cancel.setEnabled(False)
             return
-        if self.batch_active:
-            self.stop_batch()
-        if self.wait_for_live:
-            self.pause()
+        if window.production.batch_active:
+            window.production.stop_batch()
+        if window.playlist.wait_for_live:
+            window.playlist.pause()
         if self.job and self.job.live:
             self.manual_offline = True
         self.next_job = None
@@ -308,93 +290,95 @@ class Sessions:
         self.stop_job()
 
     def stop_job(self):
+        window = self.window
         if self.job:
             self.job.cancel.set()
-            self.cancel.setEnabled(False)
-            self.live_btn.setEnabled(False)
-            self.phase.setText('Closing CS:S…')
-            self.progress_panel.show()
+            window.cancel.setEnabled(False)
+            window.live_btn.setEnabled(False)
+            window.phase.setText('Closing CS:S…')
+            window.progress_panel.show()
 
     def queue_job(self, clips, movie, preview=False, settings=None):
-        self.pending_live = False
-        settings = (settings or self.options).copy()
+        window = self.window
+        # A render supersedes a request to enter review after Live shuts down.
+        self.cancel_auto_live()
+        self.review_pending = False
+        settings = (settings or window.workspace.options).copy()
         if self.job and self.job.live:
             self.next_job = (clips, movie, preview, self.signature(clips[0], settings), settings)
             self.stop_job()
-            self.render_all.setEnabled(False)
-            self.render_clip.setEnabled(False)
-            self.final_btn.setEnabled(False)
+            window.render_all.setEnabled(False)
+            window.render_clip.setEnabled(False)
+            window.final_btn.setEnabled(False)
         elif not self.job:
             self.begin_job(clips, movie, preview, settings=settings)
 
     def begin_job(self, clips, movie, preview=False, queued_signature=None, settings=None):
+        window = self.window
         if movie is not None:
-            self.pause()
+            window.playlist.pause()
         self.stop_review()
-        self.auto_timer.stop()
-        self.pending_live = False
-        self.job = job = Engine(clips, settings or self.options, movie)
-        if self.batch_row and not job.live and not preview:
-            job.job_id = self.batch_row['id']
-            job.expected_config = self.batch_row.get('config_hash')
-            job.expected_inputs = self.journal.job(self.batch_row).inputs
-        self.fades.setVisible(job.live)
-        self.rendering = not job.live
+        self.cancel_auto_live()
+        self.job = job = Engine(clips, (settings or window.workspace.options).copy(), movie)
+        if not job.live and not preview:
+            window.production.attach_batch_inputs(job)
+        window.fades.setVisible(job.live)
         signature = (queued_signature or self.signature(clips[0], settings)) if len(clips) == 1 else None
-        self.progress_panel.show()
-        self.cancel.setEnabled(True)
-        self.phase.setText('Preparing session…')
-        self.bar.setRange(0,0)
-        self.message('')
-        self.counter.clear()
-        self.render_all.setEnabled(job.live)
-        self.render_clip.setEnabled(job.live)
-        self.live_btn.setEnabled(job.live)
-        self.final_btn.setEnabled(job.live)
-        self.live_btn.setText('Stop CS:S' if job.live else 'Live CS:S')
+        window.progress_panel.show()
+        window.cancel.setEnabled(True)
+        window.phase.setText('Preparing session…')
+        window.bar.setRange(0,0)
+        window.message('')
+        window.counter.clear()
+        window.render_all.setEnabled(job.live)
+        window.render_clip.setEnabled(job.live)
+        window.live_btn.setEnabled(job.live)
+        window.final_btn.setEnabled(job.live)
+        window.live_btn.setText('Stop CS:S' if job.live else 'Live CS:S')
         self.last_image = -1
         if job.live:
-            self.view.overhead = False
-            self.map_toggle.setChecked(False)
-            self.scene_label.setText('Starting CS:S…')
+            window.view.overhead = False
+            window.map_toggle.setChecked(False)
+            window.scene_label.setText('Starting CS:S…')
             self.send_pose()
         else:
-            self.open_movie.hide()
+            window.open_movie.hide()
 
         def finished(result=None, error=''):
+            if self.job is not job:
+                return
             self.job = None
-            self.fades.hide()
-            self.rendering = False
-            self.progress_panel.hide()
-            self.view.picture = None
-            self.view.update()
-            self.live_btn.setText('Live CS:S')
-            for b in [self.live_btn,self.render_clip,self.render_all,self.final_btn]:
+            window.fades.hide()
+            window.progress_panel.hide()
+            window.view.picture = None
+            window.view.update()
+            window.live_btn.setText('Live CS:S')
+            for b in [window.live_btn,window.render_clip,window.render_all,window.final_btn]:
                 b.setEnabled(True)
-            self.scene_label.setText(self.draft_label)
+            window.scene_label.setText(window.playlist.draft_label)
             if error:
-                if job.live and self.wait_for_live and not self.pending_live:
-                    self.pause()
-                self.fail(error)
+                if job.live and window.playlist.wait_for_live and not self.pending_live:
+                    window.playlist.pause()
+                window.fail(error)
             elif result:
                 if signature:
                     self.proof = (signature, result, file_stamp(result))
                     if (
                         self.proof_current()
-                        and self.rec
-                        and (preview or (self.options['auto_review'] and not self.more_jobs()))
+                        and window.playlist.rec
+                        and (preview or (window.workspace.options['auto_review'] and not window.production.more_jobs()))
                     ):
                         self.review()
                 if not preview:
                     self.movie = result
-                    self.open_movie.show()
-                    self.remember(result)
-                    self.message('Saved '+str(result))
+                    window.open_movie.show()
+                    window.workspace.remember(result)
+                    window.message('Saved '+str(result))
                 else:
                     if self.proof_current():
-                        self.message('Final preview ready. Render clip saves this movie without a second capture.')
+                        window.message('Final preview ready. Render clip saves this movie without a second capture.')
                     else:
-                        self.message('The preview finished for a different cut. Return to that clip to review it.')
+                        window.message('The preview finished for a different cut. Return to that clip to review it.')
                     # A sibling preview may still be open in another window,
                     # or be the only completed movie from a crashed instance.
                     if self.last_private_preview:
@@ -406,12 +390,12 @@ class Sessions:
                                 pass
                     self.last_private_preview = (result, file_stamp(result))
             else:
-                self.message('CS:S session closed.' if job.live else 'Render cancelled.')
-            if not job.live and not preview and self.batch_row:
-                self.finish_batch_row(result, error, job)
+                window.message('CS:S session closed.' if job.live else 'Render cancelled.')
+            if not job.live and not preview and window.production.batch_row:
+                window.production.finish_batch_row(result, error, job)
             if self.wait_close:
                 self.wait_close = False
-                QTimer.singleShot(0,self.close)
+                QTimer.singleShot(0,window.close)
             elif self.review_pending:
                 self.review_pending = False
                 if not error and self.proof_current():
@@ -420,74 +404,128 @@ class Sessions:
                 pending, self.next_job = self.next_job, None
                 if not error:
                     self.begin_job(*pending)
-                elif self.batch_row:
-                    self.finish_batch_row(None, error)
+                elif window.production.batch_row:
+                    window.production.finish_batch_row(None, error)
             elif self.pending_live:
                 self.auto_timer.start(100)
 
-        Worker(self,job.run,finished,self.phase.setText,lambda error:finished(error=error)).start()
+        Worker(window,job.run,finished,window.phase.setText,lambda error:finished(error=error)).start()
 
     def send_pose(self, milliseconds=None):
-        if self.job and self.job.live and self.rec and self.view.pose and self.clip.map == self.job.clips[0].map:
+        window = self.window
+        if self.job and self.job.live and window.playlist.rec and window.view.pose and window.playlist.clip.map == self.job.clips[0].map:
             if not self.job.cancel.is_set():
-                self.job.seek(self.rec, self.tick, self.options, milliseconds, self.fades.isChecked())
-        if self.decoder and self.rec:
-            if not self.rec.start <= self.tick <= self.rec.end:
+                self.job.seek(window.playlist.rec, window.playlist.tick, window.workspace.options, milliseconds, window.fades.isChecked())
+        if self.decoder and window.playlist.rec:
+            if not window.playlist.rec.start <= window.playlist.tick <= window.playlist.rec.end:
                 self.stop_review()
-                self.scene_label.setText(self.draft_label)
+                window.scene_label.setText(window.playlist.draft_label)
                 return
             if milliseconds is None:
-                milliseconds = self.rec.time_at(self.tick)
+                milliseconds = window.playlist.rec.time_at(window.playlist.tick)
             frame = max(
                 0,
                 min(
-                    self.output_position.maximum(),
-                    math.floor(milliseconds * self.options['fps'] / 1000 + 1e-8),
+                    window.output_position.maximum(),
+                    math.floor(milliseconds * window.workspace.options['fps'] / 1000 + 1e-8),
                 ),
             )
             if frame != self.last_image:
-                self.scene_label.setText(f'Seeking frame {frame}…')
+                window.scene_label.setText(f'Seeking frame {frame}…')
             elif self.last_image >= 0:
-                self.scene_label.setText(f'Frame {frame}  ·  Tick {int(self.tick)}')
-            self.output_position.blockSignals(True)
-            self.output_position.setValue(frame)
-            self.output_position.blockSignals(False)
-            self.decoder.seek(frame, self.timer.isActive())
+                window.scene_label.setText(f'Frame {frame}  ·  Tick {int(window.playlist.tick)}')
+            window.output_position.blockSignals(True)
+            window.output_position.setValue(frame)
+            window.output_position.blockSignals(False)
+            self.decoder.seek(frame, window.playlist.timer.isActive())
 
     def poll(self):
+        window = self.window
         if self.decoder:
             if self.decoder.error:
-                self.fail(self.decoder.error)
+                window.fail(self.decoder.error)
                 self.stop_review()
-                self.scene_label.setText(self.draft_label)
+                window.scene_label.setText(window.playlist.draft_label)
             elif self.decoder.image:
                 n,w,h,stride,data = self.decoder.image
-                if n != self.last_image and (n == self.decoder.target or self.timer.isActive()):
-                    self.view.picture = QImage(data, w, h, stride, QImage.Format.Format_RGB32).copy()
-                    tick = frame_tick(self.rec, n, self.options)
-                    self.scene_label.setText(f'Frame {n}  ·  Tick {int(tick)}')
-                    self.view.update()
+                if n != self.last_image and (n == self.decoder.target or window.playlist.timer.isActive()):
+                    window.view.picture = QImage(data, w, h, stride, QImage.Format.Format_RGB32).copy()
+                    tick = frame_tick(window.playlist.rec, n, window.workspace.options)
+                    window.scene_label.setText(f'Frame {n}  ·  Tick {int(tick)}')
+                    window.view.update()
                     self.last_image = n
         job = self.job
         if not job:
             return
-        if job.live and job.image and not job.cancel.is_set() and self.rec:
+        if job.live and job.image and not job.cancel.is_set() and window.playlist.rec:
             n, request, w,h,data,tick = job.image
             if n!=self.last_image:
                 self.last_image = n
-                self.view.picture = QImage(data,w,h,w*4,QImage.Format.Format_RGB32).copy()
-                self.view.update()
-                self.scene_label.setText(f'Live SVR   ·   Tick {int(tick)}')
-                self.progress_panel.hide()
-                if self.wait_for_live and request == job.seq and self.clip.map == job.clips[0].map:
-                    self.wait_for_live = False
-                    self.message(f'Playing clip {self.index + 1} of {len(self.clips)}  ·  {self.clip.map}')
-                    self.play()
+                window.view.picture = QImage(data,w,h,w*4,QImage.Format.Format_RGB32).copy()
+                window.view.update()
+                window.scene_label.setText(f'Live SVR   ·   Tick {int(tick)}')
+                window.progress_panel.hide()
+                if request == job.seq:
+                    window.playlist.live_frame_ready(job.clips[0].map)
         if job.total:
-            self.bar.setRange(0,job.total)
-            self.bar.setValue(job.frame)
+            window.bar.setRange(0,job.total)
+            window.bar.setValue(job.frame)
             eta = max(0, round((job.total-job.frame)/job.rate)) if job.rate>0 else None
             text = f'{job.frame/job.total:.0%}   ·   {job.frame:,} / {job.total:,} frames'
             if eta is not None:
                 text += f'   ·   {job.rate:.1f} fps   ·   {eta//60}:{eta%60:02d} left'
-            self.counter.setText(text)
+            window.counter.setText(text)
+
+    def copy_movie(self, source, destination):
+        window = self.window
+        window.render_clip.setEnabled(False)
+        window.render_all.setEnabled(False)
+        window.message('Saving the reviewed movie…')
+        window.final_btn.setEnabled(False)
+        window.live_btn.setEnabled(False)
+        self.copy_cancel = cancel = Event()
+        expected = self.proof[2] if self.proof and self.proof[1] == source else None
+        window.progress_panel.show()
+        window.phase.setText('Copying reviewed movie…')
+        window.cancel.setEnabled(True)
+        window.bar.setRange(0, 0)
+        window.counter.clear()
+
+        def copy(report):
+            return publish_copy(source, destination, cancel, expected, report)
+
+        def done(published, error=None):
+            self.copy_cancel = None
+            window.progress_panel.hide()
+            window.final_btn.setEnabled(True)
+            window.live_btn.setEnabled(True)
+            window.render_clip.setEnabled(True)
+            window.render_all.setEnabled(True)
+            if error:
+                window.fail(error)
+            elif not published:
+                window.message('Export cancelled.')
+            else:
+                self.movie = destination
+                window.open_movie.show()
+                window.workspace.remember(destination)
+                window.message('Saved '+str(destination))
+
+        Worker(window, copy, done, window.phase.setText, lambda err: done(None, err)).start()
+
+    def choose_start(self, live, connect=True):
+        window = self.window
+        if window.production.batch_active or self.rendering:
+            window.fail('Wait for this render to finish first.')
+            return
+        window.workspace.save_startup_mode(live)
+        self.manual_offline = not live
+        self.live_wanted = live
+        if not live:
+            self.cancel_auto_live()
+            if self.job and self.job.live:
+                self.stop_job()
+        if connect:
+            window.page(1 if live or not window.workspace.demo else 0)
+            if live and not self.job:
+                self.live()

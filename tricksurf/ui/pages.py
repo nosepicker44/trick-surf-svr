@@ -25,7 +25,7 @@ from tricksurf.project import PROJECT_KEYS
 from tricksurf.storage import save_bytes
 from tricksurf.ui.library import Downloads
 from tricksurf.ui.settings import SVRSettings
-from tricksurf.ui.widgets import label, button, row, THEMES
+from tricksurf.ui.widgets import ThemePicker, button, label, row
 
 DATA = core.ROOT / 'editor-data'
 SETTINGS = DATA / 'preferences.json'
@@ -84,9 +84,9 @@ def read_preferences(ini_defaults=None):
 
 
 def save_preferences(window):
-    base = getattr(window, 'ini_defaults', config.RENDER_DEFAULTS)
-    data = {k: v for k, v in window.global_options.items() if k not in base or v != base[k]}
-    data.update(profile_overrides=1, recent=[str(p) for p in window.recents])
+    base = window.workspace.ini_defaults
+    data = {k: v for k, v in window.workspace.global_options.items() if k not in base or v != base[k]}
+    data.update(profile_overrides=1, recent=[str(p) for p in window.workspace.recents])
     try:
         save_bytes(SETTINGS, json.dumps(data, indent=2, ensure_ascii=False).encode())
     except OSError as error:
@@ -118,8 +118,8 @@ class Banner(QFrame):
         layout.addLayout(
             row(
                 button('Browse TrickSurf', window.browse, True),
-                button('Open replay', window.add_file),
-                button('Open project or playlist', window.open_playlist),
+                button('Open replay', window.workspace.add_file),
+                button('Open project or playlist', window.workspace.open_playlist),
                 None,
             )
         )
@@ -149,7 +149,7 @@ class Home(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0,0,0,0)
         layout.setSpacing(18)
-        self.recovery = button('Recover unsaved project…', window.recover, True)
+        self.recovery = button('Recover unsaved project…', window.workspace.recover, True)
         layout.addWidget(self.recovery)
         layout.addWidget(Banner(window), 3)
         columns = QHBoxLayout()
@@ -157,7 +157,7 @@ class Home(QWidget):
         layout.addLayout(columns, 4)
         pane, left = card()
         columns.addWidget(pane, 3)
-        left.addLayout(row(label('Recent files', 'heading'), None, button('Open…', window.open_playlist)))
+        left.addLayout(row(label('Recent files', 'heading'), None, button('Open…', window.workspace.open_playlist)))
         self.recent = QListWidget()
         self.recent.setObjectName('recents')
         self.recent.itemActivated.connect(self.activate)
@@ -179,10 +179,10 @@ class Home(QWidget):
 
     def refresh(self):
         window = self.window
-        self.recovery.setVisible(bool(window.recoveries()))
+        self.recovery.setVisible(bool(window.workspace.recoveries()))
         self.recent.clear()
         for p in [
-            *window.recents,
+            *window.workspace.recents,
             core.ROOT / 'examples/custom.txt',
             core.ROOT / 'examples/playlist.txt',
             core.ROOT / 'examples/first-edit.svrproject',
@@ -205,28 +205,30 @@ class Home(QWidget):
                 item.setToolTip(str(p))
                 item.setData(Qt.ItemDataRole.UserRole,str(p))
                 self.recent.addItem(item)
-        o = window.options
-        title = window.rec.info['title'] if window.rec else window.clip.file.stem
-        count = len(window.clips)
-        self.session.setText(f"{title}\n{count} {'clip' if count==1 else 'clips'}    ·    {window.clip.map}")
+        o = window.workspace.options
+        title = window.playlist.rec.info['title'] if window.playlist.rec else window.playlist.clip.file.stem
+        count = len(window.playlist.clips)
+        self.session.setText(f"{title}\n{count} {'clip' if count==1 else 'clips'}    ·    {window.playlist.clip.map}")
         quality = config.codec_text(o)
         if o['video_encoder'] != 'dnxhr':
             quality += f"  ·  CRF {o['crf']}"
         if o['audio_enabled']:
             quality += '  ·  AAC'
         mode = 'Headless' if o['headless'] else 'Windowed'
-        self.quality.setText(f"{o['size']}   /   {o['fps']} fps   /   {mode}\n{quality}")
+        self.quality.setText(
+            f"TrickSurf   /   {o['theme'].title()} HUD\n{o['size']}   /   {o['fps']} fps   /   {mode}\n{quality}"
+        )
 
     def activate(self, item):
         p = Path(item.data(Qt.ItemDataRole.UserRole))
         if p.suffix.lower() in ('.txt', '.svrproject'):
-            self.window.load(p)
+            self.window.workspace.load(p)
         elif p.suffix.lower() in ('.mp4', '.mov'):
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(p)))
         else:
-            stem = core.suggested_map(p) or self.window.ask_map(1)
+            stem = core.suggested_map(p) or self.window.workspace.ask_map(1)
             if stem is not None:
-                self.window.append_clips([core.Clip(stem, p)])
+                self.window.workspace.append_clips([core.Clip(stem, p)])
 
 
 class Preferences(QScrollArea):
@@ -262,21 +264,23 @@ class Preferences(QScrollArea):
             ('speed','Playback speed',(.1,4.,.05)),('smooth','Look smoothing · %',(0,100)),
             ('fov','Field of view',(0,140)),('full','Full recording',None),('loop','Loop preview',None),
             ('auto_live','Start Live CS:S on open',None)])
-        group('Movie appearance','Clips with their own HUD settings keep those overrides.',[
-            ('theme','Theme',list(THEMES)),('velocity','Speed display',['xy','xyz','z']),
+        group('TrickSurf HUD','Set the movie theme for clips without their own overrides.',[
+            ('theme','Theme',None),('velocity','Speed display',['xy','xyz','z']),
             ('key_scale','Key size · %',(50,500)),('show_credit','Credits',None),
             ('show_speed','Speed',None),('show_keys','Keys',None)])
-        root.addLayout(row(button('Restore defaults',self.reset),None,button('Save settings',self.save, True)))
+        root.addLayout(row(button('Restore TrickSurf defaults',self.reset),None,button('Save settings',self.save, True)))
         root.addStretch()
-        self.fill(window.options)
+        self.fill(window.workspace.options)
 
     def control(self, key, values):
-        if values is None:
+        if key == 'theme':
+            w = ThemePicker()
+        elif values is None:
             w = QCheckBox('Enabled')
         elif isinstance(values,list):
             w = QComboBox()
             for v in values:
-                w.addItem(str(v).title() if key=='theme' else str(v), v)
+                w.addItem(str(v), v)
         elif len(values)==3:
             w = QDoubleSpinBox()
             w.setDecimals(3 if key=='speed' else 2)
@@ -304,7 +308,8 @@ class Preferences(QScrollArea):
                 w.setValue(value)
 
     def reset(self):
-        self.fill(DEFAULTS)
+        self.fill(DEFAULTS | self.window.workspace.ini_defaults)
+        self.window.message('TrickSurf defaults loaded. Choose Save settings to apply.')
 
     def values(self):
         saved = {}
@@ -322,7 +327,7 @@ class Preferences(QScrollArea):
         if 0 < values.get('fov',0) < 30:
             self.window.fail('Set field of view to Game (0) or 30–140 degrees.')
             return
-        self.window.settings_changed(values)
+        self.window.workspace.settings_changed(values)
 
 
 def navigation(window):
@@ -372,16 +377,15 @@ def navigation(window):
     window.downloads = Downloads(window)
     window.defaults = Preferences(window)
     window.svr = SVRSettings(window)
-    window.production_pages()
-    window.global_options = window.options.copy()
+    window.production.production_pages()
     window.title = label('Home', 'title')
     window.header_actions = QWidget()
     actions = row(
         window.file_menu,
-        button('Save', window.save, hint='Ctrl+S · Save project'),
+        button('Save', window.workspace.save, hint='Ctrl+S · Save project'),
         window.undo_btn,
         window.redo_btn,
-        button('Batch…', window.batch_dialog),
+        button('Batch…', window.production.batch_dialog),
         window.render_clip,
         window.render_all,
     )
@@ -390,7 +394,7 @@ def navigation(window):
     body.addLayout(row(window.title, None, window.header_actions))
     for page in [
         window.home,
-        window.workspace,
+        window.workspace_page,
         window.downloads,
         window.defaults,
         window.svr,

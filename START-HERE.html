@@ -141,6 +141,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <li><strong>Defaults → Start Live CS:S on open</strong> changes that preference. <strong>Stop CS:S</strong> keeps the current project offline across clip and map changes. Reconnect with <strong>Live CS:S</strong>, or open another project to use the saved preference again.</li>
 </ul>
 <p>A green check for the renderer confirms prerequisites. Try a short export to test the complete game and encoder path. Under Linux the graphics test inspects the Vulkan device, and the game runs through Proton.</p>
+<p>Check <strong>Current session</strong> on Home for the movie’s HUD theme, size and frame rate. The shipped <strong>TrickSurf profile</strong> starts with <strong>Glacier</strong>, credits, speed and a keypad. It exports silent H.264 at 1080p120. Saved preferences and projects can change these settings.</p>
 <p><img src="docs/images/home.png" alt="Home with recent files and bundled projects" /></p>
 </section>
 <section id="first-render"><h2><span>02</span>First render</h2>
@@ -363,13 +364,19 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <section id="customization"><h2><span>06</span>Customization</h2>
 <p>Select the exact playlist entry first. You can use the same file twice with different settings.</p>
 <p><strong>Playback</strong> controls first and last tick, speed, look smoothing, field of view, holds and fades. Try 0.5× speed, a 75° field of view and a 250 ms hold at the end. Use 0% smoothing for recorded look angles. Each hold adds time. Fades fit inside the cut.</p>
-<p><strong>Theme &amp; HUD</strong> controls the trick title, surfer, credit visibility, speed display, keys and accent. Choose <strong>Glacier</strong> for ice blue, <strong>Mono</strong> for white, <strong>Ember</strong> for amber or <strong>Classic</strong> for mint. Pick a color swatch or enter a hex value such as <code>#A6FFBD</code>. Check the result on <strong>Live SVR</strong> while dragging the graph.</p>
+<p>The same four theme buttons appear in <strong>Defaults</strong>, <strong>SVR settings</strong>, <strong>Theme &amp; HUD</strong> and the HUD designer. Choose <strong>Glacier</strong> for ice blue and a glass keypad, <strong>Mono</strong> for white and open keys, <strong>Ember</strong> for amber and compact credits, or <strong>Classic</strong> for mint and graphite tiles.</p>
+<ul>
+<li><strong>For the movie</strong>, choose a theme in <strong>Defaults → TrickSurf HUD</strong> or <strong>SVR settings → Keys &amp; credits</strong> and click <strong>Save settings</strong>. Both pages control the same movie theme. Buttons, tabs and timeline handles in the editor follow that theme. A clip override changes the HUD for that cut and leaves the editor colors alone.</li>
+<li><strong>For one cut</strong>, click a theme under <strong>Theme &amp; HUD</strong>. Its highlighted button shows which theme the cut uses. In the <strong>Theme</strong> menu, <strong>Inherit</strong> follows the recording’s <code>.replay.ini</code> when present. <strong>Auto</strong> skips the file’s theme and uses the movie theme.</li>
+<li><strong>For a custom accent</strong>, click the <strong>Accent</strong> swatch or enter a hex value such as <code>#A6FFBD</code>. The accent stays when you switch themes. Enter <code>auto</code> in <strong>Accent</strong> to use the theme color even if the recording has its own accent.</li>
+</ul>
+<p>Try <strong>Five custom cuts</strong> with <strong>Mono</strong> as the movie theme. The first four cuts keep their own themes and the last follows the movie. Drag the graph in <strong>Live SVR</strong> to check the credit, speed and keys.</p>
 <p><img src="docs/images/themes.jpg" alt="The same Dust II HUD in Glacier, Mono, Ember and Classic order" /></p>
 <p><strong>Clean footage</strong> — Set <strong>Show credit</strong>, <strong>Show speed</strong> and <strong>Show keys</strong> to <strong>Hide</strong> for one cut. Use <a href="#defaults">Defaults</a> for the whole movie. Speed always reflects recorded movement, even during slow motion. Turning and strafing have separate indicators. The camera can remain crouched after Duck is released when a ramp blocks standing up.</p>
 <h3 id="design-a-hud">Design a HUD</h3>
 <ol>
 <li>Select one or more cuts and choose <strong>Theme &amp; HUD → Design HUD &amp; presets</strong>. Drag the credit, speed and keypad over the sketch or enter their horizontal and vertical positions. Use <strong>Safe area</strong> to check the edges.</li>
-<li>Adjust component sizes and colors. <strong>Auto</strong> returns a color to the theme. Choose a font, opacity and spacing. <strong>Show before</strong> compares the original and new layouts on the same shot.</li>
+<li>Pick a theme, font, opacity and spacing. Each component’s <strong>Color</strong> overrides its usual color. <strong>Auto</strong> removes that override. Use <strong>Show before</strong> to compare the original and new layouts on the same shot.</li>
 <li>Choose <strong>Save preset</strong> to reuse the look, or <strong>Apply</strong> for the current selection. <strong>Edit selected → Apply HUD preset</strong> applies a saved look directly. The trick and surfer still come from each clip. Local presets live in <code>editor-data/hud-presets.json</code>.</li>
 <li>Check the result in <strong>Live SVR</strong> or <strong>Final preview</strong>. The designer estimates the layout. Font metrics, theme effects and the map image can differ in CS:S.</li>
 </ol>
@@ -385,7 +392,9 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <p><img src="docs/images/curves.png" alt="Speed ramp on the first example cut" /></p>
 </section>
 <section id="defaults"><h2><span>07</span>Defaults</h2>
-<p>On either settings page, choose <strong>Save settings</strong> or press <strong>Ctrl+S</strong> to apply the controls. If a project is open, return to <strong>Editor</strong> and save the project to keep its changes. <strong>Restore defaults</strong> fills that page with the shipped values. Save again to keep them. Projects store their own movie appearance, size, sampling and encoding choices. Startup, looping, headless mode, the output folder and review behavior belong to this installation. Preferences and up to eight recent paths live in <code>editor-data/preferences.json</code> inside the extracted folder.</p>
+<p>On either settings page, choose <strong>Save settings</strong> or press <strong>Ctrl+S</strong> to apply the controls. <strong>Restore TrickSurf defaults</strong> fills that page with the loaded TrickSurf profile and resets the page’s local preferences. Choose <strong>Save settings</strong> to apply the reset. If you changed an INI on disk, use <strong>SVR settings → Reload INIs</strong> to read the latest values.</p>
+<p>With a project open, return to <strong>Editor</strong> and save the project to keep its movie theme, HUD settings, size, sampling and encoding choices. Those settings travel in the <code>.svrproject</code>. A plain <code>.txt</code> playlist carries the cuts and their overrides, so its movie defaults come from the installation where you render it.</p>
+<p>Without an open project, <strong>Save settings</strong> remembers movie overrides for future sessions on this installation. Startup, looping, headless mode, the output folder and review behavior always stay local. Studio stores preferences and up to eight recent paths in <code>editor-data/preferences.json</code>.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -399,7 +408,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <td>Automatic live startup, initial speed, smoothing, FOV, timed or full recording and looping. Existing playlist cuts keep their settings. A matching replay INI supplies its own defaults.</td>
 </tr>
 <tr>
-<td><strong>Defaults → Movie appearance</strong></td>
+<td><strong>Defaults → TrickSurf HUD</strong></td>
 <td>Theme, credit, speed and key visibility, key size and velocity mode for entries without overrides. Choose <strong>xy</strong> for horizontal, <strong>xyz</strong> for 3D or <strong>z</strong> for vertical speed.</td>
 </tr>
 <tr>
@@ -442,6 +451,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 </tr>
 </tbody>
 </table></div>
+<p>If a pressed key keeps the same color after a theme change, check the <strong>Keys</strong> color in the HUD designer first, then the cut’s <strong>Accent</strong>, then <strong>Pressed · RGBA</strong> in <strong>Keys &amp; credits</strong>. The first explicit color wins. Set all three to <strong>Auto</strong> to follow the theme.</p>
 <p>For position, <strong>−100</strong> is left or top, <strong>0</strong> is centered and <strong>100</strong> is right or bottom. The HUD sketch shows example inputs. Check your own recording in Live CS:S for actual fonts and spacing. The font must be available inside Windows or Proton. Individual cut settings can override the movie defaults.</p>
 <p><img src="docs/images/settings.png" alt="SVR settings showing speed typography, colors and a HUD sketch with arrows" /></p>
 <h3 id="load-or-save-an-svr-profile">Load or save an SVR profile</h3>
@@ -449,8 +459,9 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <li><strong>Reload INIs</strong> rereads <code>data/profiles/default.ini</code> and then <code>data/profiles/tricksurf.ini</code>. The second file wins where both set a value. The game INI can supply a resolution. Use <strong>INI warnings</strong> to see any file issues.</li>
 <li><strong>Import INI</strong> fills the matching controls from another movie profile. <strong>Export INI</strong> writes a separate profile. Studio includes resolution and HDR scale as comments that standalone SVR ignores. Recording-specific <code>.replay.ini</code> files use <strong>Import .ini</strong> in the cut inspector.</li>
 <li><strong>Save settings</strong> applies the controls. With a project open, save the project in the editor to keep its movie settings. Otherwise Studio remembers local overrides in <code>editor-data/preferences.json</code>. The installed profiles stay intact.</li>
-<li>To edit the actual installation, open <strong>INI &amp; CFG files</strong>. Select a file and use <strong>Ctrl+F</strong> to search. <strong>Use current controls</strong> fills the local <code>tricksurf.ini</code> buffer from the form. Review the changes and choose <strong>Save file</strong> to confirm. Studio keeps a uniquely named <code>.bak</code> copy of an existing file and refuses to replace a file changed by another editor. <strong>Reload INIs</strong> brings the new values back into the form.</li>
+<li>To edit the installation, open <strong>INI &amp; CFG files</strong>. It opens <strong>TrickSurf profile</strong> first. <strong>SVR base profile</strong> is shared with conventional demos. Use <strong>Ctrl+F</strong> to search. <strong>Use current controls</strong> fills the local <code>tricksurf.ini</code> buffer from the form. Review the changes and choose <strong>Save file</strong> to confirm. Studio keeps a uniquely named <code>.bak</code> copy of an existing file and refuses to replace a file changed by another editor. <strong>Reload INIs</strong> brings the new values back into the form.</li>
 </ol>
+<p>If <code>tricksurf.ini</code> is missing, unreadable or has no recognized settings, Studio warns you and uses built-in TrickSurf defaults for offline editing. Restore the file from a backup or the matching release before rendering.</p>
 <p><strong>Load backup</strong> opens a previous copy for review. Choose <strong>Save file</strong> to restore it and keep a backup of the version you are replacing. <strong>Reload file</strong> cancels those edits after confirmation.</p>
 <p>Try the two supplied profiles from <strong>Import INI → examples</strong>. <code>arrows-444.ini</code> uses classic arrows, bright green speed digits and all-keyframe H.264 4:4:4. <code>editing-dnxhr.ini</code> uses a keypad and DNxHR SQ. Both render at 720p60 with stereo AAC. Choose <strong>Reload INIs</strong> to return to installed values.</p>
 <h3 id="game-launch-and-commands">Game launch and commands</h3>
@@ -623,13 +634,13 @@ de_train|train.replay|start=30|end=69|speed=0.5|fov=75|hud_theme=ember
 </tr>
 <tr>
 <td><code>hud_theme</code></td>
-<td><code>glacier</code>, <code>mono</code>, <code>ember</code>, <code>classic</code></td>
-<td>Overrides the launch theme or profile for this entry.</td>
+<td><code>glacier</code>, <code>mono</code>, <code>ember</code>, <code>classic</code>, <code>auto</code></td>
+<td>Overrides the theme for this entry. Use <code>auto</code> to skip the recording’s theme and use the movie theme.</td>
 </tr>
 <tr>
 <td><code>accent</code></td>
-<td><code>#RRGGBB</code></td>
-<td>Overrides the theme accent and pressed key fill. A fixed profile <code>input_active_color</code> otherwise takes priority over theme fills.</td>
+<td><code>#RRGGBB</code> or <code>auto</code></td>
+<td>Sets the accent and pressed key fill. A fixed key color in <code>hud_layout</code> still wins. Use <code>auto</code> to clear the clip accent, including any sidecar accent.</td>
 </tr>
 <tr>
 <td><code>title_enabled</code>, <code>velo_enabled</code>, <code>input_enabled</code></td>

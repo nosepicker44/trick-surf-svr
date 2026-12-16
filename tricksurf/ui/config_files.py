@@ -20,8 +20,8 @@ from tricksurf import config, core
 from tricksurf.ui.widgets import button, label, row
 
 TITLES = {
-    config.PROFILE_FILES[1]: 'TrickSurf profile',
-    config.PROFILE_FILES[0]: 'Default profile',
+    config.TRICKSURF_PROFILE: 'TrickSurf profile',
+    config.BASE_PROFILE: 'SVR base profile',
     config.GAME_FILE: 'CS:S launch settings',
     config.START_USER: 'Start commands',
     config.END_USER: 'End commands',
@@ -31,12 +31,8 @@ TITLES = {
     config.OTHER_GAMES[1]: 'TF2 launch settings',
 }
 DETAILS = {
-    config.PROFILE_FILES[
-        1
-    ]: 'Applied after default.ini. Studio overrides take priority. Use Reload INIs on the settings page to read these changes.',
-    config.PROFILE_FILES[
-        0
-    ]: 'Base profile for all games and conventional demos. The TrickSurf profile can override these values.',
+    config.TRICKSURF_PROFILE: 'Default for TrickSurf replays. Studio overrides take priority. Use Reload INIs on the settings page to read these changes.',
+    config.BASE_PROFILE: 'Base profile for all games and conventional demos. The TrickSurf profile can override these values.',
     config.GAME_FILE: 'Use steam_path relative to steamapps or other_path for an absolute Windows path. Studio controls the window, resolution and sound.',
     config.START_USER: 'CS:S runs these commands after the required start commands. A fixed HDR scale applies last. Only add commands you trust.',
     config.END_USER: 'CS:S runs these commands after the required end commands. Only add commands you trust.',
@@ -267,7 +263,7 @@ class ConfigFiles(QDialog):
         self.text.setReadOnly(name not in config.EDITABLE)
         self.backup.setVisible(name in config.EDITABLE)
         self.command_bar.hide()
-        self.replace.setVisible(name == config.PROFILE_FILES[1])
+        self.replace.setVisible(name == config.TRICKSURF_PROFILE)
         self.partner.setVisible(name in USER_FILE or name in BUILTIN)
         self.partner.setText('Edit user commands' if name in BUILTIN else 'View required commands')
         self.reload.setVisible(bool(name))
@@ -337,10 +333,10 @@ class ConfigFiles(QDialog):
                 message += '\nThe original will be backed up next to it.'
             commands = self.name in config.COMMAND_FILES
             if commands:
-                if self.editor.batch_active or self.editor.job and not self.editor.job.live:
+                if self.editor.production.batch_active or self.editor.session.job and not self.editor.session.job.live:
                     raise ValueError('Finish or stop the render before changing launch settings or commands.')
                 message += '\nQueued jobs using different commands will need a fresh preflight.'
-                if self.editor.job:
+                if self.editor.session.job:
                     message += '\nThis will stop Live CS:S. Reconnect to apply the changes.'
             answer = QMessageBox.question(
                 self,
@@ -352,8 +348,8 @@ class ConfigFiles(QDialog):
             if answer != QMessageBox.StandardButton.Save:
                 return
             backup = config.save_file(self.path, content, self.original)
-            if commands and self.editor.job and self.editor.job.live:
-                self.editor.user_stop()
+            if commands and self.editor.session.job and self.editor.session.job.live:
+                self.editor.session.user_stop()
             self.changed_files.add(self.name)
             if backup:
                 self.backup.setEnabled(True)

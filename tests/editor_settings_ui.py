@@ -18,9 +18,11 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
 from tricksurf import config, core, engine, scene
+from tricksurf.themes import THEMES
 from tricksurf.ui import pages, session
 from tricksurf.ui.app import Editor, STYLE
 from tricksurf.ui.config_files import ConfigFiles
+from tricksurf.ui.creative import Designer
 
 
 def change_file(dialog, text):
@@ -38,7 +40,8 @@ def check(root):
         shutil.copyfile(core.RUNTIME / 'data' / name, data / name)
     trick = data / config.PROFILE_FILES[1]
     original = (
-        trick.read_text(encoding='utf-8').replace('video_fps=120', 'video_fps=75') + '\naudio_enabled=1\n'
+        trick.read_text(encoding='utf-8').replace('video_fps=120', 'video_fps=75')
+        .replace('hud_theme=glacier', 'hud_theme=ember') + '\naudio_enabled=1\n'
     )
     trick.write_bytes(b'\xef\xbb\xbf' + original.replace('\n', '\r\n').encode('utf-8'))
     original_bytes = trick.read_bytes()
@@ -60,6 +63,24 @@ def check(root):
     assert s.tabs.count() == 4 and w.width() == 1280
     assert set(config.RENDER_DEFAULTS) <= set(fields)
     assert s.values()['fps'] == 75 and s.values()['audio_enabled'] and s.values()['crf'] == 17
+    assert s.values()['theme'] == w.workspace.options['theme'] == 'ember'
+    assert w.themes['ember'].isChecked() and w.accent.lower() == THEMES['ember']
+    designer = Designer(w)
+    for theme, color in THEMES.items():
+        for picker in (fields['theme'], w.defaults.fields['theme'], designer.theme):
+            picker.buttons[theme].click()
+            assert picker.currentData() == theme
+            assert sum(b.isChecked() for b in picker.buttons.values()) == 1
+        assert fields['input_active_color'].color().name() == color
+        assert all(example.profile['hud_theme'] == theme for example in s.examples)
+        assert designer.overrides()['hud_theme'] == theme
+        assert w.workspace.options['theme'] == 'ember' and w.playlist.clip.options == {}
+    designer.close()
+    w.defaults.reset()
+    s.reset()
+    assert s.values()['theme'] == w.defaults.values()['theme'] == 'ember'
+    assert s.values()['fps'] == 75 and w.workspace.options['crf'] == 17
+    s.fill(w.workspace.options)
     assert fields['video_x264_intra'].isEnabled() and not fields['video_dnxhr_profile'].isEnabled()
     for key, tab in (('video_fps', 0), ('velo_font_style', 1), ('input_align', 2), ('HDR scale', 3)):
         s.search.setText(key)
@@ -89,7 +110,7 @@ def check(root):
         assert not w.grab().isNull()
     fields['velo_shadow_offset'].setValue(2)
     s.save()
-    assert 'shadow' in w.status.text() and w.options['video_encoder'] != 'dnxhr'
+    assert 'shadow' in w.status.text() and w.workspace.options['video_encoder'] != 'dnxhr'
     fields['velo_shadow_offset'].setValue(0)
     fields['input_inactive_color'].edit.setText('100 50 20 300')
     s.save()
@@ -99,14 +120,14 @@ def check(root):
     s.search.setFocus()
     QTest.keyClick(s.search, Qt.Key.Key_S, Qt.KeyboardModifier.ControlModifier)
     app.processEvents()
-    assert w.options['video_encoder'] == 'dnxhr' and w.options['fps'] == 77
-    assert w.profile['input_active_color'] == '120 66 169 255' and w.profile['velo_fps'] == '15'
+    assert w.workspace.options['video_encoder'] == 'dnxhr' and w.workspace.options['fps'] == 77
+    assert w.workspace.profile['input_active_color'] == '120 66 169 255' and w.workspace.profile['velo_fps'] == '15'
     assert w.defaults.fields['theme'].currentData() == s.values()['theme']
     saved = json.loads(prefs.read_text())
     assert saved['profile_overrides'] == 1 and saved['fps'] == 77 and 'audio_enabled' not in saved
     assert trick.read_bytes() == original_bytes and not list(data.rglob('*.bak'))
     active = s.values()
-    assert pages.read_preferences()[0] == w.options
+    assert pages.read_preferences()[0] == w.workspace.options
     # An external INI round trip, including display mode and game-side HDR, is opt-in.
     export = root / 'movie test 雪.ini'
     with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(export), '')):
@@ -130,11 +151,11 @@ def check(root):
     assert 'INI & CFG' in w.status.text()
     s.fill({'input_active_color': 'auto'})
     s.save()
-    assert 'input_active_color' not in w.profile
-    w.load(core.ROOT / 'examples/first-edit.svrproject')
+    assert 'input_active_color' not in w.workspace.profile
+    w.workspace.load(core.ROOT / 'examples/first-edit.svrproject')
     w.page(4)
     before = s.values()
-    global_before = w.global_options.copy()
+    global_before = w.workspace.global_options.copy()
     s.fill(
         dict(
             fps=85,
@@ -146,20 +167,20 @@ def check(root):
         )
     )
     s.save()
-    assert w.dirty and w.global_options == global_before
+    assert w.workspace.dirty and w.workspace.global_options == global_before
     edited = s.values()
-    w.undo()
-    assert s.values() == before and not w.dirty
-    w.redo()
-    assert s.values() == edited and w.dirty
+    w.workspace.undo()
+    assert s.values() == before and not w.workspace.dirty
+    w.workspace.redo()
+    assert s.values() == edited and w.workspace.dirty
     project = root / 'color.svrproject'
-    assert w.save_to(project)
+    assert w.workspace.save_to(project)
     payload = json.loads(project.read_text(encoding='utf-8'))['settings']
     assert payload['input_align'] == '-20 -30' and payload['video_encoder'] == 'libx264_444'
     assert 'args' not in payload and 'folder' not in payload
-    w.load(core.ROOT / 'examples/custom.txt')
-    assert w.options['fps'] == 77 and w.options['video_encoder'] == 'dnxhr'
-    w.load(project)
+    w.workspace.load(core.ROOT / 'examples/custom.txt')
+    assert w.workspace.options['fps'] == 77 and w.workspace.options['video_encoder'] == 'dnxhr'
+    w.workspace.load(project)
     assert s.values() == edited
     w.page(4)
     # Installed profiles stay separate from project controls. Confirm each write.
@@ -233,7 +254,7 @@ def check(root):
     with patch.object(QMessageBox, 'question', return_value=answer.Discard):
         dialog.reject()
     s.reload_ini()
-    assert s.values()['fps'] == 85 and not w.dirty and w.global_options['fps'] == 77
+    assert s.values()['fps'] == 85 and not w.workspace.dirty and w.workspace.global_options['fps'] == 77
     w.close()
     end = time.monotonic() + 15
     while w.isVisible() and time.monotonic() < end:

@@ -9,8 +9,11 @@ import tempfile
 import uuid
 
 from tricksurf.storage import publish_new
+from tricksurf.themes import DEFAULT_THEME, THEMES
 
-PROFILE_FILES = ('profiles/default.ini', 'profiles/tricksurf.ini')
+BASE_PROFILE = 'profiles/default.ini'
+TRICKSURF_PROFILE = 'profiles/tricksurf.ini'
+PROFILE_FILES = (BASE_PROFILE, TRICKSURF_PROFILE)
 GAME_FILE = 'games/cstrike_steam.ini'
 OTHER_GAMES = ('games/csgo_steam.ini', 'games/tf2_steam.ini')
 START = 'cfg/svr_movie_start.cfg'
@@ -74,7 +77,7 @@ RENDER_DEFAULTS = dict(
     exposure=0.32,
     hdr_percent=0,
     fade=240,
-    theme='glacier',
+    theme=DEFAULT_THEME,
     velocity='xy',
     key_scale=100,
     show_credit=True,
@@ -88,7 +91,7 @@ RESTART = ('size', 'hdr_percent', 'headless') + tuple(
 )
 CHOICES = dict(
     size=MODES,
-    theme=('classic', 'mono', 'glacier', 'ember'),
+    theme=tuple(THEMES),
     velocity=('xy', 'xyz', 'z'),
     preset=PRESETS,
     video_encoder=ENCODERS,
@@ -424,7 +427,7 @@ def game_dimensions(args):
 
 
 def installed_options(runtime):
-    """The launcher reads default.ini first. Avoid breaking offline startup on a bad installation."""
+    """Layer tricksurf.ini over the native base, with TrickSurf defaults for offline editing."""
     merged, warnings, base = {}, [], None
     dimensions = None
     studio = ''
@@ -440,7 +443,9 @@ def installed_options(runtime):
                 dimensions = game_dimensions(raw.get('args', ''))
                 validate_file(name, text)
             else:
-                if name == PROFILE_FILES[1]:
+                if name == TRICKSURF_PROFILE:
+                    if CONTROLLED.isdisjoint(raw):
+                        raise ValueError('No recognized TrickSurf profile settings.')
                     studio = text
                 else:
                     # A bad override must fall back to the installed base value.
@@ -450,11 +455,16 @@ def installed_options(runtime):
                 merged.update(raw)
         except (OSError, ValueError) as exc:
             warnings.append(f'{name} — {exc}')
+            if name == TRICKSURF_PROFILE:
+                # The conventional demo profile alone would disable the replay HUD
+                # and silently change the movie format to DNxHR.
+                merged, base = {}, None
+                warnings.append('Using built-in TrickSurf defaults. Restore tricksurf.ini before rendering.')
     result = read_ini_options(merged, base, strict=False, warnings=warnings, dimensions=dimensions)
     try:
         read_studio_comments(studio, result)
     except ValueError as exc:
-        warnings.append(f'{PROFILE_FILES[1]} — {exc}')
+        warnings.append(f'{TRICKSURF_PROFILE} — {exc}')
     return result, warnings
 
 
@@ -540,7 +550,7 @@ def validate_file(name, text):
         factor = integer(native['motion_blur_fps_mult'])
         if not 2 <= factor <= 2147483647:
             raise ValueError('A motion blur multiplier must be at least 2.')
-        if name == PROFILE_FILES[0]:
+        if name == BASE_PROFILE:
             native.pop('motion_blur_fps_mult')
     read_studio_comments(text, read_ini_options(native))
 

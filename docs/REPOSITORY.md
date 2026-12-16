@@ -33,16 +33,20 @@ The commands `python3 replay_editor.py` and `python3 download_replays.py` still 
 
 The Python package under `tricksurf/` resolves the app root once and keeps the shared modules usable without Qt. The separate C++ directory `src/tricksurf/` handles replay decoding, timing and credits. The native bridge in `src/editor/` lets Python inspect recordings through that implementation.
 
-The Qt application lives under `tricksurf/ui/`. The `Editor` class combines four mixins that share one window and its state.
+Each `Editor` is a Qt window with its own four controllers. It creates widgets, routes desktop events and coordinates shutdown. Use the following attributes in local scripts that work with an editor window.
 
-| Mixin | Responsibility |
-| --- | --- |
-| [Workspace](../tricksurf/ui/workspace.py) | Open, save, undo, relink and recover projects |
-| [Playlist](../tricksurf/ui/playlist.py) | Order and select occurrences, inspect clips and edit cuts |
-| [Sessions](../tricksurf/ui/session.py) | Hand off live jobs, seek and review encoded frames |
-| [Production](../tricksurf/ui/production.py) | Preflight, queue, retry and export jobs |
+| Window attribute | Owner | Responsibilities |
+| --- | --- | --- |
+| `editor.workspace` | [WorkspaceController](../tricksurf/ui/workspace.py) | Project location, settings, preference overrides, dirty state, undo, redo and recovery |
+| `editor.playlist` | [PlaylistController](../tricksurf/ui/playlist.py) | Ordered cuts, current occurrence, source tick, playback, inspection and map loading |
+| `editor.session` | [SessionController](../tricksurf/ui/session.py) | Live connection, capture, cancellation, review, copying a verified movie and switching jobs |
+| `editor.production` | [ProductionController](../tricksurf/ui/production.py) | Preflight, queue journal, retries and one active batch row at a time |
 
-Changes to the selected occurrence, pending job or review state can affect several mixins. Run [the workflow checks](../tests/editor_workflows.py) when changing these transitions. Keep Qt imports inside `tricksurf/ui/` so the downloader and batch code can run independently.
+For example, open a project with `editor.workspace.load(path)`, seek with `editor.playlist.seek(50)` and inspect `editor.session.job`. The editor page widget is `editor.workspace_page`. The [table view](../tricksurf/ui/playlist_view.py) displays a snapshot of the playlist. Keep edits in the controller that owns the data.
+
+The [theme registry](../tricksurf/themes.py) defines the four HUD names, accents and native IDs. Display order and native IDs differ. The movie theme controls the desktop accent. The effective per-cut theme controls the HUD. [Profile loading](../tricksurf/config.py) applies `tricksurf.ini` over the shared SVR base, then the workspace reads preferences and project settings. The viewport retains the same profile dictionary through undo, redo and project changes.
+
+Keep Qt imports inside `tricksurf/ui/` so the downloader and batch code can run independently. Run the [controller checks](../tests/editor_controllers.py) for independent windows, review handoffs and queue cancellation, and [workflow checks](../tests/editor_workflows.py) for editor operations. The test suite uses simulated game sessions. Real captures require a separate smoke run.
 
 The native launcher in `src/svr_launcher/` starts a local game session. [game_tricksurf.cpp](../src/svr_standalone/game_tricksurf.cpp) coordinates the playlist and map transitions. The camera tool lives in `src/svr_tricksurf_camera/`. The game compositor in `src/svr_game/` passes frames to `src/svr_encoder/`. Shared declarations and helpers live in `src/svr_common/` and `src/svr_shared/`. Build the Windows solution from the root so its project paths stay valid.
 

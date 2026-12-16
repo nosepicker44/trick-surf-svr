@@ -72,6 +72,41 @@ class ProfileTests(unittest.TestCase):
         self.profile.write_text('hud_theme=mono\ninput_active_color=0 1 002 255\n')
         self.assertEqual(config.installed_options(self.runtime)[0]['input_active_color'], '0 1 2 255')
 
+    def test_missing_or_unusable_tricksurf_profile_keeps_editor_defaults(self):
+        for content in (None, b'\xff', b'# no overrides\n', b'bad line\n'):
+            with self.subTest(content=content):
+                if content is None:
+                    self.profile.unlink()
+                else:
+                    self.profile.write_bytes(content)
+                opts, warnings = config.installed_options(self.runtime)
+                self.assertTrue(any('tricksurf.ini' in warning for warning in warnings))
+                self.assertEqual(opts, config.RENDER_DEFAULTS)
+                self.assertEqual(opts['theme'], 'glacier')
+                self.assertEqual(opts['input_active_color'], 'auto')
+                self.assertEqual(config.suffix(opts), '.mp4')
+
+    def test_tricksurf_palette_and_profile_themes(self):
+        from tricksurf.themes import THEMES, NATIVE_THEME_IDS, accent_color
+
+        expected = {
+            'glacier': (1, '#91e4ff'), 'mono': (2, '#ffffff'),
+            'ember': (3, '#ffc078'), 'classic': (0, '#d6f5e8'),
+        }
+        self.assertEqual(tuple(THEMES), tuple(expected))
+        self.assertEqual(tuple(config.CHOICES['theme']), tuple(expected))
+        self.assertEqual(NATIVE_THEME_IDS.keys(), expected.keys())
+        for theme, (wire, color) in expected.items():
+            with self.subTest(theme=theme):
+                self.assertEqual(NATIVE_THEME_IDS[theme], wire)
+                self.assertEqual(accent_color(theme), color)
+                self.assertEqual(accent_color(theme, 0x00AC10).lower(), '#00ac10')
+                current = config.import_profile('hud_theme=' + theme, self.options)
+                self.assertEqual(current['input_active_color'], 'auto')
+                self.assertEqual(config.profile(current)['hud_theme'], theme)
+        with self.assertRaises(ValueError):
+            config.validate_settings({'theme': 'unknown'})
+
     def test_review_signature_ignores_inactive_encoding_options(self):
         def signature(**changes):
             return config.movie_settings(self.options | changes)

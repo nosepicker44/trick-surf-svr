@@ -26,6 +26,8 @@
 
 A green check for the renderer confirms prerequisites. Try a short export to test the complete game and encoder path. Under Linux the graphics test inspects the Vulkan device, and the game runs through Proton.
 
+Check **Current session** on Home for the movie’s HUD theme, size and frame rate. The shipped **TrickSurf profile** starts with **Glacier**, credits, speed and a keypad. It exports silent H.264 at 1080p120. Saved preferences and projects can change these settings.
+
 ![Home with recent files and bundled projects](images/home.png)
 
 ## First render
@@ -154,7 +156,13 @@ Select the exact playlist entry first. You can use the same file twice with diff
 
 **Playback** controls first and last tick, speed, look smoothing, field of view, holds and fades. Try 0.5× speed, a 75° field of view and a 250 ms hold at the end. Use 0% smoothing for recorded look angles. Each hold adds time. Fades fit inside the cut.
 
-**Theme & HUD** controls the trick title, surfer, credit visibility, speed display, keys and accent. Choose **Glacier** for ice blue, **Mono** for white, **Ember** for amber or **Classic** for mint. Pick a color swatch or enter a hex value such as `#A6FFBD`. Check the result on **Live SVR** while dragging the graph.
+The same four theme buttons appear in **Defaults**, **SVR settings**, **Theme & HUD** and the HUD designer. Choose **Glacier** for ice blue and a glass keypad, **Mono** for white and open keys, **Ember** for amber and compact credits, or **Classic** for mint and graphite tiles.
+
+- **For the movie**, choose a theme in **Defaults → TrickSurf HUD** or **SVR settings → Keys & credits** and click **Save settings**. Both pages control the same movie theme. Buttons, tabs and timeline handles in the editor follow that theme. A clip override changes the HUD for that cut and leaves the editor colors alone.
+- **For one cut**, click a theme under **Theme & HUD**. Its highlighted button shows which theme the cut uses. In the **Theme** menu, **Inherit** follows the recording’s `.replay.ini` when present. **Auto** skips the file’s theme and uses the movie theme.
+- **For a custom accent**, click the **Accent** swatch or enter a hex value such as `#A6FFBD`. The accent stays when you switch themes. Enter `auto` in **Accent** to use the theme color even if the recording has its own accent.
+
+Try **Five custom cuts** with **Mono** as the movie theme. The first four cuts keep their own themes and the last follows the movie. Drag the graph in **Live SVR** to check the credit, speed and keys.
 
 ![The same Dust II HUD in Glacier, Mono, Ember and Classic order](images/themes.jpg)
 
@@ -163,7 +171,7 @@ Select the exact playlist entry first. You can use the same file twice with diff
 ### Design a HUD
 
 1. Select one or more cuts and choose **Theme & HUD → Design HUD & presets**. Drag the credit, speed and keypad over the sketch or enter their horizontal and vertical positions. Use **Safe area** to check the edges.
-2. Adjust component sizes and colors. **Auto** returns a color to the theme. Choose a font, opacity and spacing. **Show before** compares the original and new layouts on the same shot.
+2. Pick a theme, font, opacity and spacing. Each component’s **Color** overrides its usual color. **Auto** removes that override. Use **Show before** to compare the original and new layouts on the same shot.
 3. Choose **Save preset** to reuse the look, or **Apply** for the current selection. **Edit selected → Apply HUD preset** applies a saved look directly. The trick and surfer still come from each clip. Local presets live in `editor-data/hud-presets.json`.
 4. Check the result in **Live SVR** or **Final preview**. The designer estimates the layout. Font metrics, theme effects and the map image can differ in CS:S.
 
@@ -182,12 +190,16 @@ Choose **Playback → Camera, speed & freezes**. Pick a track, choose a source t
 
 ## Defaults
 
-On either settings page, choose **Save settings** or press **Ctrl+S** to apply the controls. If a project is open, return to **Editor** and save the project to keep its changes. **Restore defaults** fills that page with the shipped values. Save again to keep them. Projects store their own movie appearance, size, sampling and encoding choices. Startup, looping, headless mode, the output folder and review behavior belong to this installation. Preferences and up to eight recent paths live in `editor-data/preferences.json` inside the extracted folder.
+On either settings page, choose **Save settings** or press **Ctrl+S** to apply the controls. **Restore TrickSurf defaults** fills that page with the loaded TrickSurf profile and resets the page’s local preferences. Choose **Save settings** to apply the reset. If you changed an INI on disk, use **SVR settings → Reload INIs** to read the latest values.
+
+With a project open, return to **Editor** and save the project to keep its movie theme, HUD settings, size, sampling and encoding choices. Those settings travel in the `.svrproject`. A plain `.txt` playlist carries the cuts and their overrides, so its movie defaults come from the installation where you render it.
+
+Without an open project, **Save settings** remembers movie overrides for future sessions on this installation. Startup, looping, headless mode, the output folder and review behavior always stay local. Studio stores preferences and up to eight recent paths in `editor-data/preferences.json`.
 
 | Where to change it | What it affects |
 | --- | --- |
 | **Defaults → New replays** | Automatic live startup, initial speed, smoothing, FOV, timed or full recording and looping. Existing playlist cuts keep their settings. A matching replay INI supplies its own defaults. |
-| **Defaults → Movie appearance** | Theme, credit, speed and key visibility, key size and velocity mode for entries without overrides. Choose **xy** for horizontal, **xyz** for 3D or **z** for vertical speed. |
+| **Defaults → TrickSurf HUD** | Theme, credit, speed and key visibility, key size and velocity mode for entries without overrides. Choose **xy** for horizontal, **xyz** for 3D or **z** for vertical speed. |
 | **Editor → Playback / Theme & HUD** | The selected occurrence. A playlist override wins over that recording’s INI. |
 | **SVR settings** | Video and sound, speed typography, input colors and layout, capture options and [SVR configuration files](#svr-settings). |
 
@@ -204,6 +216,8 @@ Use **Ctrl+F** to find a setting by its label or INI key. Try `video_fps`, `velo
 | **Keys & credits** | Choose a theme, credit visibility, keypad or arrows, key size, position and pressed and released colors. **Auto** follows the theme or clip accent. Click a swatch or type four values from 0 to 255 for red, green, blue and opacity. |
 | **Capture** | Choose HDR scale, headless rendering, output folder and review behavior. Open the CS:S launch profile or your start and end commands. |
 
+If a pressed key keeps the same color after a theme change, check the **Keys** color in the HUD designer first, then the cut’s **Accent**, then **Pressed · RGBA** in **Keys & credits**. The first explicit color wins. Set all three to **Auto** to follow the theme.
+
 For position, **−100** is left or top, **0** is centered and **100** is right or bottom. The HUD sketch shows example inputs. Check your own recording in Live CS:S for actual fonts and spacing. The font must be available inside Windows or Proton. Individual cut settings can override the movie defaults.
 
 ![SVR settings showing speed typography, colors and a HUD sketch with arrows](images/settings.png)
@@ -213,7 +227,9 @@ For position, **−100** is left or top, **0** is centered and **100** is right 
 1. **Reload INIs** rereads `data/profiles/default.ini` and then `data/profiles/tricksurf.ini`. The second file wins where both set a value. The game INI can supply a resolution. Use **INI warnings** to see any file issues.
 2. **Import INI** fills the matching controls from another movie profile. **Export INI** writes a separate profile. Studio includes resolution and HDR scale as comments that standalone SVR ignores. Recording-specific `.replay.ini` files use **Import .ini** in the cut inspector.
 3. **Save settings** applies the controls. With a project open, save the project in the editor to keep its movie settings. Otherwise Studio remembers local overrides in `editor-data/preferences.json`. The installed profiles stay intact.
-4. To edit the actual installation, open **INI & CFG files**. Select a file and use **Ctrl+F** to search. **Use current controls** fills the local `tricksurf.ini` buffer from the form. Review the changes and choose **Save file** to confirm. Studio keeps a uniquely named `.bak` copy of an existing file and refuses to replace a file changed by another editor. **Reload INIs** brings the new values back into the form.
+4. To edit the installation, open **INI & CFG files**. It opens **TrickSurf profile** first. **SVR base profile** is shared with conventional demos. Use **Ctrl+F** to search. **Use current controls** fills the local `tricksurf.ini` buffer from the form. Review the changes and choose **Save file** to confirm. Studio keeps a uniquely named `.bak` copy of an existing file and refuses to replace a file changed by another editor. **Reload INIs** brings the new values back into the form.
+
+If `tricksurf.ini` is missing, unreadable or has no recognized settings, Studio warns you and uses built-in TrickSurf defaults for offline editing. Restore the file from a backup or the matching release before rendering.
 
 **Load backup** opens a previous copy for review. Choose **Save file** to restore it and keep a backup of the version you are replacing. **Reload file** cancels those edits after confirmation.
 
