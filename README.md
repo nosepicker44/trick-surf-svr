@@ -2,11 +2,21 @@
 
 Turn a TrickSurf replay into a slow-motion shot, a multi-map compilation or a set of clips for your video editor. **Start offline with 15 textured maps and 15 replays** in the Windows app. When you're ready to export, Studio drives the replay camera in Counter-Strike: Source and records the result with Source Video Render.
 
-**[Install](#install-and-start-offline)** · **[Video tutorial](#video-tutorial)** · **[Make your first clip](#make-your-first-clip)** · **[Camera moves](#animate-the-camera)** · **[Batch rendering](#render-a-playlist-or-a-batch)** · **[Troubleshooting](#troubleshooting)**
+**[Watch the render](#finished-playlist)** · **[Video tutorial](#video-tutorial)** · **[Install](#install-and-start-offline)** · **[Make your first clip](#make-your-first-clip)** · **[Camera moves](#animate-the-camera)** · **[Batch rendering](#render-a-playlist-or-a-batch)** · **[Troubleshooting](#troubleshooting)**
 
 ![The TrickSurf editor showing the sunset ramps of Shimmer, the replay timeline, the selected playlist row and the Playback inspector](docs/images/editor.png)
 
 *End Credits by Mason, on Shimmer. To see this view, open the map tour, select row 12 and go to tick 1175.*
+
+## Finished playlist
+
+**Double Run** · 11.675 seconds · 1080p120
+
+Watch *Bingo* by **c** on Compact with the Ember HUD, followed by *Pink Ambulance* by **prog** on Appreciation with Glacier. Studio rendered both runs as one MP4 in CS:S.
+
+https://github.com/user-attachments/assets/5572692a-aaf7-45ea-b554-00edc97138c6
+
+[Watch how to build this playlist](#video-tutorial) · [Open the example project](examples/double-run.svrproject)
 
 ## What you can do
 
@@ -40,11 +50,13 @@ In [GitHub Releases](https://github.com/nosepicker44/trick-surf-svr/releases/lat
 
 ## Video tutorial
 
-**Two runs, one movie** shows how to install Studio, download two TrickSurf replays and render them as a single MP4. The 2:40 video is silent. On-screen instructions guide each step, and the last chapter shows the finished movie.
+**Two runs, one movie** · 2:40 · 1080p60 · Silent with on-screen instructions
 
-[![Two runs, one movie. Download the 2:40 playlist tutorial.](docs/images/tutorial.jpg)](https://github.com/nosepicker44/trick-surf-svr/releases/download/v49.0.0-preview.2/TrickSurf-SVR-Tutorial.mp4)
+Follow along from Windows installation through downloading two TrickSurf replays, arranging the clips and rendering [Double Run](#finished-playlist).
 
-**[Download the MP4](https://github.com/nosepicker44/trick-surf-svr/releases/download/v49.0.0-preview.2/TrickSurf-SVR-Tutorial.mp4)** · [Written walkthrough](docs/GUIDE.md#tutorial) · [English captions](docs/TrickSurf-SVR-Tutorial.en.vtt)
+https://github.com/user-attachments/assets/0fbdeb39-ee58-43ea-aabc-a43cfcaa764c
+
+[Written walkthrough](docs/GUIDE.md#tutorial) · [English captions](docs/TrickSurf-SVR-Tutorial.en.vtt) · [Download the MP4 for offline viewing](https://github.com/nosepicker44/trick-surf-svr/releases/download/v49.0.0-preview.2/TrickSurf-SVR-Tutorial.mp4)
 
 Open **START-HERE.html → Tutorial** in the extracted app, or press **F1** in Studio and choose **Tutorial**. Click a timestamp to jump to any of the 14 chapters. The app also includes the video at `docs/TrickSurf-SVR-Tutorial.mp4`.
 
