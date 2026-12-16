@@ -1,46 +1,231 @@
 # TrickSurf SVR
 
-Turn TrickSurf replays into H.264 MP4 or DNxHR MOV files with the 64-bit Steam version of **Counter-Strike: Source**. Scrub the real game camera, mark a cut and see the SVR overlays change before you export.
+Turn a TrickSurf replay into a slow-motion shot, a multi-map compilation or a set of clips for your video editor. **Start offline with 15 textured maps and 15 replays** in the Windows and Linux apps. When you're ready to export, Studio drives the replay camera in Counter-Strike: Source and records the result with Source Video Render.
 
-**[Read the walkthroughs](docs/GUIDE.md)** · [Offline guide](START-HERE.html) · [Repository map](docs/REPOSITORY.md) · [Build from source](docs/BUILD.md)
+**[Install](#install-and-start-offline)** · **[Video tutorial](#video-tutorial)** · **[Make your first clip](#make-your-first-clip)** · **[Camera moves](#animate-the-camera)** · **[Batch rendering](#render-a-playlist-or-a-batch)** · **[Troubleshooting](#troubleshooting)**
 
-![Alcatraz by agent liq on Shimmer with the Glacier HUD](docs/images/shimmer.jpg)
+![The TrickSurf editor showing the sunset ramps of Shimmer, the replay timeline, the selected playlist row and the Playback inspector](docs/images/editor.png)
 
-**Studio 49 preview** runs on SVR 48. Save a `.svrproject`, recover drafts, arrange repeated cuts, adjust the HUD and animate speed or camera moves. [Try the example project](examples/first-edit.svrproject) in the editor. [Batch rendering](docs/GUIDE.md#preflight-and-batch-rendering) can join the playlist or produce a movie per occurrence or per map.
+*End Credits by Mason, on Shimmer. To see this view, open the map tour, select row 12 and go to tick 1175.*
 
-[**SVR settings**](docs/GUIDE.md#svr-settings) lets you find controls by INI key, import or export a profile and adjust encoding, optional AAC game audio, inputs and speed typography. The file editor keeps a backup when you explicitly change an installed profile or a local command file. Try the [H.264 arrow profile](examples/arrows-444.ini) or [DNxHR editing profile](examples/editing-dnxhr.ini) through **Import INI**.
+## What you can do
 
-The editor starts with the **TrickSurf profile** and its **Glacier** HUD on a fresh installation. Pick **Glacier**, **Mono**, **Ember** or **Classic** in **Defaults** to set the movie theme and editor accent. Use **Theme & HUD** for [individual cuts and custom colors](docs/GUIDE.md#customization).
-
-## Pick a release
-
-On GitHub, open **Releases** and download the asset for your platform. **Code → Download ZIP** gives you the development files. For a source copy you can repackage without Git, choose the named source ZIP in Releases.
-
-| Archive | How to start |
+| Task | Studio tools |
 | --- | --- |
-| `SourceDemoRender-TrickSurf-win64.zip` | Extract everything into a writable folder. Run **Edit-Replays.exe**. The Windows runtime is included. |
-| `SourceDemoRender-TrickSurf-linux-x64.tar.gz` | Open **TrickSurf/Edit-Replays** with Python 3.14 and X11 or XWayland. Rendering uses the Windows game through Proton Experimental. Headless mode requires Gamescope. |
-| `SourceDemoRender-TrickSurf-source.zip` | Open **source/** for the projects, build scripts, tests, documentation and map catalog. [Build instructions](docs/BUILD.md) list the separate binary inputs. |
+| Find a run | Browse trick.surf records, paste a trick link or open local replay files. Keep the original trick and player credits. |
+| Cut a shot | Scrub a 100 Hz timeline with speed, key presses, crouch and timed-run boundaries. Mark turns, trim either end and loop a section. |
+| Build a sequence | Duplicate a run for a second angle, reorder or disable cuts, and mix maps in one playlist. |
+| Change the camera | Animate speed, field of view, camera position, pitch and yaw. Freeze on a particular tick. |
+| Style the HUD | Choose Glacier, Mono, Ember or Classic. Position the credit, speed and keys, then save a reusable layout. |
+| Check and deliver | Inspect the live game camera, step through the encoded movie and queue H.264 MP4 or DNxHR MOV exports. |
 
-Use **START-HERE.html** in either extracted app or press **F1** in the editor. Both apps include the 90-second chaptered *Replay to MP4* tutorial and 15 compressed community maps. The source edition includes the written walkthrough and the tools to generate the guide.
+## Install and start offline
 
-## Try all 15 TrickSurf maps
+In **GitHub → Releases**, choose the archive for your platform. Extract the **whole archive** into a writable folder. Keep `editor-data/offline/` beside the launcher. It contains about 1.2 GiB of prepared map assets.
 
-Choose **Start offline** and click **Open map tour** on Home. The [tour playlist](examples/playlist.txt) includes one timed recording per [catalogued map](docs/MAPS.md), in order. Fourteen runs carry their original trick and player credits. The Grid clip is a scripted offline CS:S demonstration. All 17 Grid leaderboards were empty when the tour was assembled. No replay download is needed.
+| Download | Launch | Requirements |
+| --- | --- | --- |
+| `SourceDemoRender-TrickSurf-win64.zip` | Double-click **Edit-Replays.exe**. | 64-bit Windows. The app includes Python and Qt. |
+| `SourceDemoRender-TrickSurf-linux-x64.tar.gz` | Open the **TrickSurf** folder and run `./Edit-Replays`. | x86-64 Linux, Python 3.14, zlib and X11 or XWayland. |
+| `SourceDemoRender-TrickSurf-source.zip` | Follow the [build guide](docs/BUILD.md). | Developer files and example replays. Supply the runtimes, maps, cache and tutorial separately. |
 
-1. Click **Play all** or select a row and press **Space**. Drag the graph to scrub and set endpoints with **I** and **O**. The Concrete Jungle row contains *!fish* by **pls** from the [video tutorial](docs/GUIDE.md#tutorial).
-2. To see how one replay can make several shots, open **Home → Example / Five custom cuts**. The [second entry](examples/custom.txt) turns 40 ticks of *Pink Ambulance* by **prog** into a [one-second half-speed clip](docs/GUIDE.md#first-render). The camera and timing project adds keyframes and a freeze.
-3. For game graphics and export, start Steam, launch Windows x64 CS:S (App 240) once, then close the game and leave Steam running. **Live CS:S** and editor renders install the replay camera and required maps. Use **Render clip** for the current shot or **Render playlist** for all enabled rows in order. Check the summary and choose **Render now**.
+1. On **Setup & logs**, select **Start offline**. The bundled examples work without Steam, CS:S, BSPSource or a network connection.
+2. On **Home**, click **Open map tour**. Select a row and press **Space**. Choose **Play all** to watch all 15 runs in order.
+3. Drag the speed graph to scrub. Choose **Textured** for the 3D view, **Sketch** for lightweight geometry or **Route** to study the path from above.
 
-## Find a specific task
+![Studio Home with Open map tour, local replay and project controls, three examples and the current session](docs/images/home.png)
 
-| Task | Reference |
+**Textured** requires desktop OpenGL 3.3. Studio can show the sketch while textures load. The offline view uses baked lighting and stationary scenery. Check animated objects, water, reflections, exposure and final HUD placement in **Live CS:S**.
+
+## Video tutorial
+
+**Replay to MP4** is a three-minute walkthrough recorded in the current editor. It includes English narration, selectable captions and 14 chapters. Open **START-HERE.html → Tutorial** in either extracted app, or press **F1** in Studio and choose **Tutorial**. Select a timestamp to jump to that step.
+
+The standalone movie is `docs/TrickSurf-SVR-Tutorial.mp4` inside the app. The source tree includes the [written chapter guide](docs/GUIDE.md#tutorial) and [English captions](docs/TrickSurf-SVR-Tutorial.en.vtt).
+
+| Time | Follow along |
 | --- | --- |
-| Follow the !fish video or get a public replay | [Chapter list](docs/GUIDE.md#tutorial) · [Downloads and API traffic](docs/GUIDE.md#downloads) |
-| Set up a replay or troubleshoot the game | [Editing](docs/GUIDE.md#editing) · [Maps and credits](docs/MAPS.md) · [Troubleshooting](docs/GUIDE.md#troubleshooting) |
-| Adjust appearance and export | [Customization](docs/GUIDE.md#customization) · [Defaults](docs/GUIDE.md#defaults) · [Rendering](docs/GUIDE.md#rendering) |
-| Automate a batch or hand-edit a playlist | [CLI and per-file reference](docs/RENDERING.md) · [Map tour](examples/playlist.txt) · [Five custom cuts](examples/custom.txt) |
-| Find the code and build the app | [Repository guide](docs/REPOSITORY.md) · [Build, test and package](docs/BUILD.md) |
-| Review past releases | [Verification history](docs/VERIFICATION.md) · [Changes](CHANGELOG.TXT) |
+| 0:08 | Start offline and open the tour |
+| 0:32 | Duplicate a replay and mark a 40-tick cut |
+| 0:56 | Set half speed and hold both ends |
+| 1:14 | Adjust the lens, choose Ember and position the HUD |
+| 1:38 | Save a project and check output settings |
+| 2:03 | Review the encoded frames and export the clip |
+| 2:27 | Inspect keyframes, freezes and batch rendering |
 
-Based on Crashfort’s Source Video Render v48. [Credits and bundled components](THIRD_PARTY.md)
+## Make your first clip
+
+You'll turn **Pink Ambulance by prog** on Appreciation into a **one-second replay**. The first four steps work offline. To inspect the finished settings immediately, open **Home → Example / Five custom cuts** and select row 2.
+
+### 1. Keep the original run
+
+Open the map tour and select row 1. Click **Duplicate** below the playlist. Studio selects the copy. Check that **Clip 02** appears above the inspector. Both rows reference the same replay, and each has its own settings.
+
+### 2. Choose the moment
+
+1. Enter **300** in **Tick**, then click **Set in**.
+2. Enter **339** and click **Set out**.
+3. Click **Zoom to cut**, enable **Loop** and press **Space**. Drag either end of the selection to adjust it. **Snap** helps align the handles with markers and input changes.
+
+A source tick lasts 10 milliseconds. Both endpoints count, so ticks 300 through 339 give you 40 ticks, or **0.400 seconds** at normal speed.
+
+### 3. Make it last one second
+
+In the **Playback** inspector, enter the values below. Leave the playback menu beside **Play** at **1×**. That menu changes how fast you watch the preview. **Speed ×** in the inspector changes the exported movie.
+
+| Playback control | Value | Effect |
+| --- | --- | --- |
+| First tick / Last tick | 300 / 339 | Keep the selected turn. |
+| Speed × | 0.5 | Stretch 0.400 seconds to 0.800 seconds. |
+| Hold first / Hold last | 100 ms each | Add 0.200 seconds across the two ends. |
+| Fade in / Fade out | 0 ms each | Keep both endpoints visible. |
+| Look smoothing | 0% | Follow the recorded look angles. |
+| Field of view | 75° | Narrow the lens for the close-up. |
+
+Check the label beside **Tick**. It should read **300 – 339 · 1.000 s**. At 120 fps, that's exactly **120 frames**.
+
+![Pink Ambulance duplicated in row 2, with the timeline zoomed to ticks 300 through 339, half speed and two 100 ms holds](docs/images/trim.png)
+
+### 4. Style the shot and save
+
+Open **Theme & HUD** and choose **Ember**. Press **Ctrl+Shift+S** and save a new project such as `Pink Ambulance.svrproject`. Keep the replay and its adjacent `record.json` together. A project remembers their locations, the cuts, markers, disabled rows, movie settings and playhead position.
+
+To match the video exactly, leave the HUD layout at its defaults. For a different look, try the [HUD designer](#customize-the-hud).
+
+### 5. Connect the game
+
+**Live CS:S, Final preview and movie export require the 64-bit Windows version of Counter-Strike: Source** (Steam App 240).
+
+- **Windows** — Launch CS:S once, close the game and leave Steam running. Capture requires Windows 10 version 1909 or later, the x64 Visual C++ runtime and a Direct3D 11.3 adapter supporting feature level 12_0.
+- **Linux** — Select **Proton Experimental** for CS:S in Steam and launch the Windows game once to initialize its prefix. Close the game and leave Steam running. Install Gamescope for **Headless** mode or turn it off under **SVR settings → Capture**.
+
+Choose **Live CS:S** to check the shot with game graphics. Studio installs the replay camera and the required maps. Wait for **Live SVR** before judging the image. You can also go straight to **Final preview**.
+
+### 6. Review and export
+
+1. In **SVR settings → Video & audio**, keep H.264 4:2:0 and 120 fps for this example. If you change anything, choose **Save settings** and save your project again in **Editor**.
+2. Select the duplicate. Choose **Final preview → Render preview**. Check that preflight reports one second and 120 frames.
+3. After encoding, use **Frame** to inspect frames **0 through 119**. At frame 60, the source is near tick 320. The frame counter includes the holds.
+4. Choose **Render clip** and an unused name such as `pink-ambulance.mp4`. Studio can reuse the reviewed movie byte for byte while the cut, source and render settings remain unchanged. Choose **Open movie** to play it.
+
+For a direct export, skip Final preview and choose **Render clip → filename → Render now**.
+
+![Encoded review showing Frame 60 and source Tick 320, the Ember HUD and the selected cut](docs/images/review.png)
+
+## Customize the HUD
+
+Choose the movie theme under **Defaults → TrickSurf HUD**. A theme chosen in **Editor → Theme & HUD** applies only to the selected cut. Try switching the movie theme while [Five custom cuts](examples/custom.txt) is open. Row 5 inherits the change and the first four rows keep their own themes.
+
+![The same shot rendered in Glacier and Mono on the top row, Ember and Classic on the bottom row](docs/images/themes.jpg)
+
+| Glacier | Mono | Ember | Classic |
+| --- | --- | --- | --- |
+| Ice blue with a glass keypad. The default. | White text with open keys. | Amber highlights and compact credits. | Mint accents and graphite tiles. |
+
+Open **Theme & HUD → Design HUD & presets**. Drag the credit, speed and keys, or enter their positions and sizes. Turn on **Safe area** to check the edges. **Show before** compares the old and new layouts. Choose **Apply** for the selected clips or **Save preset** to reuse the design.
+
+![Ember HUD designer with a larger credit and keypad, safe-area guides and individual visibility, position, size and color controls](docs/images/hud.png)
+
+For clean footage, set **Show credit**, **Show speed** and **Show keys** to **Hide**. For a custom color, enter a hex accent such as `#A6FFBD`. The [customization guide](docs/GUIDE.md#customization) explains how clip colors, presets and file defaults interact.
+
+## Animate the camera
+
+Open **Home → Example / Camera and timing project**. The [example project](examples/first-edit.svrproject) opens on the **Freeze** marker at tick 339. It contains three enabled cuts totaling **323 frames at 120 fps** and a disabled repeat.
+
+| Cut 1 · Speed ramp | Cut 2 · Camera height |
+| --- | --- |
+| ![Speed track rising from 0.5 to 1 to 2](docs/images/curves.png) | ![Cinematic Camera Z rising to 18 units at tick 339 and returning to zero](docs/images/camera.png) |
+
+1. Select cut 1 and open **Playback → Camera, speed & freezes**. In **Speed · multiplier**, inspect 0.5× at tick 300, 1× at 330 and 2× at 369.
+2. Switch to **Field of view**. The lens moves from 85° to 65° and back. **Freeze frame** holds the scene at tick 339 for 300 ms. Fades continue during a freeze.
+3. Select cut 2. In **Cinematic offsets**, inspect **Camera Z** and **Camera yaw**. The view rises 18 map units and turns 17° at tick 339 before returning to the recorded path.
+4. To change a move, select the track, enter a tick and value, and click **Set point**. A point at the same tick replaces the old value. Choose **Apply to clip** and check the entire move in Live CS:S for walls or clipped geometry.
+
+A keyed speed or field of view takes precedence over its constant value. **Clear track** restores the corresponding Playback field.
+
+## Use your own replays
+
+| Starting point | What to do |
+| --- | --- |
+| A trick.surf link | Choose **Browse TrickSurf**, paste `https://trick.surf/maps/tsurf_concretejungle/tricks/fish` and click **Find replays**. Select the records you want and choose **Download & preview**. |
+| Local replay files | Choose **+ Local replay**. For files without map metadata, enter the exact BSP stem, such as `tsurf_shimmer_b01`. Import one map at a time. Plain and gzip files are supported. |
+| Previously downloaded runs | In **Downloads**, search by trick, player or map. Star favorites, find duplicates or select several and click **Add to editor**. |
+| A project or playlist | Use **Ctrl+O** to open it. **File → Append project or playlist** adds its cuts while keeping the current movie settings. |
+
+The 15-map [example playlist](examples/playlist.txt) includes 14 credited public recordings and one scripted Grid demonstration. The [map catalog](docs/MAPS.md) lists exact BSP names and authors.
+
+### Write a playlist
+
+Save the following as `examples/my-cuts.txt` in UTF-8. Paths are relative to the playlist. Each line describes a separate cut, so the same file can appear more than once.
+
+```text
+tsurf_appreciation_b09|replays/appreciation/run.replay|hud_theme=glacier|fade_out_ms=0
+tsurf_appreciation_b09|replays/appreciation/run.replay|start=300|end=339|speed=0.5|hold_in_ms=100|hold_out_ms=100|smooth=0|fov=75|hud_theme=ember|fade_in_ms=0|fade_out_ms=0
+tsurf_compact_b04|replays/compact/run.replay|speed=1.25|hud_theme=mono|accent=#A6FFBD|fade_in_ms=0
+```
+
+A playlist value overrides the matching `run.replay.ini` beside a recording. A blank editor field inherits the file setting. Enter `auto` to skip that file setting. **Update file defaults** changes the sidecar for every use that inherits it, including other projects. For a single shot, edit just its playlist row.
+
+Use **File → Export enabled playlist** to write a text playlist from Studio. Keep the `.svrproject` for markers, disabled shots and movie settings. See the [per-clip reference](docs/RENDERING.md#per-clip-settings-reference) for every option.
+
+## Choose render settings
+
+![SVR Video and audio settings showing the H.264 encoder, supersampled 1080p, 120 fps and eight motion samples](docs/images/output.png)
+
+| Goal | Settings |
+| --- | --- |
+| Check a cut quickly | 720p, 60 fps, one sample. One sample disables motion blur. |
+| Use the shipped TrickSurf profile | Supersampled 1080p, 120 fps, eight samples, 0.32 exposure, 240 ms fades, H.264 4:2:0, CRF 13, fast preset. |
+| Preserve fine color detail | H.264 4:4:4 MP4. Try [arrows-444.ini](examples/arrows-444.ini) for all-keyframe video, classic arrows and green speed digits. |
+| Edit in another application | DNxHR 4:2:2 MOV in LB, SQ or HQ. Try [editing-dnxhr.ini](examples/editing-dnxhr.ini) for SQ with a keypad. |
+
+Load either example through **SVR settings → Import INI**. Both examples use 720p60 and stereo AAC. The shipped profile is silent. **AAC stereo** captures sound produced by the game during rendering. Studio’s frame viewer is silent, so use **Open movie** to check the audio.
+
+Supersampling downsizes a 1440p scene to 1080p and requires at least two samples. Under **Capture**, a fixed **HDR scale** can help keep lighting consistent. Try 50% against Auto before committing to a long batch.
+
+## Render a playlist or a batch
+
+Drag rows to reorder them. The **On** checkboxes determine what plays and renders. Search only filters the view. Choose **Render playlist** for a single movie in playlist order or **Batch** for more options.
+
+| Output mode | Result with [Five custom cuts](examples/custom.txt) |
+| --- | --- |
+| Joined playlist | One movie with all five cuts, including the repeats. |
+| Separate clips | Five movies. Use `{index:03d} - {trick} - {player}.mp4` to keep repeated names distinct. |
+| Group by map | Two movies. Appreciation contains cuts 1, 2, 4 and 5. Compact contains cut 3. |
+
+![Group by map preflight showing two MP4s, the contributing clip numbers and a total of 2,862 frames](docs/images/batch.png)
+
+Preflight checks files, maps, settings, output names and available space. Choose **Render now** or **Add to queue → Render queue → Run queued**. Completed files remain in place if you stop. **Retry selected** rechecks an interrupted job and restarts the unfinished movie from its first frame.
+
+## Keyboard shortcuts
+
+Click the timeline to leave a text field before using editing shortcuts.
+
+| Keys | Action |
+| --- | --- |
+| Space · Left / Right · Shift + Left / Right | Play or pause · Step one tick · Step ten ticks |
+| I / O | Set the first and last tick |
+| M | Add or rename a marker. Use **Go to** to revisit it. |
+| Scroll · Shift + drag | Zoom the graph · Pan the graph |
+| Ctrl+Z / Ctrl+Shift+Z | Undo / redo |
+| Ctrl+O · Ctrl+S · Ctrl+Shift+S | Open · Save · Save a copy |
+| F11 / Esc · F1 | Enter or leave full screen · Open help for the current page |
+
+## Troubleshooting
+
+| Symptom | First check |
+| --- | --- |
+| The map stays in Sketch or Route | Select **Textured**, hover over the status and check OpenGL 3.3. In **Setup & logs → Offline assets**, expect **15 of 15 cached**. Click **Verify**. |
+| The cache was cleared or damaged | Close Studio and restore `editor-data/offline/` from the matching app archive. **Prepare all maps** and **Rebuild** use installed game files and may download BSPSource. |
+| A cut is black at its edges | Check the cut’s fades. Turn off **Fades** while trimming in Live CS:S to see the endpoints without changing the export. |
+| A project cannot find its recordings | Choose **File → Relink missing recordings**. For an interrupted edit, use **Setup & logs → Recover draft** and save a new copy. |
+| Export fails before capture | Start Steam, close other CS:S sessions and resolve the reported map or filename conflicts. Try windowed capture by disabling **Headless**. Check the session under **Setup & logs**. |
+
+## Reference and development
+
+- [Full guide](docs/GUIDE.md) · [Map names and authors](docs/MAPS.md) · [Rendering and command line](docs/RENDERING.md)
+- [Download multiple trick links](docs/GUIDE.md#download-a-batch) using the supplied [URL list](examples/trick-links.txt)
+- [Build and package](docs/BUILD.md) · [Repository map](docs/REPOSITORY.md) · [Verification results](docs/VERIFICATION.md)
+- [Experimental Blender comparison](docs/BUILD.md#offline-preview-and-blender-comparison) runs from source. Studio uses CS:S for live review and final export.
+
+TrickSurf Studio 49 preview builds on [Source Video Render v48](https://github.com/crashfort/SourceDemoRender/tree/48) by Crashfort. [Credits and third-party notices](THIRD_PARTY.md)

@@ -11,6 +11,11 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 INPUTS = {
     'av-16.1.0-cp314-cp314-win_amd64.whl': '53585986fd431cd436f290fba662cfb44d9494fbc2949a183de00acc5b33fa88',
+    'numpy-2.5.5-cp314-cp314-win_amd64.whl': '20145b11776d2f7570cd61351b156a51d3a341822282095baa819d87272bc710',
+    'srctools-2.7.0-cp314-cp314-win_amd64.whl': 'faa4372ac172840d30475f47ed6e611d0d68f6240a4dec0a1c8d845b3b8b1995',
+    'attrs-26.1.0-py3-none-any.whl': 'c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309',
+    'typing_extensions-4.16.0-py3-none-any.whl': '481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8',
+    'useful_types-0.2.1-py3-none-any.whl': '0dca32763d7271b5c8c7c395c44c10d09dba47a41aec97dcb085041ad096e0e9',
     'python.zip': '52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964',
     'pyside6_essentials-6.10.2-cp39-abi3-win_amd64.whl': '0741018c2b6395038cad4c41775cfae3f13a409e87995ac9f7d89e5b1fb6b22a',
     'shiboken6-6.10.2-cp39-abi3-win_amd64.whl': '10f3c8c5e1b8bee779346f21c10dbc14cff068f0b0b4e62420c82a6bf36ac2e7',
@@ -18,7 +23,7 @@ INPUTS = {
 }
 SOURCES = ['src/editor/preview.cpp', 'src/editor/scene.cpp', 'deps/json11/json11.cpp']
 QT = {'PySide6/' + name for name in (
-    'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll', 'QtCore.pyd', 'QtGui.pyd', 'QtWidgets.pyd',
+    'Qt6OpenGL.dll', 'QtOpenGL.pyd', 'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll', 'QtCore.pyd', 'QtGui.pyd', 'QtWidgets.pyd',
     'pyside6.abi3.dll', 'plugins/platforms/qwindows.dll', 'plugins/styles/qmodernwindowsstyle.dll',
     '__init__.py', '_config.py', '_git_pyside_version.py')}
 
@@ -50,9 +55,9 @@ def build(inputs):
             continue
         with zipfile.ZipFile(inputs / name) as z:
             for item in z.namelist():
-                if item.endswith('/'):
+                if item.endswith(('/', '.lib')):
                     continue
-                if name.startswith('av-') or name == 'python.zip' or item in QT or (
+                if not name.startswith(('pyside6_', 'shiboken6-')) or item in QT or (
                         item.startswith('shiboken6/') and item.endswith(('.py', '.pyd', '.dll'))):
                     z.extract(item, stage)
                     inventory.append(item)

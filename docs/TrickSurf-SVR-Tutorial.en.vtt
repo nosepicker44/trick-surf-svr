@@ -1,0 +1,189 @@
+WEBVTT
+
+00:00:00.550 --> 00:00:03.867
+Let’s turn one fast corner into a
+slow-motion replay.
+
+00:00:03.867 --> 00:00:07.400
+You can follow along with the files
+included in TrickSurf.
+
+00:00:08.330 --> 00:00:12.236
+Extract the entire app, launch the
+editor, and choose Start offline.
+
+00:00:14.330 --> 00:00:16.355
+On Home, open the map tour.
+
+00:00:16.355 --> 00:00:19.601
+All 15 maps are ready to preview, even
+without Steam.
+
+00:00:20.330 --> 00:00:22.651
+Start with Pink Ambulance by prog.
+
+00:00:22.651 --> 00:00:25.900
+Press Space to play. Watch the speed
+graph as you turn.
+
+00:00:26.330 --> 00:00:28.359
+Switch to Route for a bird’s-eye view.
+
+00:00:28.359 --> 00:00:29.831
+Then return to Textured.
+
+00:00:32.330 --> 00:00:34.635
+Select the first row and click
+Duplicate.
+
+00:00:34.635 --> 00:00:36.900
+Now you can edit the copy
+independently.
+
+00:00:37.330 --> 00:00:40.105
+Check that clip two is selected before
+you trim.
+
+00:00:42.330 --> 00:00:44.189
+Enter 300 in the Tick box.
+
+00:00:44.189 --> 00:00:46.833
+Click Set in to mark the start of the
+turn.
+
+00:00:49.330 --> 00:00:52.156
+Move to tick 339 and click Set out.
+
+00:00:52.156 --> 00:00:54.132
+Both endpoints count.
+
+00:00:56.330 --> 00:00:58.612
+Set Speed to one half in Playback.
+
+00:00:58.612 --> 00:01:01.516
+The menu beside Play only changes
+preview speed.
+
+00:01:02.330 --> 00:01:05.559
+Hold the first and last poses for 100
+milliseconds each.
+
+00:01:05.559 --> 00:01:07.239
+That makes one second.
+
+00:01:08.330 --> 00:01:10.797
+Set both fades to zero for a clean
+cut.
+
+00:01:10.797 --> 00:01:12.449
+Zoom in to inspect it.
+
+00:01:14.330 --> 00:01:17.083
+Use zero smoothing for the recorded
+angles,
+
+00:01:17.083 --> 00:01:19.836
+and narrow the field of view to 75
+degrees.
+
+00:01:21.330 --> 00:01:24.681
+Pick Ember in Theme & HUD. Only this
+cut changes.
+
+00:01:26.330 --> 00:01:28.057
+Open the HUD designer.
+
+00:01:28.057 --> 00:01:31.665
+Try making the credit larger, and keep
+it inside the safe area.
+
+00:01:33.330 --> 00:01:35.048
+Use Show before to compare.
+
+00:01:35.048 --> 00:01:37.108
+Cancel to keep the original layout.
+
+00:01:38.330 --> 00:01:40.296
+Save the edit as a new project.
+
+00:01:40.296 --> 00:01:42.727
+Keep the replay files and credits with
+it.
+
+00:01:44.330 --> 00:01:46.031
+Check the duration.
+
+00:01:46.031 --> 00:01:49.473
+One second gives you 120 frames at the
+default rate.
+
+00:01:51.330 --> 00:01:56.665
+Under Video & audio, keep the default
+H.264 profile for an MP4.
+
+00:01:57.330 --> 00:01:59.637
+For export, launch the Windows game
+once.
+
+00:01:59.637 --> 00:02:01.577
+Close it and keep Steam running.
+
+00:02:03.330 --> 00:02:06.080
+Back in the editor, choose Final
+preview.
+
+00:02:06.080 --> 00:02:08.687
+Check that preflight shows 120 frames.
+
+00:02:10.330 --> 00:02:11.870
+Click Render preview.
+
+00:02:11.870 --> 00:02:15.303
+When it’s done, step through the
+encoded frames, starting at zero.
+
+00:02:16.330 --> 00:02:18.859
+Choose Render clip and a new file
+name.
+
+00:02:18.859 --> 00:02:21.388
+Studio can reuse the unchanged
+preview.
+
+00:02:22.330 --> 00:02:24.743
+Here’s the finished second, then a
+slower look.
+
+00:02:27.330 --> 00:02:30.503
+For a speed ramp, open the camera and
+timing project.
+
+00:02:30.503 --> 00:02:32.217
+Inspect the first cut.
+
+00:02:33.330 --> 00:02:35.137
+Watch the speed ramp.
+
+00:02:35.137 --> 00:02:38.217
+At tick 339, a freeze holds the entire
+scene.
+
+00:02:39.330 --> 00:02:41.253
+The second cut raises the camera,
+
+00:02:41.253 --> 00:02:43.492
+then brings it back to the recorded
+path.
+
+00:02:45.330 --> 00:02:47.966
+Open Five custom cuts and click Batch.
+
+00:02:47.966 --> 00:02:51.071
+Join all five cuts, or save each one
+separately.
+
+00:02:52.330 --> 00:02:54.196
+Grouping by map makes two movies.
+
+00:02:54.196 --> 00:02:56.023
+Add them to the queue for later.

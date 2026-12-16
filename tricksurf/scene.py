@@ -16,6 +16,11 @@ from tricksurf.core import CATALOG, check_map, find_game, native
 def map_data(stem):
     name = check_map(stem) + '.bsp'
     entry = next((e for e in CATALOG.values() if e['bsp'] == stem), None)
+    if entry:
+        from tricksurf.assets import cached_bsp
+        cached = cached_bsp(stem)
+        if cached and maps.file_matches(cached, entry):
+            return cached.read_bytes()
     try:
         root = find_game() / 'cstrike'
     except (OSError, ValueError):
@@ -66,7 +71,7 @@ def material_color(normal, reflectance, flags):
                for k, v in enumerate(rgb))
 
 
-def brush_faces(data, face_count):
+def brush_faces(data, face_count, extra=()):
     """Include visible inline brush models at their authored origins, excluding triggers."""
     models = list(struct.iter_unpack('<9f3i', lump(data, 14, 48)))
     instances = {0: (0., 0., 0.)}
@@ -75,7 +80,7 @@ def brush_faces(data, face_count):
             continue
         pairs = dict(re.findall(r'"([^"]+)"\s*"([^"]*)"', entity))
         if pairs.get('classname') not in ('func_brush', 'func_illusionary', 'func_wall', 'func_detail',
-                                          'func_door', 'func_breakable') or pairs.get('StartDisabled') == '1':
+                                          'func_door', 'func_breakable', *extra) or pairs.get('StartDisabled') == '1':
             continue
         model = pairs.get('model', '')
         if model.startswith('*') and model[1:].isdigit():

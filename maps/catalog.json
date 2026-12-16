@@ -4,104 +4,119 @@
     "author": "Lucy",
     "size": 35887793,
     "sha256": "42a4ecd92d8dd4e72e440eea5d59b2de227563f07774de2b83b24a770cbb1724",
-    "bz2_sha256": "39dc5810b841b38446fb570cee7bc1bcf09395fa1165dbca1500d9fea6aab6d7"
+    "bz2_sha256": "39dc5810b841b38446fb570cee7bc1bcf09395fa1165dbca1500d9fea6aab6d7",
+    "offline_manifest_sha256": "be5e2e74e974bef8a29ee8d8c4b2e411f4eed7d4f7d43a2bfafb4dbb536092a8"
   },
   "tsurf_buck-wild": {
     "bsp": "tsurf_buck-wild",
     "author": "Buck Nasty, Leesriize",
     "size": 3632776,
     "sha256": "b1fd0b21e011c87432d09add699dec54bd5d43603cac2d63dd027be125f25ce5",
-    "bz2_sha256": "423928333924ef3244c084455a7c107c8b100ae491f53c1f10e5b31d9a11583b"
+    "bz2_sha256": "423928333924ef3244c084455a7c107c8b100ae491f53c1f10e5b31d9a11583b",
+    "offline_manifest_sha256": "88fbba5cd4fa4da46ae281791b9c1d91db02ea4af4495d8d72fcd0b87f6d9146"
   },
   "tsurf_compact": {
     "bsp": "tsurf_compact_b04",
     "author": "owen608",
     "size": 45507220,
     "sha256": "2c2e26650122255f2feea430e7aa787ba8ee8c3680b0e952960a2782e8c900f2",
-    "bz2_sha256": "c75b77829e15217f8518dc36c8a09cb4e71a8a29c0c9f0c45bf8b7c1539157fd"
+    "bz2_sha256": "c75b77829e15217f8518dc36c8a09cb4e71a8a29c0c9f0c45bf8b7c1539157fd",
+    "offline_manifest_sha256": "e4b41bbe6564da3862c7204a1460cb7a9de12c9844f4f6523b32c24cf89194aa"
   },
   "tsurf_concretejungle": {
     "bsp": "tsurf_concretejungle_b16",
     "author": "pretzL, william",
     "size": 29436147,
     "sha256": "d88b5973fdd2ee91e9e07f3c401d1f2f8bb6eaba802c5b7c6685c1925eb66811",
-    "bz2_sha256": "3623b997fcc16e8face65dddba753a66b8c2d50811f8aa1dfedb09b1ddcb06fe"
+    "bz2_sha256": "3623b997fcc16e8face65dddba753a66b8c2d50811f8aa1dfedb09b1ddcb06fe",
+    "offline_manifest_sha256": "c8aeabadc0d13f590cced172d096c6278ad06fdc89ddfe7e1a68b3b8df3d3b95"
   },
   "tsurf_greatriver_xdre4m": {
     "bsp": "tsurf_greatriver_xdre4m_b07fix",
     "author": "monkeydie, Black",
     "size": 9551488,
     "sha256": "4f819d28881825c5d4869b6deb36fef675ab8747593d728f66111972786186ed",
-    "bz2_sha256": "910e1c2d236ee07064d10ce245c6f607455e0a700e0147b8876e550c3cdf0557"
+    "bz2_sha256": "910e1c2d236ee07064d10ce245c6f607455e0a700e0147b8876e550c3cdf0557",
+    "offline_manifest_sha256": "204a90ced3e1c888b752f4d96becf7a5990ff3f2fde1437c8f9a117b2113dce1"
   },
   "tsurf_grid": {
     "bsp": "tsurf_grid_b01",
     "author": "Gorange Ninja",
     "size": 8517047,
     "sha256": "fce4b08a5027d35c9144d462d0dd57832a2ff1a20e165a450775a13d05035af7",
-    "bz2_sha256": "d448d61c644697482249f920a1b959de8a54c436aeb0662c55caa56b112b19e8"
+    "bz2_sha256": "d448d61c644697482249f920a1b959de8a54c436aeb0662c55caa56b112b19e8",
+    "offline_manifest_sha256": "507803e0a96df359d0a280e7287379d88a5eb25c4cf60df9786b4a93f6a81d3e"
   },
   "tsurf_innovation": {
     "bsp": "tsurf_innovation_b01",
     "author": "Masog",
     "size": 72793262,
     "sha256": "33b586ed186d7105af05a26fdb4033c0e43a14dab8b9dd89d7bb35b8557b32d1",
-    "bz2_sha256": "aee67ac6dfc074998c664f51c616dd201923f283d26ea2fd1ef662380708dc75"
+    "bz2_sha256": "aee67ac6dfc074998c664f51c616dd201923f283d26ea2fd1ef662380708dc75",
+    "offline_manifest_sha256": "5542909f5334370eeccf8ee2b87ea59c49113e45cedaf211b041bcbd817908c6"
   },
   "tsurf_instantdeath": {
     "bsp": "tsurf_instantdeath_b08",
     "author": "Hardex",
     "size": 15910206,
     "sha256": "5c6e5902f2ea6f9220c75ecd6ac341121a82e603de51eeea6e4b0fc0c4b971e1",
-    "bz2_sha256": "b797ee263843b726a6ca685a36bbdaf370fc84e9d5b55ca6286ff101299e6bdc"
+    "bz2_sha256": "b797ee263843b726a6ca685a36bbdaf370fc84e9d5b55ca6286ff101299e6bdc",
+    "offline_manifest_sha256": "16bebd58816bad6a6f2bf662cb56156f5f8adb7cea9fbb199b20e1b25f978e61"
   },
   "tsurf_japan_ptad": {
     "bsp": "tsurf_japan_ptad_b05",
     "author": "monkeydie, ptad",
     "size": 3968309,
     "sha256": "a3839ffbd22bffd382c40693a818edb31d533b8dff75a80939ea32bbc904c3f4",
-    "bz2_sha256": "feb9deb3006ebc38854a7637750405be391d5aedf7ffd94718b9829f9abe6875"
+    "bz2_sha256": "feb9deb3006ebc38854a7637750405be391d5aedf7ffd94718b9829f9abe6875",
+    "offline_manifest_sha256": "b3b5b11cd4557e085425254812beca62d9a01f5cef7f255b4e91a94aebb7b198"
   },
   "tsurf_machine": {
     "bsp": "tsurf_machine_b07",
     "author": "z-machine, paper-cut",
     "size": 6165921,
     "sha256": "7f51b7122e9c1eccc8f0b18d518d5b899630f17f8fb096f1c14778c6c367067b",
-    "bz2_sha256": "362a4f7aa4ec32b70df9fd463fe95e6b5dce6a7a1589eeccf290c754f3fd74aa"
+    "bz2_sha256": "362a4f7aa4ec32b70df9fd463fe95e6b5dce6a7a1589eeccf290c754f3fd74aa",
+    "offline_manifest_sha256": "64cfa5b37f46182925003b473374342302bf9d8cafd3e9d08f6b173424676213"
   },
   "tsurf_parc_colore": {
     "bsp": "tsurf_parc_colore_b06",
     "author": "Exither",
     "size": 13670901,
     "sha256": "df29b0bd7bb7ec5cec6680bdaf8b0473110aafce6661b6956fa01d491cd7b471",
-    "bz2_sha256": "1c6f87968a15f3493249e3b8a12b5c78269da4c7acb0780124c7a1217411608e"
+    "bz2_sha256": "1c6f87968a15f3493249e3b8a12b5c78269da4c7acb0780124c7a1217411608e",
+    "offline_manifest_sha256": "069d0465ac8840354b6799435b547311c6d68efa8b46ebf21fc9a7d4764a2ce7"
   },
   "tsurf_shimmer": {
     "bsp": "tsurf_shimmer_b01",
     "author": "scaz.zaf",
     "size": 16031408,
     "sha256": "75563c246914a8b59280cb5ebd1851dc54fed2e54918aa7d00a30c308710b84a",
-    "bz2_sha256": "4db96896c2df8a547a52d335ed9da542769dbc72de49a1f10b666089ac72b5ad"
+    "bz2_sha256": "4db96896c2df8a547a52d335ed9da542769dbc72de49a1f10b666089ac72b5ad",
+    "offline_manifest_sha256": "0d18e1c421bba32aee729a7a3bfbdca0c811b15bf7a367ae0ec7dfe01abcb55b"
   },
   "tsurf_ski_2": {
     "bsp": "tsurf_ski_2_gxds06_fix",
     "author": "supermario, KapoNNiK",
     "size": 112012903,
     "sha256": "2e94ad43ef40194b2cac4976e7164cbdfe36e4402dd55dd09c5354be9c5d7bf2",
-    "bz2_sha256": "2517a96bcf86487be446d843845c330fdf5ae5ca1b9e3a77a63b77a2b5316966"
+    "bz2_sha256": "2517a96bcf86487be446d843845c330fdf5ae5ca1b9e3a77a63b77a2b5316966",
+    "offline_manifest_sha256": "0d099f06869fb91840b8e1d0f16e916c0d8e43d613a4dc1b5b0761dd34cc0674"
   },
   "tsurf_skyworld": {
     "bsp": "tsurf_skyworld_fix",
     "author": "Unknown",
     "size": 771187,
     "sha256": "4a53196f64ed89f1cd32681a35df6619030dde32894ab4a396f3b3b9ff348800",
-    "bz2_sha256": "2c08f8599a6636e21ccddce5304e82bf7ac3ff95af3311398c9103279d941bc9"
+    "bz2_sha256": "2c08f8599a6636e21ccddce5304e82bf7ac3ff95af3311398c9103279d941bc9",
+    "offline_manifest_sha256": "e1a1aeb1316fec1975eb48864bc03955dfac8ae680528f33fe454f0baae9af0a"
   },
   "tsurf_strafes": {
     "bsp": "tsurf_strafes_b02",
     "author": "Curuba",
     "size": 28756496,
     "sha256": "aa1d967e13f014c5c372790617241135f6bce2ec794e9ec5720fa011ce94c8e4",
-    "bz2_sha256": "6b32e2f5d493938bd8a0a4d3275f6d6940462ea407d182558c3314c7735ded2e"
+    "bz2_sha256": "6b32e2f5d493938bd8a0a4d3275f6d6940462ea407d182558c3314c7735ded2e",
+    "offline_manifest_sha256": "4011c8b930aa43d92fd6cf0d693bf1975b18ca6558cc21b7fed34485065a4af9"
   }
 }

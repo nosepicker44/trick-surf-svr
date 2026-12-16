@@ -1,6 +1,7 @@
 """Bundled examples must work offline in source and portable app layouts."""
 
 import hashlib
+import re
 import shutil
 from pathlib import Path
 import tempfile
@@ -61,10 +62,26 @@ class ExampleTests(unittest.TestCase):
         self.assertFalse(errors)
         self.assertEqual(outputs[0].indices, list(range(1, len(clips) + 1)))
         self.assertEqual(outputs[0].frames, 18239)
-        tutorial = next(c for c in clips if c.map == core.CATALOG['tsurf_concretejungle']['bsp'])
-        rec = core.Recording(tutorial)
+        rec = core.Recording(clips[0])
+        self.assertEqual((rec.info['title'], rec.info['player']), ('Pink Ambulance', 'prog'))
+        self.assertTrue(rec.start <= 300 < 339 <= rec.end)
+        fish = next(c for c in clips if c.map == core.CATALOG['tsurf_concretejungle']['bsp'])
+        rec = core.Recording(fish)
         self.assertEqual((rec.info['title'], rec.info['player']), ('!fish', 'pls'))
         self.assertTrue(rec.start <= 970 < 1061 <= rec.end)
+
+    def test_readme_playlist_reproduces_the_tutorial_cut(self):
+        readme = (package.ROOT / 'README.md').read_text(encoding='utf-8')
+        sample, = re.findall(r'```text\n(tsurf_.*?)```', readme, re.S)
+        path = self.examples / 'my-cuts.txt'
+        path.write_text(sample, encoding='utf-8')
+        clips, _ = core.read_playlist(path)
+        custom, _ = core.read_playlist(self.examples / 'custom.txt')
+        self.assertEqual([clip.line() for clip in clips], [clip.line() for clip in custom[:3]])
+        cut = core.Recording(clips[1])
+        self.assertEqual((cut.start, cut.end, cut.duration_ms), (300, 339, 1000))
+        self.assertEqual(cut.info['hud_theme'], 'ember')
+        self.assertEqual(core.boundaries([cut.timing()], 120), [120])
 
     def test_examples_are_self_contained_and_shipped(self):
         self.assertEqual(len(list(self.examples.rglob('*.replay'))), len(core.CATALOG))

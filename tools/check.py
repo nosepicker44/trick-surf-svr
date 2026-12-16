@@ -41,7 +41,7 @@ def main():
     python = (sys.executable, "-B")
     run(*python, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "--failfast", env=env)
     if args.editor:
-        for script in ("editor_ui.py", "editor_workflows.py", "editor_settings_ui.py", "editor_controllers.py"):
+        for script in ("editor_ui.py", "editor_workflows.py", "editor_settings_ui.py", "editor_controllers.py", "editor_offline.py"):
             run(*python, "tests/" + script, env=env)
 
 

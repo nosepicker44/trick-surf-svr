@@ -11,6 +11,7 @@ from unittest.mock import patch
 import zipfile
 
 from tools import package
+from tricksurf import assets
 
 
 def write(path, data=b"fixture"):
@@ -50,8 +51,24 @@ class PackageTest(unittest.TestCase):
         self.movie = write(self.root / "tutorial.mp4", b"original tutorial")
         self.maps = self.root / "maps"
         self.bsp = write(self.maps / "test.bsp.bz2")
-        catalog = {"test": {"bsp": "test", "bz2_sha256": package.sha256(self.bsp)}}
-        write(self.maps / "catalog.json", json.dumps(catalog).encode())
+        self.cache = self.root / "editor-data/offline"
+        folder = self.cache / "test"
+        self.cached_bsp = write(folder / "test.bsp", b"map data")
+        self.content = folder / "content.zip"
+        with zipfile.ZipFile(self.content, "w") as z:
+            z.writestr("materials/example.vmt", b"LightmappedGeneric {}")
+        self.info = dict(stem="test", version=assets.VERSION, sha256=package.sha256(self.cached_bsp),
+                         asset_id=package.sha256(self.content), files=1, external=0, missing=[],
+                         optional_missing=["materials/optional.vtf"], extractor="BSPSource 1.4.8",
+                         bytes=self.cached_bsp.stat().st_size + self.content.stat().st_size)
+        self.manifest = write(folder / "manifest.json", json.dumps(self.info).encode())
+        entry = dict(bsp="test", bz2_sha256=package.sha256(self.bsp), sha256=self.info["sha256"],
+                     size=self.cached_bsp.stat().st_size, offline_manifest_sha256=package.sha256(self.manifest))
+        write(self.maps / "catalog.json", json.dumps({"test": entry}).encode())
+        self.enterContext(patch.dict(assets.STEMS, {"test": entry}, clear=True))
+        write(folder / "unrelated.txt")
+        write(self.cache / "other-map/content.zip")
+        write(self.cache / "bspsrc-1.4.8-linux/bin/java")
         self.enterContext(patch.object(package, "ROOT", self.root))
         self.enterContext(patch.object(package, "TUTORIAL_SHA256", package.sha256(self.movie)))
         self.enterContext(patch.dict(sys.modules, {"tools.build_guide": SimpleNamespace(build_guide=guide)}))
@@ -66,11 +83,19 @@ class PackageTest(unittest.TestCase):
         with patch("builtins.print"):
             package.package(self.maps, linux=True, tutorial=self.movie)
 
+    def test_empty_type_stubs_and_installation_markers_are_not_release_inputs(self):
+        for name in ("numpy/core/_dtype.pyi", "numpy-2.5.5.dist-info/REQUESTED", "numpy/tests/test_scripts.py"):
+            self.assertFalse(package.editor_runtime_file(name))
+        for name in ("numpy/_core/__init__.py", "numpy/testing/__init__.py", "numpy.libs/external.dll"):
+            self.assertTrue(package.editor_runtime_file(name))
+
     def test_apps_and_source_are_separate_and_repackable(self):
         self.build()
         with zipfile.ZipFile(self.dist / package.ARCHIVE) as win, tarfile.open(self.dist / package.LINUX_ARCHIVE) as linux:
             shared = set(package.RUNTIME_FILES + package.APP_FILES)
             shared.update([package.GUIDE, package.TUTORIAL, "docs/RENDERING.md", "maps/test.bsp.bz2"])
+            shared.update("editor-data/offline/test/" + filename
+                          for filename in ("test.bsp", "manifest.json", "content.zip"))
             self.assertEqual(sorted(win.namelist()), sorted(shared | {"Edit-Replays.exe"}))
             self.assertEqual(sorted(linux.getnames()), sorted("TrickSurf/" + s for s in shared | {"Edit-Replays"}))
             self.assertEqual(linux.getmember("TrickSurf/Edit-Replays").mode, 0o755)
@@ -79,6 +104,8 @@ class PackageTest(unittest.TestCase):
             for name in shared:
                 self.assertEqual(linux.extractfile("TrickSurf/" + name).read(), win.read(name))
             self.assertEqual(win.read(package.TUTORIAL), self.movie.read_bytes())
+            for path in (self.cached_bsp, self.manifest, self.content):
+                self.assertEqual(win.read(path.relative_to(self.root).as_posix()), path.read_bytes())
 
         with zipfile.ZipFile(self.dist / package.SOURCE_ARCHIVE) as source:
             names = set(self.source) | {"SOURCE_FILES.txt"}
@@ -111,6 +138,35 @@ class PackageTest(unittest.TestCase):
             self.build()
         self.assertEqual(list(self.dist.iterdir()), [old])
         self.assertEqual(old.read_bytes(), b"previous release")
+
+    def test_cache_validation_preserves_previous_release(self):
+        old = write(self.dist / package.ARCHIVE, b"previous release")
+        for path in (self.cached_bsp, self.content, self.manifest):
+            original = path.read_bytes()
+            with self.subTest(name=path.name):
+                path.unlink()
+                with self.assertRaisesRegex(SystemExit, "offline cache.*test"):
+                    self.build()
+                path.write_bytes(bytes([original[0] ^ 1]) + original[1:])
+                with self.assertRaisesRegex(SystemExit, "offline cache.*test"):
+                    self.build()
+                path.write_bytes(original)
+        for change in ({"missing": ["missing.vmt"]}, {"local_path": "/home/private"}):
+            self.manifest.write_text(json.dumps(self.info | change), encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "offline cache.*test"):
+                self.build()
+        self.assertEqual(old.read_bytes(), b"previous release")
+        self.assertEqual(list(self.dist.iterdir()), [old])
+
+    def test_alternate_cache_root_has_the_same_portable_paths(self):
+        alternate = self.root / "other app" / "editor-data" / "offline"
+        alternate.parent.mkdir(parents=True)
+        self.cache.rename(alternate)
+        with patch("builtins.print"):
+            package.package(self.maps, tutorial=self.movie, cache_dir=alternate)
+        with zipfile.ZipFile(self.dist / package.ARCHIVE) as win:
+            self.assertEqual(win.read("editor-data/offline/test/test.bsp"), b"map data")
+            self.assertNotIn("editor-data/preferences.json", win.namelist())
 
     def test_publish_failure_restores_old_archive_and_checksum(self):
         archive = write(self.dist / "release.zip", b"old")

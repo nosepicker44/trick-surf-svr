@@ -7,7 +7,7 @@
 ### Windows
 
 1. Extract the **entire Windows ZIP** to a short, writable path such as `C:\TrickSurf`. Keep the launcher, DLLs, `data`, `maps`, `examples`, `tricksurf`, `docs` and `editor-runtime` together. The release includes Python, Qt and the video decoder.
-2. Install **Counter-Strike: Source** in Steam (App 240). Launch the 64-bit game once, close it and leave Steam running. Use Windows 10 version 1909 or later, the x64 Visual C++ runtime and a Direct3D 11.3 adapter with feature level 12_0.
+2. For offline editing, keep the bundled `editor-data/offline/` folder in place. For live viewing and export, install **Counter-Strike: Source** in Steam (App 240). Launch the 64-bit game once, close it and leave Steam running. Capture requires Windows 10 version 1909 or later, the x64 Visual C++ runtime and a Direct3D 11.3 adapter with feature level 12_0.
 3. Double-click **Edit-Replays.exe**. On first launch, choose **Start offline** or **Connect Live CS:S**. Home shows recent files, two example playlists and a project with keyframes. **Help & Tutorials** or **F1** opens this guide alongside the editor.
 
 ### Linux x64
@@ -20,7 +20,7 @@
 
 **Setup & logs** opens on the first launch. Each row checks a prerequisite, including the Steam library, Windows game, build ID, ClientVersion, camera, map archives, renderer files, graphics device and writable output folder. On Linux it also checks the App 240 prefix, Proton Experimental and Gamescope. Hover over a row for details. **Check again** refreshes the results.
 
-- Choose **Start offline** to trim, arrange clips and save projects without changing the game. The editor draws a map sketch from local geometry or shows **Route only**. You can connect later.
+- Choose **Start offline** to trim, arrange clips and save projects. Both app releases include the [prepared assets](#offline-assets) for all 15 maps. You can preview the tour even if the Steam or CS:S checks fail.
 - Choose **Connect Live CS:S** to install the replay camera and required maps, then load the current shot. This also turns on automatic startup for future opens. Keep Steam running and close other CS:S sessions first.
 - **Defaults → Start Live CS:S on open** changes that preference. **Stop CS:S** keeps the current project offline across clip and map changes. Reconnect with **Live CS:S**, or open another project to use the saved preference again.
 
@@ -34,7 +34,7 @@ Check **Current session** on Home for the movie’s HUD theme, size and frame ra
 
 **Explore the tour.** On **Home**, click **Open map tour** or choose **Example / All 15 TrickSurf maps** under Recent files. This opens [examples/playlist.txt](../examples/playlist.txt), with one timed recording per map in catalog order. The full tour runs for about 2 minutes 32 seconds. Click **Play all** to follow the route through the maps. Choose **Start offline** at setup to explore without launching the game. The examples need no TrickSurf download.
 
-Fourteen runs include their original trick and player credits. The first row follows your movie theme. Buck-Wild, Compact and Concrete Jungle demonstrate Mono, Ember and Classic overrides. Row 6, *Grid · Bonus ramp*, is a scripted offline CS:S demonstration. All 17 Grid leaderboards were empty when the tour was assembled. Select the Concrete Jungle row to follow [the tutorial](#tutorial) with *!fish* by **pls**.
+Fourteen runs include their original trick and player credits. The first row follows your movie theme. Buck-Wild, Compact and Concrete Jungle demonstrate Mono, Ember and Classic overrides. Row 6, *Grid · Bonus ramp*, is a scripted offline CS:S demonstration. All 17 Grid leaderboards were empty when the tour was assembled. Select the first row to follow [the tutorial](#tutorial) with *Pink Ambulance* by **prog**.
 
 **Make a one-second movie.** The [five-cut playlist](../examples/custom.txt) shows how to use a recording more than once. Different cuts can have their own endpoints, speed, camera and theme.
 
@@ -50,22 +50,28 @@ Fourteen runs include their original trick and player credits. The first row fol
 
 ## Tutorial
 
-**Replay to MP4** follows *!fish* by **pls** on Concrete Jungle. The recording is included at `examples/replays/concretejungle/run.replay`. The Windows video shows the earlier interface. In this build choose a startup mode first, use **File** for project commands and confirm preflight before a capture. On Linux, follow the [Linux setup](#start) above, then join at **0:16**.
+**Replay to MP4** follows *Pink Ambulance* by **prog** on Appreciation. The three-minute video uses the current editor, English narration and optional English captions. Start with **Home → Open map tour** to build the shot yourself. To start with the finished settings, choose **Home → Example / Five custom cuts** and select row 2. The [video captions](../docs/TrickSurf-SVR-Tutorial.en.vtt) are also available as text.
 
 | Time | Chapter | Follow along |
 | --- | --- | --- |
-| 0:00 | Replay to MP4 | Watch the turn you will cut. |
-| 0:04 | Set up Windows and Steam | Extract everything, launch CS:S once, close it and open **Edit-Replays.exe**. |
-| 0:16 | Find !fish by pls | Open **Home → Example / All 15 TrickSurf maps**. Search for **!fish**, then select the Concrete Jungle row by **pls**. Click **Live CS:S** to connect if needed. |
-| 0:31 | Map sketch and live camera | Wait for **Live SVR** to see game textures, lighting and props. |
-| 0:36 | Trim and loop the turn | Set **Tick** to **970** and click **Set in**. Set **1061** and click **Set out**. Enable **Loop** and press **Play**. |
-| 0:56 | Choose a HUD theme | In **Theme & HUD**, compare **Ember** and **Glacier**. Check speed, keys and credits. |
-| 1:02 | Check output settings | In **SVR settings**, keep supersampled 1080p, 120 fps and eight samples. Choose **Save settings**. |
-| 1:08 | Review the encoded frames | Return to **Editor** and choose **Final preview**. Use **Frame** to step through the MP4. This step is optional. |
-| 1:17 | Render a clip or a playlist | Save the unchanged clip as `fish-turn.mp4` with **Render clip**. **Render playlist** joins enabled entries in order. |
-| 1:26 | Finished turn at quarter speed | The tutorial slows down the finished movie for inspection. Leave the clip at **1×** to match the export. |
+| 0:00 | Replay to MP4 | See the goal of the edit. The opening footage is *End Credits* by Mason on Shimmer. |
+| 0:08 | Start offline | Extract the entire app. Open the editor, choose **Start offline**, then **Open map tour**. |
+| 0:20 | Explore a run | Press **Space** on the first row. Switch from **Textured** to **Route** to inspect the path and then switch back. |
+| 0:32 | Duplicate a clip | Select *Pink Ambulance* and click **Duplicate**. Check that the inspector says **Clip 02**. |
+| 0:42 | Set the cut | Enter **300** in **Tick** and click **Set in**. Enter **339** and click **Set out**. |
+| 0:56 | Speed and holds | Set **Playback → Speed** to **0.5**, both holds to **100 ms** and both fades to **0**. Use **Zoom to cut**. |
+| 1:14 | Lens and theme | Set look smoothing to **0%**, field of view to **75°** and **Theme & HUD** to **Ember**. |
+| 1:26 | Design the HUD | Open **Design HUD & presets**. Try a larger credit, compare with **Show before**, then cancel to keep the original Ember layout. |
+| 1:38 | Save your project | Choose **Save** and give the project a new name. Check the timeline for a duration of **1.000 s**. |
+| 1:51 | Choose output settings | In **SVR settings → Video & audio**, keep H.264 4:2:0, supersampled 1080p and 120 fps. Follow the [game setup](#start) for your platform. |
+| 2:03 | Review the movie | Return to **Editor → Final preview**. Confirm **120 frames**, choose **Render preview**, then step through frames 0–119. |
+| 2:16 | Export the cut | Choose **Render clip** and an unused MP4 filename. Watch the result at normal speed and then slowed down for inspection. |
+| 2:27 | Camera and timing | Open **Home → Example / Camera and timing project**. Inspect the speed ramp and freeze in cut 1 and the camera lift in cut 2. |
+| 2:45 | Batch rendering | Open **Five custom cuts → Batch**. Compare the joined movie, five separate clips and two map groups. |
 
-The filmed turn spans **92 ticks**, or **0.92 seconds** at 1× with no holds. SVR rounds this single cut up to **111 frames** at 120 fps. To save just the turn from the tour, use **Render clip**. For other runs, see [Downloads](#downloads).
+The cut contains **40 ticks**. At 100 ticks per second that gives 0.4 seconds of movement. Half speed stretches it to 0.8 seconds. The two 100 ms holds bring it to exactly one second. The video shows the game capture step in abbreviated form.
+
+![The selected duplicate in the Playback inspector with the one-second timeline and two holds](images/trim.png)
 
 ## Downloads
 
@@ -99,13 +105,27 @@ Use **Open replay** on Home or **+ Local replay** in Editor for plain or gzip re
 
 **File → Open project or playlist** accepts a Studio project or a UTF-8 text playlist. You can also drop a project on the launcher. On first use, choose a startup mode to continue at the saved tick. **Append project or playlist** adds its cuts to the current project, keeping the current movie settings. The editor prompts before discarding unsaved edits. **Continue editing** returns from Home to your current queue.
 
+### Offline assets
+
+Both the Windows and Linux apps include a prepared cache under `editor-data/offline/` (about 1.2 GiB). Open **Setup & logs → Offline assets…** to see the 15 cached maps. **Verify** checks them locally. Optional missing textures are listed separately and do not block the tour. You can preview the maps without an internet connection, Steam, CS:S or BSPSource.
+
+**Clear cache** removes the bundled preview files and keeps your projects, recordings and preferences. To restore a cleared or damaged cache offline, close Studio and extract just `editor-data/offline/` from the matching app archive into your app folder. On Linux, the archive paths start with `TrickSurf/`.
+
+For a source checkout or a local refresh, **Prepare all maps** fills missing caches and **Rebuild** replaces existing copies. Both use the original maps and installed CS:S game archives. The first preparation downloads the checksum-pinned BSPSource 1.4.8 runtime from GitHub if needed. A **Partial** row means some required files were unavailable. Restore the bundled cache or check the installed game files and rebuild.
+
+### Preview modes
+
+The selector above the timeline controls the offline camera. **Textured** reads prepared maps first. Without a cache it reads the bundled or installed BSP and any available game content directly. Opening a replay never downloads a tool. **Sketch** draws lightweight geometry and **Route** shows the path from above. Studio falls back to the sketch while loading, on unsupported maps or without desktop OpenGL 3.3. Hover over the preview status for details. If no BSP is available, the route still works.
+
+The textured view draws baked map lighting, displacements, skyboxes, decals and models. Moving scenery stays at its authored position. Water, reflections, exposure and the HUD can differ from the game. Use **Live CS:S** or **Final preview** to check the result before exporting. Both options and movie exports still require CS:S.
+
 ### See the game while scrubbing
 
-The **Map sketch** uses local geometry while the game starts. **Live SVR** means CS:S is supplying the scene and SVR is drawing the HUD, motion samples and fades. Large jumps can take a moment to refresh props. Fast dragging prioritizes the newest position. **Final preview** is optional.
+The offline view stays available while the game starts. **Live SVR** means CS:S is supplying the scene and SVR is drawing the HUD, motion samples and fades. Large jumps can take a moment to refresh props. Fast dragging prioritizes the newest position. **Final preview** is optional.
 
 The initial view can land past a black opening fade. **Play** still starts at the beginning until you seek. Turn **Fades** off to see through dark endpoints while trimming. The exported fades stay intact. Scrubbing outside your cut shows the source pose without transitions.
 
-![Replay editor showing the selected cut and its timeline](images/editor.png)
+![Offline editor showing End Credits by Mason on Shimmer and its input timeline](images/editor.png)
 
 ### Cut on the speed graph
 
@@ -127,7 +147,7 @@ The timeline separates recorded speed, key presses, the physical crouch hull and
 | Play or pause | **Space**, **Play** or click the scene |
 | Repeat the selected interval | **Loop** |
 | Restore the recorded run or include every row | **Timed** or **Full** |
-| Inspect the path from above | **Overhead** |
+| Inspect the path from above | **Route** in the preview selector |
 | Open help for the current page | **F1** |
 
 Click the timeline to leave a text field before using editing shortcuts. In **Live SVR**, pausing and choosing a source tick requests that exact pose and its buttons. Playback and **Frame** review use the last shutter sample of each scheduled output frame. The displayed tick can differ from the tick nearest the start of the frame.
@@ -174,7 +194,7 @@ Try **Five custom cuts** with **Mono** as the movie theme. Compare the first two
 
 ### Design a HUD
 
-1. Select one or more cuts and choose **Theme & HUD → Design HUD & presets**. Drag the credit, speed and keypad over the sketch or enter their horizontal and vertical positions. Use **Safe area** to check the edges.
+1. Select one or more cuts and choose **Theme & HUD → Design HUD & presets**. Drag the credit, speed and keypad over the offline view or enter their horizontal and vertical positions. Use **Safe area** to check the edges.
 2. Pick a theme, font, opacity and spacing. Each component’s **Color** overrides its usual color. **Auto** removes that override. Use **Show before** to compare the original and new layouts on the same shot.
 3. Choose **Save preset** to reuse the look, or **Apply** for the current selection. **Edit selected → Apply HUD preset** applies a saved look directly. The trick and surfer still come from each clip. Local presets live in `editor-data/hud-presets.json`.
 4. Check the result in **Live SVR** or **Final preview**. The designer estimates the layout. Font metrics, theme effects and the map image can differ in CS:S.
@@ -191,6 +211,10 @@ Choose **Playback → Camera, speed & freezes**. Pick a track, choose a source t
 - Keep **Replay camera** for the recorded path. **Cinematic** adds offsets to the recorded position in map coordinates and to the camera pitch and yaw. Check the entire move in Live CS:S. An offset can take the viewpoint through a wall.
 
 ![Speed ramp on the first example cut](images/curves.png)
+
+In the second example cut, choose **Cinematic offsets → Camera Z**. The camera rises 18 units at tick 339 and returns to its original height by tick 369.
+
+![Camera Z track for the second Appreciation cut](images/camera.png)
 
 ## Defaults
 
@@ -255,6 +279,8 @@ Under **SVR settings → Capture**, set an output folder or leave it blank to ch
 | **H.264 · 4:4:4** | `.mp4` | Preserving color detail. Some players have limited 4:4:4 support. **All keyframes** makes seeking easier in either H.264 mode and increases file size. |
 | **DNxHR · 4:2:2** | `.mov` | Editing in another video application. Select LB, SQ or HQ and allow more disk space. |
 
+![TrickSurf movie output and motion settings for supersampled 1080p at 120 fps](images/output.png)
+
 The shipped profile is silent. **AAC stereo** records sound produced by CS:S during capture. Replays contain movement and input data, so the game may sound different from the original run. The built-in frame viewer is silent. Use **Open movie** to listen in a media player.
 
 | Goal | Resolution | Frame rate | Samples per frame |
@@ -285,7 +311,9 @@ Use `.mov` for DNxHR. The template can use `{index}`, `{map}`, `{trick}`, `{play
 
 **Render now** starts the checked outputs. **Add to queue** saves them for later in **Render queue**. Keep Steam running and close other CS:S sessions before rendering. SVR installs the camera and required maps. Jobs run one at a time. The footer shows completed frames and the estimated time remaining. Map changes pause the counter.
 
-**Stop** requests cancellation, including during **Finalizing MP4** or **Finalizing MOV**. **Stop queue** also pauses pending jobs. SVR publishes the final name only after encoding succeeds. Completed files stay in place. Choose **Open movie** to play a result or enable **Review after export** for a single cut.
+**Stop** requests cancellation, including during **Finalizing MP4** or **Finalizing MOV**. **Stop queue** also pauses pending jobs. SVR publishes the final name only after encoding succeeds. Completed files stay in place. Choose **Open movie** to play a result or enable **Review exports** for a single cut.
+
+![Preflight groups the five custom cuts into two MP4 files](images/batch.png)
 
 ### Resume after an interruption
 
@@ -350,7 +378,7 @@ Close CS:S before using **Remove camera** to unregister the local replay camera.
 | Symptom | What to try |
 | --- | --- |
 | Cannot open the editor | Extract the whole archive to a short writable path. Check the platform requirements under [Start](#start). On Linux check executable permissions and Python 3.14. |
-| Stuck on Map sketch | Check the BSP name, Steam sign-in and App 240 installation. Close other CS:S sessions. Try **Live CS:S**. Disable **Headless** and save to see startup errors. |
+| Stuck on Map sketch | Select **Textured**, hover over the status and check desktop OpenGL 3.3. Use **Setup & logs → Offline assets… → Verify**. Rebuild damaged maps. Other BSP versions use the sketch. |
 | Missing map or conflicting build | Use the exact versioned stem. The editor checks `cstrike/maps/` and custom map folders. Back up conflicting files before resolving the path named in the error. Install custom maps with their supporting assets. |
 | Black first or last frame | Toggle **Fades** in live view to inspect the pose. Change the cut’s fade values to alter the movie. |
 | Wrong title or player | Restore the matching `record.json`, or enter the title and surfer in **Theme & HUD**. |
@@ -361,4 +389,4 @@ Close CS:S before using **Remove camera** to unregister the local replay camera.
 
 When reporting a game update issue, include the Steam App 240 build ID and the separate ClientVersion from `cstrike/steam.inf`. The Studio 49 preview Proton capture checks used build **27426680** and client **11345315**.
 
-**Credits** — Based on Crashfort’s Source Video Render v48. The tutorial features *!fish* by **pls**, on Concrete Jungle by pretzL and william. See [third-party notices](../THIRD_PARTY.md) for component licenses.
+**Credits** — Based on Crashfort’s Source Video Render v48. The tutorial features *Pink Ambulance* by **prog** on Appreciation by Lucy, with *End Credits* by **Mason** on Shimmer by scaz.zaf in the opening. See [third-party notices](../THIRD_PARTY.md) for component licenses.

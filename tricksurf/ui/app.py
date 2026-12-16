@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 from tricksurf.core import CATALOG, Library
 from tricksurf.themes import DEFAULT_THEME, THEMES
 from tricksurf.ui.creative import design, keyframes
+from tricksurf.ui.offline import OfflinePreview
 from tricksurf.ui.pages import navigation, open_guide
 from tricksurf.ui.playlist import PlaylistController
 from tricksurf.ui.production import ProductionController
@@ -105,8 +106,10 @@ class Editor(QWidget):
         left.setSpacing(5)
         self.scene_label = label('', 'muted')
         self.scene_label.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Preferred)
-        self.map_toggle = button('Overhead', self.toggle_map)
-        self.map_toggle.setCheckable(True)
+        self.map_mode = QComboBox()
+        self.map_mode.addItems(['Textured', 'Sketch', 'Route'])
+        self.map_mode.setToolTip('Offline preview mode · Route shows the path from above')
+        self.map_mode.currentTextChanged.connect(self.toggle_map)
         self.live_btn = button('Live CS:S',self.session.live,True,'Connect the real game camera to the timeline')
         self.final_btn = button('Final preview',self.session.final_preview,False,'Render the cut and inspect the encoded frames')
         self.fades = QCheckBox('Fades')
@@ -122,13 +125,14 @@ class Editor(QWidget):
             self.final_btn,
             self.scene_label,
             self.fades,
-            self.map_toggle,
+            self.map_mode,
             button('Full screen', self.fullscreen, hint='F11 · Esc to exit'),
             self.inspector_btn,
         )
         preview_tools.setStretch(2,1)
         left.addLayout(preview_tools)
         self.view = Viewport(self.workspace.profile)
+        self.offline = self.view.offline = OfflinePreview(self)
         self.view.clicked.connect(self.playlist.play)
         left.addWidget(self.view, 5)
         self.position = QSpinBox()
@@ -364,8 +368,9 @@ class Editor(QWidget):
     def reset(self):
         self.playlist.clear_overrides()
 
-    def toggle_map(self, checked):
-        self.view.overhead = checked
+    def toggle_map(self, mode):
+        self.view.overhead = mode == 'Route'
+        self.offline.select()
         self.view.update()
 
     def eventFilter(self, obj, event):
@@ -428,6 +433,7 @@ class Editor(QWidget):
             self.session.shutdown()
             self.production.stop_batch()
             self.playlist.shutdown()
+            self.offline.shutdown()
             if self.downloads.indexing:
                 self.downloads.indexing.set()
             if self.downloads.refreshing:

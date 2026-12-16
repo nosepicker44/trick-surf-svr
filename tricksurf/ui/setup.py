@@ -1,4 +1,4 @@
-"""Read-only first-run checks and local session diagnostics."""
+"""First-run checks, offline assets and local session diagnostics."""
 
 import hashlib
 import json
@@ -229,18 +229,20 @@ class Setup(QWidget):
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
         intro = label(
-            'Edit offline without changing CS:S. Connecting Live or rendering installs the camera and required maps. '
-            'Start Steam and close other CS:S sessions first.',
+            'Choose Start offline to preview the bundled maps without Steam. For Live CS:S or export, '
+            'start Steam and close other CS:S sessions first. Studio installs the replay camera and required maps.',
             'caption',
         )
         intro.setWordWrap(True)
         box.addWidget(intro)
+        self.offline_assets = button('Offline assets…', self.open_assets)
         self.recover = button('Recover draft…', window.workspace.recover)
         self.refresh_btn = button('Check again', self.refresh)
         box.addLayout(
             row(
                 button('Start offline', lambda: window.session.choose_start(False)),
                 button('Connect Live CS:S', lambda: window.session.choose_start(True), True),
+                self.offline_assets,
                 self.recover,
                 None,
                 self.refresh_btn,
@@ -279,6 +281,12 @@ class Setup(QWidget):
         split.addWidget(panel)
         split.setSizes([410, 220])
         box.addWidget(split, 1)
+
+    def open_assets(self):
+        from tricksurf.ui.offline import OfflineAssets
+        dialog = OfflineAssets(self.window)
+        dialog.exec()
+        dialog.deleteLater()
 
     def show_session(self, *_):
         name = self.sessions.currentData()

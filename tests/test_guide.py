@@ -1,4 +1,5 @@
 """Check offline guides and local documentation links without network access."""
+from base64 import b64decode
 from html.parser import HTMLParser
 import json
 from pathlib import Path
@@ -16,12 +17,16 @@ class Page(HTMLParser):
     def __init__(self, content):
         super().__init__()
         self.ids, self.links, self.chapters, self.players = [], [], [], []
+        self.captions = []
         self.feed(content)
         self.links.extend(re.findall(r'url\("([^"]+)"\)', content))
 
     def handle_starttag(self, tag, attrs):
         values = dict(attrs)
         self.ids.extend(v for k, v in attrs if k == 'id')
+        if tag == 'track' and values.get('kind') == 'captions':
+            self.captions.append(values)
+            return
         self.links.extend(v for k, v in attrs if k in ('href', 'src', 'poster'))
         if tag == 'video':
             self.players.append(values)
@@ -56,16 +61,23 @@ class GuideTest(unittest.TestCase):
     def test_source_guide_is_current_and_video_free(self):
         content, page = self.check_page(False)
         self.assertEqual(content, (guide.ROOT / package.GUIDE).read_text(encoding='utf-8'))
-        self.assertFalse(page.players or page.chapters)
+        self.assertFalse(page.players or page.chapters or page.captions)
         self.assertNotIn(package.TUTORIAL, content)
 
     def test_app_guide_has_one_player_and_all_chapters(self):
-        _, page = self.check_page(True)
+        content, page = self.check_page(True)
         self.assertEqual(len(page.players), 1)
         self.assertEqual(page.players[0]['src'], package.TUTORIAL)
         self.assertIn('controls', page.players[0])
+        self.assertEqual(page.players[0]['poster'], 'docs/images/tutorial.jpg')
+        self.assertIn('Watch tutorial · 3:00', content)
+        self.assertEqual(len(page.captions), 1)
+        self.assertEqual(page.captions[0]['srclang'], 'en')
+        prefix, encoded = page.captions[0]['src'].split(',', 1)
+        self.assertEqual(prefix, 'data:text/vtt;base64')
+        self.assertEqual(b64decode(encoded, validate=True), guide.CAPTIONS.read_bytes())
         self.assertEqual(page.chapters, [(t, f'{package.TUTORIAL}#t={t}')
-                                         for t in (0, 4, 16, 31, 36, 56, 62, 68, 77, 86)])
+                                         for t in (0, 8, 20, 32, 42, 56, 74, 86, 98, 111, 123, 136, 147, 165)])
 
     def test_markdown_files_and_fragments(self):
         md = MarkdownIt('commonmark').enable('table')

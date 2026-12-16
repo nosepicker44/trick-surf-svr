@@ -5,7 +5,7 @@
 # The first cut uses the movie theme. The next three show per-clip themes.
 # A bare row plays the entire timed run. Try a shorter cut in custom.txt.
 
-# 01  Appreciation · Pink Ambulance by prog
+# 01  Appreciation · Pink Ambulance by prog (the tutorial run)
 tsurf_appreciation_b09|replays/appreciation/run.replay
 
 # 02  Buck-Wild · Hard Main Wrap Mayhem by goblin
@@ -14,7 +14,7 @@ tsurf_buck-wild|replays/buck-wild/run.replay|hud_theme=mono
 # 03  Compact · Bingo by c
 tsurf_compact_b04|replays/compact/run.replay|hud_theme=ember
 
-# 04  Concrete Jungle · !fish by pls (the tutorial run)
+# 04  Concrete Jungle · !fish by pls
 tsurf_concretejungle_b16|replays/concretejungle/run.replay|hud_theme=classic
 
 # 05  Greatriver xdre4m · all of r4 by jollymarmot63

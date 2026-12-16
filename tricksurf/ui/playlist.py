@@ -530,6 +530,7 @@ class PlaylistController:
     def load_map(self, stem):
         window = self.window
         self.scene_key = stem
+        window.offline.stop()
         window.view.scene = None
         if not window.session.job and not window.session.decoder:
             window.scene_label.setText('Loading BSP…')
@@ -556,12 +557,7 @@ class PlaylistController:
                 self.load_map(self.scene_key)
             elif self.scene_key == stem:
                 window.view.scene = scene
-                self.draft_label = 'Map sketch' if scene else 'Route only'
-                if not window.session.job and not window.session.decoder:
-                    window.scene_label.setText(self.draft_label)
-                hint = ('Live CS:S includes the SVR compositor. Final preview also includes video compression.'
-                        if scene else f'Install {stem}.bsp in CS:S for a 3D preview. You can still scrub the route.')
-                window.scene_label.setToolTip(error or hint)
+                window.offline.select()
                 if error:
                     window.fail(error)
                 window.view.update()

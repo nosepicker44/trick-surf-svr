@@ -16,6 +16,43 @@ This developer record preserves results for specific Steam builds. For current i
 - Exercise plain/gzip input, incomplete gzip, extra columns, CRLF, a missing final newline, simultaneous inputs, a yaw wrap, a teleport, and repeated files.
 - Check a three-entry, two-map movie for correct order, frame count, overlays, and clean cuts with and without motion blur. Verify interruption and missing-BSP behavior. Test ordinary demo velocity and the existing binary replay route independently.
 
+## Textured offline tour · 17 December 2026
+
+The test host used Linux, a GeForce RTX 3050 with 8 GiB, Windows x64 CS:S under Proton Experimental, Blender 4.5.18 LTS and SourceIO 6.1.0. [Reproduction steps](BUILD.md#offline-preview-and-blender-comparison)
+
+### Offline coverage
+
+All 15 catalog hashes verified. BSPSource 1.4.8 extracted the embedded files. The prepared caches totalled 1,282,150,042 bytes including BSPs and 6,657 asset files counted per map. Local game archives supplied 570 of those files. The test blocked network connections and game discovery. The textured preview loaded every map and resolved all active base textures, 1,057 static props, 143 initially visible dynamic models at fixed poses, 875 displacement surfaces, 46 overlays and 40 decals. There were 92,477 lightmapped faces. Four optional secondary texture references were unavailable. Machine’s absent invisible-water base texture belongs to a surface marked nodraw.
+
+The 720p test measured drawing and readback across three passes of 21 poses on each map. Per-map median times ranged from 1.12 to 6.20 ms. The worst 95th percentile was 9.43 ms. Median CPU preparation took 268 ms and median GPU upload took 21 ms. These are viewport timings before UI composition, frame pacing and encoding. The desktop app also exercised fallback modes, rapid selection changes and cache verification. Linux and Windows private runtime checks both rendered Skyworld, Ski 2 and Appreciation with the cached assets. The Windows test used Wine on this GPU.
+
+### Visual comparison
+
+SVR captured a clean, silent 9,120-frame reference at 720p60 with two temporal samples, 0.32 exposure, no fades and no HUD. Studio and EEVEE each rendered 315 matching final-exposure views. Studio uses LDR baked lighting with fixed exposure trims for the catalog, approximate ambient and sunlight for props without valid vertex lighting, and simplified reflections and water. The shared mesh reader also loaded HDR samples on the six maps providing them.
+
+| Measurement | Studio OpenGL | Blender EEVEE with baked scene |
+| --- | ---: | ---: |
+| Median center RGB mean absolute error across 315 views, channel range 0–255 | 6.94 | 7.47 |
+| High-confidence correspondences from 560 reference corners in 45 frames | 464 | 452 |
+| Correspondences within 2 pixels | 463 | 451 |
+
+Unmatched corners are excluded from the precision counts. No confident matches were found in the dark Japan frame 6559. One Studio corner on Innovation and one EEVEE corner on Ski 2 were outside two pixels. Japan and Concrete Jungle showed the largest average brightness differences. The comparison uses the same tour used to set fixed exposure trims. It does not establish parity for arbitrary shots.
+
+Direct SourceIO imports completed all 15 maps and all 315 EEVEE images. Fourteen maps logged shadow buffer capacity problems and three had skybox loading errors. Using Studio’s prepared lighting improved the result, but material blending, visibility, exposure, animated props and reflections still differ. SourceOps was reviewed as a model and VMF exporter. Neither add-on is required by the desktop app.
+
+### Renderer decision
+
+Three paired Skyworld captures used ticks 56–255, H.264 4:2:0 at 720p60, CRF 15, fast preset, no game audio, fades or HUD. Each movie decoded to exactly 120 frames. Timings include startup and publication. The trial used the final of two temporal poses, matching the active shutter interval at exposure 0.32.
+
+| End-to-end seconds | Run 1 | Run 2 | Run 3 | Median |
+| --- | ---: | ---: | ---: | ---: |
+| CS:S through SVR | 10.78 | 9.69 | 9.99 | 9.99 |
+| Blender with prepared lighting | 18.88 | 18.95 | 18.65 | 18.88 |
+
+The timings cover this short shot on one host, before the final shader refinements. The EEVEE prototype took 1.89 times as long. It remains a source tool. Studio retains CS:S for live viewing, encoded review and export. A separate three-cut EEVEE smoke movie preserved a repeated occurrence and decoded to 90 frames with exact 60 fps timestamps.
+
+The source checks also verified the 18,239-frame 120 fps tour schedule and the 323-frame editing project. Native capture smoke tests exercised exact and shutter-sampled live ticks, all 119 frames of a freeze fixture, byte-identical publication, cancellation during rendering and finalization, and a 1080p120 launch.
+
 ## Studio SVR settings · 17 December 2026 · App 240 build 27426680
 
 The settings tests exercise every shipped movie profile key, file precedence, partial imports, sparse preferences, profile previews, launch paths, backups, explicit CFG editing, queue validation and the MP4 and MOV output paths. Editing tests use a temporary copy of the configuration.

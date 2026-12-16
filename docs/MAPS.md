@@ -2,7 +2,7 @@
 
 Open **Home → Example / All 15 TrickSurf maps** to play [one timed recording per map](../examples/playlist.txt) in the order below. Fourteen recordings have their original trick and player credits. The Grid entry, *Grid · Bonus ramp*, is a scripted offline CS:S demonstration with no leaderboard rank. All 17 Grid leaderboards were empty when the examples were selected.
 
-Both app releases include the compressed BSPs. The source ZIP includes the replay examples, catalog and checksums. The BSP stem is the exact map filename without `.bsp`. Map authors are credited separately from replay players, using the [TrickSurf map index](https://api.trick.surf/maps) checked on 11 December 2026.
+Both app releases include the compressed BSPs and the [prepared offline assets](../START-HERE.html#offline-assets) for all 15 maps. The source ZIP includes the replay examples, catalog and checksums. The BSP stem is the exact map filename without `.bsp`. Map authors are credited separately from replay players, using the [TrickSurf map index](https://api.trick.surf/maps) checked on 11 December 2026.
 
 | TrickSurf map | BSP stem written to the playlist | Map author credited by TrickSurf |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ Both app releases include the compressed BSPs. The source ZIP includes the repla
 
 ## Playlists and custom cuts
 
-Enter the **BSP stem** in the editor’s **BSP** field. [Browse TrickSurf](../START-HERE.html#downloads) chooses the versioned stem for you. The offline sketch reads installed or bundled BSPs. Live CS:S loads the compiled map and game assets.
+Enter the **BSP stem** in the editor’s **BSP** field. [Browse TrickSurf](../START-HERE.html#downloads) chooses the versioned stem for you. The textured preview reads the bundled cache without launching the game. Live CS:S loads the compiled map and game assets.
 
 In a playlist saved inside `examples/`, the line `tsurf_concretejungle_b16|replays/concretejungle/run.replay|speed=0.75` slows down *!fish* by **pls**. Repeat the same stem and path on another line to make an [independent cut](../START-HERE.html#advanced). Keep each `record.json` beside its own `run.replay` when moving files.
 

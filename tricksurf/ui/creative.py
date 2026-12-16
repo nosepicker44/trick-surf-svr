@@ -45,7 +45,7 @@ def profile_ink(profile, key):
 
 
 def hud_colors(theme, rgb, profile, colors):
-    """Use the same colors for the offline sketch and the designer's color dialogs."""
+    """Use the same colors for the offline preview and the designer's color dialogs."""
     accent = QColor(accent_color(theme, rgb))
     active = accent
     if rgb < 0 and profile.get('input_active_color', 'auto') != 'auto':
@@ -58,7 +58,7 @@ def hud_colors(theme, rgb, profile, colors):
 
 
 def paint_hud(p, w, h, info, profile, pose):
-    """Route/sketch guide. Live and encoded views always use native D2D."""
+    """Offline preview and HUD designer. Live and encoded views always use native D2D."""
     layout = info.get('layout', BASE_LAYOUT)
     theme = info['hud_theme'] or profile.get('hud_theme', DEFAULT_THEME)
     accent, ink = hud_colors(theme, info['accent'], profile, layout[6:9])
@@ -216,8 +216,7 @@ class Canvas(QWidget):
         self.background = None
         w = designer.window
         if w.view.scene:
-            frame = w.view.scene.draw(w.view.pose, w.playlist.rec.fov_at(w.playlist.tick), self.width(), self.height())
-            self.background = QImage(frame, self.width(), self.height(), QImage.Format.Format_RGB32).copy()
+            self.background = w.view.map_image(self.width(), self.height()).copy()
 
     def paintEvent(self, event):
         d = self.designer

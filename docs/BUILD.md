@@ -27,7 +27,7 @@ If you already have the SDK, skip the clone and use `release.cmd "/p:CssSdkRoot=
 Use Python 3.12 or newer and x64 MinGW-w64 GCC and G++. Place the [embeddable Windows x64 CPython 3.14.11 ZIP](https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip) and [zlib 1.3.2 archive](https://zlib.net/fossils/zlib-1.3.2.tar.gz) in `build/editor-inputs/` as `python.zip` and `zlib.tar.gz`. Download the wheels into the same folder.
 
 ```powershell
-py -3 -m pip download --platform win_amd64 --only-binary=:all: --python-version 3.14 -d build/editor-inputs PySide6-Essentials==6.10.2 av==16.1.0
+py -3 -m pip download --platform win_amd64 --only-binary=:all: --python-version 3.14 -d build/editor-inputs PySide6-Essentials==6.10.2 av==16.1.0 numpy==2.5.5 srctools==2.7.0 attrs==26.1.0 typing_extensions==4.16.0 useful_types==0.2.1
 py -3 tools/build_editor.py
 ```
 
@@ -40,7 +40,7 @@ The packager copies the files in that manifest into `editor-runtime/` in the Win
 Use x86-64 Linux, g++, zlib development headers, Python 3.14 and X11 or XWayland. PyAV requires a matching CPython wheel. In the same tree as the Windows build, run the following.
 
 ```sh
-python3.14 -m pip install --target build/editor-linux PySide6-Essentials==6.10.2 av==16.1.0
+python3.14 -m pip install --target build/editor-linux PySide6-Essentials==6.10.2 av==16.1.0 numpy==2.5.5 srctools==2.7.0 attrs==26.1.0 typing_extensions==4.16.0 useful_types==0.2.1
 python3.14 tools/build_editor.py --linux
 ./Edit-Replays
 ```
@@ -68,7 +68,7 @@ After building the [native preview](#linux-package-inputs) and installing the [g
 python3.14 tools/check.py --editor
 ```
 
-This runs the two portable C++ tests, Python discovery and four offscreen Qt scripts. The runner uses `g++` or the compiler in `CXX`, adds `build/editor-linux` on Linux and stops at the first failed command. Omit `--editor` to skip the four Qt scripts. The separate queue and live game checks below require additional setup.
+This runs the two portable C++ tests, Python discovery and five offscreen Qt scripts. The runner uses `g++` or the compiler in `CXX`, adds `build/editor-linux` on Linux and stops at the first failed command. Omit `--editor` to skip the four Qt scripts. The separate queue and live game checks below require additional setup.
 
 To run a single suite or pass optional inputs, use the individual commands below.
 
@@ -83,6 +83,7 @@ PYTHONPATH=build/editor-linux python3.14 tests/editor_ui.py
 PYTHONPATH=build/editor-linux python3.14 tests/editor_workflows.py
 PYTHONPATH=build/editor-linux python3.14 tests/editor_settings_ui.py
 PYTHONPATH=build/editor-linux python3.14 tests/editor_controllers.py
+PYTHONPATH=build/editor-linux python3.14 tests/editor_offline.py
 ```
 
 The replay test accepts an optional second argument pointing to the [reference recording](VERIFICATION.md#verification). The credit test accepts a collection directory containing `records.json` as its optional second argument. Downloader tests use simulated responses. Check test output for skipped native or decoder cases before claiming coverage.
@@ -98,15 +99,51 @@ WINEPREFIX="$scratch/wine" wine "$scratch/queue.exe"
 
 Expect all 33,000 descriptors followed by the flush marker and a successful stop while blocked. For the editor control protocol, check the 192-byte header, 3,296-byte live payload and 40-byte layout against the native structures when rebuilding both sides.
 
-## 5. Package the releases
+### Offline preview and Blender comparison
 
-Supply the original 15 compressed BSPs and tutorial from a matching extracted app. With the BSPs beside `maps/catalog.json` and the MP4 at `../tricksurf-svr-videos/out/TrickSurf-SVR-Tutorial.mp4`, both path flags are optional.
+After the Linux build, copy `editor-data/offline/` from an extracted app or prepare the cache from the verified 15-map pack and a local CS:S installation. A first preparation retrieves a pinned BSPSource release and uses its private Java runtime. Use `--no-download` to require an already installed extractor. The command also accepts `--game` and individual BSP stems.
 
 ```sh
-python3 tools/package.py --linux --maps-dir "/path/to/app/maps" --tutorial "/path/to/app/docs/TrickSurf-SVR-Tutorial.mp4"
+python3.14 tools/prepare_assets.py prepare --maps-dir "/path/to/app/maps"
+python3.14 tools/prepare_assets.py verify
+PYTHONPATH=build/editor-linux QT_QPA_PLATFORM=xcb python3.14 tools/preview_tour.py --movie dist/previews/offline-tour.mp4
 ```
 
-Omit `--linux` to build only the Windows and source ZIPs. On Windows, `publish.cmd` forwards the same options to the packager. The build checks the tutorial and map hashes, stages and validates the archives, then replaces the corresponding files in `dist/`.
+The GPU check samples 21 poses per map three times, measures draw and readback at 1280×720 and rejects network or game discovery. Omit `--movie` for stills only. The optional tour records the viewport and Qt HUD at 60 fps. The benchmark excludes encoding, PNG writes and the HUD.
+
+For the separate background trial use Blender 4.5 LTS and [SourceIO 6.1.0](https://github.com/REDxEYE/SourceIO/releases/tag/6.1.0). Save the release asset `SourceIO.zip` to `build/research/SourceIO-6.1.0.zip`. Studio's source tools use a temporary Blender configuration and check the add-on hash. Supply `--blender /path/to/blender` if automatic discovery fails. [SourceOps](https://github.com/bonjorno7/SourceOps) targets export back to Source. It is unnecessary for importing compiled BSPs.
+
+```sh
+export PYTHONPATH=build/editor-linux
+python3.14 tools/blender_trial.py --cached --out build/research/direct
+python3.14 tools/blender_trial.py --baked --out build/research/baked
+python3.14 tools/blender_trial.py --baked --playlist examples/custom.txt --movie dist/previews/blender-cuts.mp4 --timeout 3600
+```
+
+`--cached` exercises SourceIO using prepared files. `--baked` passes the same geometry and lightmaps as the viewport to EEVEE and requires only Blender and the prepared cache. Movie output is an experimental silent H.264 scene pass using the final temporal pose per frame. It omits the editor HUD, transitions and multi-sample shutter integration. A fresh background process isolates each occurrence. Use a new output filename and a separate `--out` directory for each comparison.
+
+For matched measurements render `examples/playlist.txt` through SVR at 720p60, two temporal samples, 0.32 exposure, zero fade and all HUD components disabled. Use the same map revisions. These tools compare the resulting 9,120-frame movie with the saved poses.
+
+```sh
+QT_QPA_PLATFORM=offscreen python3.14 tools/compare_tour.py --movie clean.mp4 --blender build/research/baked
+python3.14 tools/compare_landmarks.py --reference clean.mp4 --blender build/research/baked
+```
+
+## 5. Package the releases
+
+Supply the original compressed BSPs, prepared offline cache and three-minute tutorial from a matching extracted app. The release movie was encoded with FFmpeg as H.264 video at 1920×1080, 30 fps, with stereo AAC, English subtitles and 14 chapter markers. The source guide keeps the written chapters and [WebVTT captions](TrickSurf-SVR-Tutorial.en.vtt). The app guide embeds the captions for local playback.
+
+When replacing the movie, keep the chapter times in the [tutorial table](GUIDE.md#tutorial), `CHAPTER_SECONDS` in `tools/build_guide.py`, the poster, captions, duration and packaging digest in sync. Inspect the movie with `ffprobe -v error -show_chapters -show_streams docs/TrickSurf-SVR-Tutorial.mp4` in a release folder.
+
+The Windows and Linux releases share the same 15 cache folders. The following command works with either extracted app as the input.
+
+```sh
+python3 tools/package.py --linux --maps-dir "/path/to/app/maps" --cache-dir "/path/to/app/editor-data/offline" --tutorial "/path/to/app/docs/TrickSurf-SVR-Tutorial.mp4"
+```
+
+The default paths are `maps/`, `editor-data/offline/` and `release-assets/TrickSurf-SVR-Tutorial.mp4`. Use [asset preparation](#offline-preview-and-blender-comparison) to generate the cache locally if needed. Omit `--linux` to build only the Windows and source ZIPs. On Windows, `publish.cmd` forwards the same options.
+
+For each catalogued BSP the packager includes exactly `<stem>.bsp`, `manifest.json` and `content.zip` under `editor-data/offline/<stem>/`. It checks the BSP and content hashes, rejects incomplete caches and verifies the manifest against `offline_manifest_sha256` in the map catalog. The manifest hash uses UTF-8 and LF line endings. If an intentional cache update changes the hash, review the asset list and provenance before updating the catalog. Use a matching release cache to reproduce an older build. Packaging never downloads assets or copies the BSPSource runtime, user preferences, logs or other local files. It validates the staged archives before replacing the files in `dist/`.
 
 | Output in `dist/` | Contents |
 | --- | --- |
@@ -115,13 +152,15 @@ Omit `--linux` to build only the Windows and source ZIPs. On Windows, `publish.c
 | `SourceDemoRender-TrickSurf-source.zip` | Development tree under `source/`, including project files, tests, documentation, configurations and map catalog |
 | `*.sha256` | One checksum file per archive |
 
-All three archives include the map tour, five custom cuts, camera project and the selected replay files with their `record.json` credits. Keep the relative paths under `examples/replays/` intact. Both apps also include the Windows renderer, editor modules, map pack, camera installer, downloader, notices, one offline guide and one copy of the MP4. The source ZIP omits prebuilt runtimes, downloaded dependencies, BSPs and video. The SDK and FFmpeg development files are separate inputs.
+All three archives include the map tour, five custom cuts, camera project and the selected replay files with their `record.json` credits. Keep the relative paths under `examples/replays/` intact. Both apps also include the Windows renderer, editor modules, map pack, prepared offline cache, camera installer, downloader, notices, one offline guide and one copy of the MP4. The source ZIP omits prebuilt runtimes, downloaded dependencies, cache files, BSPs and video. The SDK and FFmpeg development files are separate inputs.
 
 The source ZIP uses the paths returned by `git ls-files` and reads their current contents from disk. Stage added, renamed and removed paths before packaging. In an extracted source ZIP, edit `SOURCE_FILES.txt` to reflect those changes. Both app archives use the explicit `APP_FILES` list in `tools/package.py` for shared code and assets. Update it when moving modules, images or the stylesheet. The [layout tests](../tests/test_layout.py) check that the assembled package works outside the checkout.
 
 ## 6. Verify an extracted release
 
 From `dist/`, run `sha256sum -c SourceDemoRender-TrickSurf-*.sha256` for the checksums you built or compare PowerShell's `Get-FileHash` results to the corresponding files. Extract each archive into a clean writable folder. Check the editor, offline chapter links and assets with a path containing spaces and Unicode. Confirm the source guide opens without the video.
+
+With Steam and the network unavailable, open **Setup & logs → Offline assets…** in a fresh extraction. Confirm **15 of 15 cached**, run **Verify** and play the tour in **Textured** mode without running **Prepare all maps**.
 
 ### Stock-map smoke test
 

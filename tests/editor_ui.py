@@ -45,6 +45,7 @@ scratch = TemporaryDirectory()
 stock = write_stock_fixtures(Path(scratch.name))
 pages.SETTINGS = Path(scratch.name)/'test.json'
 with (
+    patch('tricksurf.assets.cached_bsp', return_value=None),
     patch.object(scene, 'find_game', side_effect=ValueError('No game installed')),
     patch.object(scene.maps, 'MAPS', Path(scratch.name) / 'no-maps'),
 ):

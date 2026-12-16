@@ -153,8 +153,8 @@ class SessionController:
     def review(self):
         window = self.window
         self.stop_review()
-        window.map_toggle.setChecked(False)
-        window.view.overhead = False
+        if window.view.overhead:
+            window.map_mode.setCurrentIndex(0)
         window.view.encoded = True
         self.last_image = -1
         self.decoder = MovieFrames(self.proof[1])
@@ -337,8 +337,8 @@ class SessionController:
         window.live_btn.setText('Stop CS:S' if job.live else 'Live CS:S')
         self.last_image = -1
         if job.live:
-            window.view.overhead = False
-            window.map_toggle.setChecked(False)
+            if window.view.overhead:
+                window.map_mode.setCurrentIndex(0)
             window.scene_label.setText('Starting CS:S…')
             self.send_pose()
         else:

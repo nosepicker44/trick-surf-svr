@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>TrickSurf SVR · Replay to MP4</title>
 <style>
 :root{--bg:#0e151e;--panel:#151f2b;--line:#2c3b4d;--accent:#91e4ff;--text:#cfdae7;--mute:#a0b4c9;--white:#f5f9ff}
@@ -124,7 +124,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <h3 id="windows">Windows</h3>
 <ol>
 <li>Extract the <strong>entire Windows ZIP</strong> to a short, writable path such as <code>C:\TrickSurf</code>. Keep the launcher, DLLs, <code>data</code>, <code>maps</code>, <code>examples</code>, <code>tricksurf</code>, <code>docs</code> and <code>editor-runtime</code> together. The release includes Python, Qt and the video decoder.</li>
-<li>Install <strong>Counter-Strike: Source</strong> in Steam (App 240). Launch the 64-bit game once, close it and leave Steam running. Use Windows 10 version 1909 or later, the x64 Visual C++ runtime and a Direct3D 11.3 adapter with feature level 12_0.</li>
+<li>For offline editing, keep the bundled <code>editor-data/offline/</code> folder in place. For live viewing and export, install <strong>Counter-Strike: Source</strong> in Steam (App 240). Launch the 64-bit game once, close it and leave Steam running. Capture requires Windows 10 version 1909 or later, the x64 Visual C++ runtime and a Direct3D 11.3 adapter with feature level 12_0.</li>
 <li>Double-click <strong>Edit-Replays.exe</strong>. On first launch, choose <strong>Start offline</strong> or <strong>Connect Live CS:S</strong>. Home shows recent files, two example playlists and a project with keyframes. <strong>Help &amp; Tutorials</strong> or <strong>F1</strong> opens this guide alongside the editor.</li>
 </ol>
 <h3 id="linux-x64">Linux x64</h3>
@@ -136,7 +136,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <h3 id="choose-a-startup-mode">Choose a startup mode</h3>
 <p><strong>Setup &amp; logs</strong> opens on the first launch. Each row checks a prerequisite, including the Steam library, Windows game, build ID, ClientVersion, camera, map archives, renderer files, graphics device and writable output folder. On Linux it also checks the App 240 prefix, Proton Experimental and Gamescope. Hover over a row for details. <strong>Check again</strong> refreshes the results.</p>
 <ul>
-<li>Choose <strong>Start offline</strong> to trim, arrange clips and save projects without changing the game. The editor draws a map sketch from local geometry or shows <strong>Route only</strong>. You can connect later.</li>
+<li>Choose <strong>Start offline</strong> to trim, arrange clips and save projects. Both app releases include the <a href="#offline-assets">prepared assets</a> for all 15 maps. You can preview the tour even if the Steam or CS:S checks fail.</li>
 <li>Choose <strong>Connect Live CS:S</strong> to install the replay camera and required maps, then load the current shot. This also turns on automatic startup for future opens. Keep Steam running and close other CS:S sessions first.</li>
 <li><strong>Defaults → Start Live CS:S on open</strong> changes that preference. <strong>Stop CS:S</strong> keeps the current project offline across clip and map changes. Reconnect with <strong>Live CS:S</strong>, or open another project to use the saved preference again.</li>
 </ul>
@@ -146,7 +146,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 </section>
 <section id="first-render"><h2><span>02</span>First render</h2>
 <p><strong>Explore the tour.</strong> On <strong>Home</strong>, click <strong>Open map tour</strong> or choose <strong>Example / All 15 TrickSurf maps</strong> under Recent files. This opens <a href="examples/playlist.txt">examples/playlist.txt</a>, with one timed recording per map in catalog order. The full tour runs for about 2 minutes 32 seconds. Click <strong>Play all</strong> to follow the route through the maps. Choose <strong>Start offline</strong> at setup to explore without launching the game. The examples need no TrickSurf download.</p>
-<p>Fourteen runs include their original trick and player credits. The first row follows your movie theme. Buck-Wild, Compact and Concrete Jungle demonstrate Mono, Ember and Classic overrides. Row 6, <em>Grid · Bonus ramp</em>, is a scripted offline CS:S demonstration. All 17 Grid leaderboards were empty when the tour was assembled. Select the Concrete Jungle row to follow <a href="#tutorial">the tutorial</a> with <em>!fish</em> by <strong>pls</strong>.</p>
+<p>Fourteen runs include their original trick and player credits. The first row follows your movie theme. Buck-Wild, Compact and Concrete Jungle demonstrate Mono, Ember and Classic overrides. Row 6, <em>Grid · Bonus ramp</em>, is a scripted offline CS:S demonstration. All 17 Grid leaderboards were empty when the tour was assembled. Select the first row to follow <a href="#tutorial">the tutorial</a> with <em>Pink Ambulance</em> by <strong>prog</strong>.</p>
 <p><strong>Make a one-second movie.</strong> The <a href="examples/custom.txt">five-cut playlist</a> shows how to use a recording more than once. Different cuts can have their own endpoints, speed, camera and theme.</p>
 <ol>
 <li>On <strong>Home</strong>, choose <strong>Example / Five custom cuts</strong>. The first two rows both use <em>Pink Ambulance</em> by <strong>prog</strong> on Appreciation. Select <strong>row 2</strong>. The first row keeps the timed run and the second isolates a short section.</li>
@@ -159,8 +159,8 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <p><strong>Try a project.</strong> Open <strong>Home → Example / Camera and timing project</strong> or <a href="examples/first-edit.svrproject">examples/first-edit.svrproject</a>. Choose <strong>Zoom to cut</strong> and go to the <strong>Freeze</strong> marker at tick <strong>339</strong> on Appreciation. The second cut raises the camera over the same section. The third switches to Compact. The last entry is disabled. The three enabled cuts total <strong>323 frames</strong> at 120 fps. Save your own copy with <strong>Ctrl+Shift+S</strong>.</p>
 </section>
 <section id="tutorial"><h2><span>03</span>Tutorial</h2>
-<p><strong>Replay to MP4</strong> follows <em>!fish</em> by <strong>pls</strong> on Concrete Jungle. The recording is included at <code>examples/replays/concretejungle/run.replay</code>. The Windows video shows the earlier interface. In this build choose a startup mode first, use <strong>File</strong> for project commands and confirm preflight before a capture. On Linux, follow the <a href="#start">Linux setup</a> above, then join at <strong>0:16</strong>.</p>
-<p class="caption">This source edition includes the written walkthrough. Both app releases include the 90-second video.</p>
+<p><strong>Replay to MP4</strong> follows <em>Pink Ambulance</em> by <strong>prog</strong> on Appreciation. The three-minute video uses the current editor, English narration and optional English captions. Start with <strong>Home → Open map tour</strong> to build the shot yourself. To start with the finished settings, choose <strong>Home → Example / Five custom cuts</strong> and select row 2. The <a href="docs/TrickSurf-SVR-Tutorial.en.vtt">video captions</a> are also available as text.</p>
+<p class="caption">This source edition includes the written walkthrough. Both app releases include the three-minute video.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -173,56 +173,77 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <tr>
 <td>0:00</td>
 <td>Replay to MP4</td>
-<td>Watch the turn you will cut.</td>
+<td>See the goal of the edit. The opening footage is <em>End Credits</em> by Mason on Shimmer.</td>
 </tr>
 <tr>
-<td>0:04</td>
-<td>Set up Windows and Steam</td>
-<td>Extract everything, launch CS:S once, close it and open <strong>Edit-Replays.exe</strong>.</td>
+<td>0:08</td>
+<td>Start offline</td>
+<td>Extract the entire app. Open the editor, choose <strong>Start offline</strong>, then <strong>Open map tour</strong>.</td>
 </tr>
 <tr>
-<td>0:16</td>
-<td>Find !fish by pls</td>
-<td>Open <strong>Home → Example / All 15 TrickSurf maps</strong>. Search for <strong>!fish</strong>, then select the Concrete Jungle row by <strong>pls</strong>. Click <strong>Live CS:S</strong> to connect if needed.</td>
+<td>0:20</td>
+<td>Explore a run</td>
+<td>Press <strong>Space</strong> on the first row. Switch from <strong>Textured</strong> to <strong>Route</strong> to inspect the path and then switch back.</td>
 </tr>
 <tr>
-<td>0:31</td>
-<td>Map sketch and live camera</td>
-<td>Wait for <strong>Live SVR</strong> to see game textures, lighting and props.</td>
+<td>0:32</td>
+<td>Duplicate a clip</td>
+<td>Select <em>Pink Ambulance</em> and click <strong>Duplicate</strong>. Check that the inspector says <strong>Clip 02</strong>.</td>
 </tr>
 <tr>
-<td>0:36</td>
-<td>Trim and loop the turn</td>
-<td>Set <strong>Tick</strong> to <strong>970</strong> and click <strong>Set in</strong>. Set <strong>1061</strong> and click <strong>Set out</strong>. Enable <strong>Loop</strong> and press <strong>Play</strong>.</td>
+<td>0:42</td>
+<td>Set the cut</td>
+<td>Enter <strong>300</strong> in <strong>Tick</strong> and click <strong>Set in</strong>. Enter <strong>339</strong> and click <strong>Set out</strong>.</td>
 </tr>
 <tr>
 <td>0:56</td>
-<td>Choose a HUD theme</td>
-<td>In <strong>Theme &amp; HUD</strong>, compare <strong>Ember</strong> and <strong>Glacier</strong>. Check speed, keys and credits.</td>
+<td>Speed and holds</td>
+<td>Set <strong>Playback → Speed</strong> to <strong>0.5</strong>, both holds to <strong>100 ms</strong> and both fades to <strong>0</strong>. Use <strong>Zoom to cut</strong>.</td>
 </tr>
 <tr>
-<td>1:02</td>
-<td>Check output settings</td>
-<td>In <strong>SVR settings</strong>, keep supersampled 1080p, 120 fps and eight samples. Choose <strong>Save settings</strong>.</td>
-</tr>
-<tr>
-<td>1:08</td>
-<td>Review the encoded frames</td>
-<td>Return to <strong>Editor</strong> and choose <strong>Final preview</strong>. Use <strong>Frame</strong> to step through the MP4. This step is optional.</td>
-</tr>
-<tr>
-<td>1:17</td>
-<td>Render a clip or a playlist</td>
-<td>Save the unchanged clip as <code>fish-turn.mp4</code> with <strong>Render clip</strong>. <strong>Render playlist</strong> joins enabled entries in order.</td>
+<td>1:14</td>
+<td>Lens and theme</td>
+<td>Set look smoothing to <strong>0%</strong>, field of view to <strong>75°</strong> and <strong>Theme &amp; HUD</strong> to <strong>Ember</strong>.</td>
 </tr>
 <tr>
 <td>1:26</td>
-<td>Finished turn at quarter speed</td>
-<td>The tutorial slows down the finished movie for inspection. Leave the clip at <strong>1×</strong> to match the export.</td>
+<td>Design the HUD</td>
+<td>Open <strong>Design HUD &amp; presets</strong>. Try a larger credit, compare with <strong>Show before</strong>, then cancel to keep the original Ember layout.</td>
+</tr>
+<tr>
+<td>1:38</td>
+<td>Save your project</td>
+<td>Choose <strong>Save</strong> and give the project a new name. Check the timeline for a duration of <strong>1.000 s</strong>.</td>
+</tr>
+<tr>
+<td>1:51</td>
+<td>Choose output settings</td>
+<td>In <strong>SVR settings → Video &amp; audio</strong>, keep H.264 4:2:0, supersampled 1080p and 120 fps. Follow the <a href="#start">game setup</a> for your platform.</td>
+</tr>
+<tr>
+<td>2:03</td>
+<td>Review the movie</td>
+<td>Return to <strong>Editor → Final preview</strong>. Confirm <strong>120 frames</strong>, choose <strong>Render preview</strong>, then step through frames 0–119.</td>
+</tr>
+<tr>
+<td>2:16</td>
+<td>Export the cut</td>
+<td>Choose <strong>Render clip</strong> and an unused MP4 filename. Watch the result at normal speed and then slowed down for inspection.</td>
+</tr>
+<tr>
+<td>2:27</td>
+<td>Camera and timing</td>
+<td>Open <strong>Home → Example / Camera and timing project</strong>. Inspect the speed ramp and freeze in cut 1 and the camera lift in cut 2.</td>
+</tr>
+<tr>
+<td>2:45</td>
+<td>Batch rendering</td>
+<td>Open <strong>Five custom cuts → Batch</strong>. Compare the joined movie, five separate clips and two map groups.</td>
 </tr>
 </tbody>
 </table></div>
-<p>The filmed turn spans <strong>92 ticks</strong>, or <strong>0.92 seconds</strong> at 1× with no holds. SVR rounds this single cut up to <strong>111 frames</strong> at 120 fps. To save just the turn from the tour, use <strong>Render clip</strong>. For other runs, see <a href="#downloads">Downloads</a>.</p>
+<p>The cut contains <strong>40 ticks</strong>. At 100 ticks per second that gives 0.4 seconds of movement. Half speed stretches it to 0.8 seconds. The two 100 ms holds bring it to exactly one second. The video shows the game capture step in abbreviated form.</p>
+<p><img src="docs/images/trim.png" alt="The selected duplicate in the Playback inspector with the one-second timeline and two holds" /></p>
 </section>
 <section id="downloads"><h2><span>04</span>Downloads</h2>
 <h3 id="get-a-run-from-tricksurf">Get a run from TrickSurf</h3>
@@ -244,10 +265,17 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <h3 id="open-your-own-recording">Open your own recording</h3>
 <p>Use <strong>Open replay</strong> on Home or <strong>+ Local replay</strong> in Editor for plain or gzip recordings. Check <strong>BSP</strong> above Playback. Enter the installed map filename without <code>.bsp</code>, including its version, for example <code>tsurf_shimmer_b01</code>. Select several files to import them together. Studio asks for one map for all recordings without matching metadata. Leave the answer blank for an unresolved draft, then use <strong>Edit selected → Assign map</strong> before rendering. Import different maps in separate groups. <strong>Replace</strong> keeps the selected cut’s settings.</p>
 <p><strong>File → Open project or playlist</strong> accepts a Studio project or a UTF-8 text playlist. You can also drop a project on the launcher. On first use, choose a startup mode to continue at the saved tick. <strong>Append project or playlist</strong> adds its cuts to the current project, keeping the current movie settings. The editor prompts before discarding unsaved edits. <strong>Continue editing</strong> returns from Home to your current queue.</p>
+<h3 id="offline-assets">Offline assets</h3>
+<p>Both the Windows and Linux apps include a prepared cache under <code>editor-data/offline/</code> (about 1.2 GiB). Open <strong>Setup &amp; logs → Offline assets…</strong> to see the 15 cached maps. <strong>Verify</strong> checks them locally. Optional missing textures are listed separately and do not block the tour. You can preview the maps without an internet connection, Steam, CS:S or BSPSource.</p>
+<p><strong>Clear cache</strong> removes the bundled preview files and keeps your projects, recordings and preferences. To restore a cleared or damaged cache offline, close Studio and extract just <code>editor-data/offline/</code> from the matching app archive into your app folder. On Linux, the archive paths start with <code>TrickSurf/</code>.</p>
+<p>For a source checkout or a local refresh, <strong>Prepare all maps</strong> fills missing caches and <strong>Rebuild</strong> replaces existing copies. Both use the original maps and installed CS:S game archives. The first preparation downloads the checksum-pinned BSPSource 1.4.8 runtime from GitHub if needed. A <strong>Partial</strong> row means some required files were unavailable. Restore the bundled cache or check the installed game files and rebuild.</p>
+<h3 id="preview-modes">Preview modes</h3>
+<p>The selector above the timeline controls the offline camera. <strong>Textured</strong> reads prepared maps first. Without a cache it reads the bundled or installed BSP and any available game content directly. Opening a replay never downloads a tool. <strong>Sketch</strong> draws lightweight geometry and <strong>Route</strong> shows the path from above. Studio falls back to the sketch while loading, on unsupported maps or without desktop OpenGL 3.3. Hover over the preview status for details. If no BSP is available, the route still works.</p>
+<p>The textured view draws baked map lighting, displacements, skyboxes, decals and models. Moving scenery stays at its authored position. Water, reflections, exposure and the HUD can differ from the game. Use <strong>Live CS:S</strong> or <strong>Final preview</strong> to check the result before exporting. Both options and movie exports still require CS:S.</p>
 <h3 id="see-the-game-while-scrubbing">See the game while scrubbing</h3>
-<p>The <strong>Map sketch</strong> uses local geometry while the game starts. <strong>Live SVR</strong> means CS:S is supplying the scene and SVR is drawing the HUD, motion samples and fades. Large jumps can take a moment to refresh props. Fast dragging prioritizes the newest position. <strong>Final preview</strong> is optional.</p>
+<p>The offline view stays available while the game starts. <strong>Live SVR</strong> means CS:S is supplying the scene and SVR is drawing the HUD, motion samples and fades. Large jumps can take a moment to refresh props. Fast dragging prioritizes the newest position. <strong>Final preview</strong> is optional.</p>
 <p>The initial view can land past a black opening fade. <strong>Play</strong> still starts at the beginning until you seek. Turn <strong>Fades</strong> off to see through dark endpoints while trimming. The exported fades stay intact. Scrubbing outside your cut shows the source pose without transitions.</p>
-<p><img src="docs/images/editor.png" alt="Replay editor showing the selected cut and its timeline" /></p>
+<p><img src="docs/images/editor.png" alt="Offline editor showing End Credits by Mason on Shimmer and its input timeline" /></p>
 <h3 id="cut-on-the-speed-graph">Cut on the speed graph</h3>
 <p>The timeline separates recorded speed, key presses, the physical crouch hull and the original timed interval. Hover to read a tick and its inputs. The white line marks the playhead and the highlighted span is the cut. Each source tick lasts 10 ms. Both endpoints count. Moving one past the other brings the markers together.</p>
 <div class="table"><table>
@@ -316,7 +344,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 </tr>
 <tr>
 <td>Inspect the path from above</td>
-<td><strong>Overhead</strong></td>
+<td><strong>Route</strong> in the preview selector</td>
 </tr>
 <tr>
 <td>Open help for the current page</td>
@@ -377,7 +405,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <p><strong>Clean footage</strong> — Set <strong>Show credit</strong>, <strong>Show speed</strong> and <strong>Show keys</strong> to <strong>Hide</strong> for one cut. Use <a href="#defaults">Defaults</a> for the whole movie. Speed always reflects recorded movement, even during slow motion. Turning and strafing have separate indicators. The camera can remain crouched after Duck is released when a ramp blocks standing up.</p>
 <h3 id="design-a-hud">Design a HUD</h3>
 <ol>
-<li>Select one or more cuts and choose <strong>Theme &amp; HUD → Design HUD &amp; presets</strong>. Drag the credit, speed and keypad over the sketch or enter their horizontal and vertical positions. Use <strong>Safe area</strong> to check the edges.</li>
+<li>Select one or more cuts and choose <strong>Theme &amp; HUD → Design HUD &amp; presets</strong>. Drag the credit, speed and keypad over the offline view or enter their horizontal and vertical positions. Use <strong>Safe area</strong> to check the edges.</li>
 <li>Pick a theme, font, opacity and spacing. Each component’s <strong>Color</strong> overrides its usual color. <strong>Auto</strong> removes that override. Use <strong>Show before</strong> to compare the original and new layouts on the same shot.</li>
 <li>Choose <strong>Save preset</strong> to reuse the look, or <strong>Apply</strong> for the current selection. <strong>Edit selected → Apply HUD preset</strong> applies a saved look directly. The trick and surfer still come from each clip. Local presets live in <code>editor-data/hud-presets.json</code>.</li>
 <li>Check the result in <strong>Live SVR</strong> or <strong>Final preview</strong>. The designer estimates the layout. Font metrics, theme effects and the map image can differ in CS:S.</li>
@@ -392,6 +420,8 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <li>Keep <strong>Replay camera</strong> for the recorded path. <strong>Cinematic</strong> adds offsets to the recorded position in map coordinates and to the camera pitch and yaw. Check the entire move in Live CS:S. An offset can take the viewpoint through a wall.</li>
 </ul>
 <p><img src="docs/images/curves.png" alt="Speed ramp on the first example cut" /></p>
+<p>In the second example cut, choose <strong>Cinematic offsets → Camera Z</strong>. The camera rises 18 units at tick 339 and returns to its original height by tick 369.</p>
+<p><img src="docs/images/camera.png" alt="Camera Z track for the second Appreciation cut" /></p>
 </section>
 <section id="defaults"><h2><span>07</span>Defaults</h2>
 <p>On either settings page, choose <strong>Save settings</strong> or press <strong>Ctrl+S</strong> to apply the controls. <strong>Restore TrickSurf defaults</strong> fills that page with the loaded TrickSurf profile and resets the page’s local preferences. Choose <strong>Save settings</strong> to apply the reset. If you changed an INI on disk, use <strong>SVR settings → Reload INIs</strong> to read the latest values.</p>
@@ -497,6 +527,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 </tr>
 </tbody>
 </table></div>
+<p><img src="docs/images/output.png" alt="TrickSurf movie output and motion settings for supersampled 1080p at 120 fps" /></p>
 <p>The shipped profile is silent. <strong>AAC stereo</strong> records sound produced by CS:S during capture. Replays contain movement and input data, so the game may sound different from the original run. The built-in frame viewer is silent. Use <strong>Open movie</strong> to listen in a media player.</p>
 <div class="table"><table>
 <thead>
@@ -558,7 +589,8 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <p>Use <code>.mov</code> for DNxHR. The template can use <code>{index}</code>, <code>{map}</code>, <code>{trick}</code>, <code>{player}</code> and <code>{file}</code>. The index counts output files from one. For groups, the first cut supplies the name. Review the expanded filenames before exporting.</p>
 <p><strong>Preflight</strong> checks recordings, map availability, clip settings, the native frame schedule, output conflicts and the destination. Fix all reported issues. The summary shows free disk space, resolution, frame rate, samples, duration and total frames. Render time is an estimate from similar completed jobs. Allow room for the entire batch. Each new MP4 restarts frame rounding, so separate files can have a different total from one joined movie.</p>
 <p><strong>Render now</strong> starts the checked outputs. <strong>Add to queue</strong> saves them for later in <strong>Render queue</strong>. Keep Steam running and close other CS:S sessions before rendering. SVR installs the camera and required maps. Jobs run one at a time. The footer shows completed frames and the estimated time remaining. Map changes pause the counter.</p>
-<p><strong>Stop</strong> requests cancellation, including during <strong>Finalizing MP4</strong> or <strong>Finalizing MOV</strong>. <strong>Stop queue</strong> also pauses pending jobs. SVR publishes the final name only after encoding succeeds. Completed files stay in place. Choose <strong>Open movie</strong> to play a result or enable <strong>Review after export</strong> for a single cut.</p>
+<p><strong>Stop</strong> requests cancellation, including during <strong>Finalizing MP4</strong> or <strong>Finalizing MOV</strong>. <strong>Stop queue</strong> also pauses pending jobs. SVR publishes the final name only after encoding succeeds. Completed files stay in place. Choose <strong>Open movie</strong> to play a result or enable <strong>Review exports</strong> for a single cut.</p>
+<p><img src="docs/images/batch.png" alt="Preflight groups the five custom cuts into two MP4 files" /></p>
 <h3 id="resume-after-an-interruption">Resume after an interruption</h3>
 <p>Open <strong>Render queue</strong> to see completed, pending and interrupted jobs. <strong>Run queued</strong> continues pending outputs. <strong>Retry selected</strong> and <strong>Retry failed</strong> recheck the inputs and preserve existing movies. A matching completion record can recover a finished movie. An unfinished MP4 restarts from its first frame. If a recording, sidecar or its credits changed, add a fresh batch and review preflight again.</p>
 <p>Queued jobs keep a snapshot of the cuts and settings. Keep their input files accessible. The history lives in <code>editor-data/render-queue.json</code>. Avoid running two copies of Studio from the same directory.</p>
@@ -817,7 +849,7 @@ tsurf_appreciation_b09|replays/appreciation/run.replay|start=300|end=369|camera=
 </tr>
 <tr>
 <td>Stuck on Map sketch</td>
-<td>Check the BSP name, Steam sign-in and App 240 installation. Close other CS:S sessions. Try <strong>Live CS:S</strong>. Disable <strong>Headless</strong> and save to see startup errors.</td>
+<td>Select <strong>Textured</strong>, hover over the status and check desktop OpenGL 3.3. Use <strong>Setup &amp; logs → Offline assets… → Verify</strong>. Rebuild damaged maps. Other BSP versions use the sketch.</td>
 </tr>
 <tr>
 <td>Missing map or conflicting build</td>
@@ -850,7 +882,7 @@ tsurf_appreciation_b09|replays/appreciation/run.replay|start=300|end=369|camera=
 </tbody>
 </table></div>
 <p>When reporting a game update issue, include the Steam App 240 build ID and the separate ClientVersion from <code>cstrike/steam.inf</code>. The Studio 49 preview Proton capture checks used build <strong>27426680</strong> and client <strong>11345315</strong>.</p>
-<p><strong>Credits</strong> — Based on Crashfort’s Source Video Render v48. The tutorial features <em>!fish</em> by <strong>pls</strong>, on Concrete Jungle by pretzL and william. See <a href="THIRD_PARTY.md">third-party notices</a> for component licenses.</p>
+<p><strong>Credits</strong> — Based on Crashfort’s Source Video Render v48. The tutorial features <em>Pink Ambulance</em> by <strong>prog</strong> on Appreciation by Lucy, with <em>End Credits</em> by <strong>Mason</strong> on Shimmer by scaz.zaf in the opening. See <a href="THIRD_PARTY.md">third-party notices</a> for component licenses.</p>
 </section>
 <footer><span>TrickSurf SVR &nbsp; / &nbsp; 16 December 2026</span><a href="#top">Back to top ↑</a></footer>
 </main>

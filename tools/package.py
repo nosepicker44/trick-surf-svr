@@ -7,22 +7,27 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if not __package__:
+    sys.path.insert(0, str(ROOT))
+from tricksurf import assets
+
 ARCHIVE = "SourceDemoRender-TrickSurf-win64.zip"
 LINUX_ARCHIVE = "SourceDemoRender-TrickSurf-linux-x64.tar.gz"
 SOURCE_ARCHIVE = "SourceDemoRender-TrickSurf-source.zip"
 TUTORIAL = "docs/TrickSurf-SVR-Tutorial.mp4"
-DEFAULT_TUTORIAL = ROOT.parent / "tricksurf-svr-videos/out" / Path(TUTORIAL).name
+DEFAULT_TUTORIAL = ROOT / "release-assets" / Path(TUTORIAL).name
 # The chapter markers in the guide correspond to this specific cut.
-TUTORIAL_SHA256 = "4792546d0ca31cc8f24ef403bdb48246eea6b2c5354f90c5f55ca2352a83242b"
+TUTORIAL_SHA256 = "929fc90ae3f7488a32b4668ed1983c64d0f1a59b7d50c5878382b85d33f15afc"
 GUIDE = "START-HERE.html"
 
-# Only the catalogued maps, public source and listed runtime files belong in releases.
+# Only catalogued maps, verified scene caches, public source and listed runtime files belong in releases.
 RUNTIME_FILES = """
 svr_launcher64.exe
 svr_shared64.dll
@@ -63,6 +68,8 @@ def example_recordings():
 # Both apps share these sources and assets. Keep this explicit so local files stay local.
 APP_FILES = [
     "Install-TrickSurfCamera.ps1", "download_replays.py", "replay_editor.py",
+    "tricksurf/assets.py", "tricksurf/decals.py", "tricksurf/mesh.py", "tricksurf/props.py", "tricksurf/surfaces.py",
+    "tricksurf/ui/gl_scene.py", "tricksurf/ui/offline.py",
     "tricksurf/__init__.py", "tricksurf/config.py", "tricksurf/core.py", "tricksurf/downloads.py",
     "tricksurf/engine.py", "tricksurf/jobs.py", "tricksurf/maps.py", "tricksurf/project.py",
     "tricksurf/scene.py", "tricksurf/storage.py", "tricksurf/themes.py",
@@ -72,12 +79,15 @@ APP_FILES = [
     "tricksurf/ui/settings.py", "tricksurf/ui/setup.py", "tricksurf/ui/style.qss",
     "tricksurf/ui/widgets.py", "tricksurf/ui/workspace.py",
     "maps/catalog.json", "docs/MAPS.md",
+    "docs/TrickSurf-SVR-Tutorial.en.vtt", "docs/images/tutorial.jpg", "docs/images/trim.png",
+    "docs/images/output.png", "docs/images/camera.png", "docs/images/batch.png",
     "docs/images/concrete.png", "docs/images/curves.png", "docs/images/editor.png",
     "docs/images/home.png", "docs/images/hud.png", "docs/images/review.png",
     "docs/images/settings.png", "docs/images/shimmer.jpg", "docs/images/themes.jpg",
     "examples/playlist.txt", "examples/custom.txt", "examples/trick-links.txt", "examples/first-edit.svrproject",
     *example_recordings(),
     "examples/arrows-444.ini", "examples/editing-dnxhr.ini",
+    "licenses/SourceUtils.txt", "licenses/srctools.txt",
     "THIRD_PARTY.md", "licenses/editor-zlib.txt", "licenses/LGPL-3.0-only.txt", "licenses/GPL-3.0-only.txt",
     "licenses/FFmpeg-build.txt", "licenses/FFmpeg.txt", "licenses/MinHook.txt",
     "licenses/json11.txt", "licenses/stb.txt", "licenses/zlib.txt",
@@ -96,6 +106,33 @@ def safe_input(base, name):
             or not path.resolve().is_relative_to(base) or not path.is_file()):
         raise ValueError(f"Invalid or missing release input: {name}")
     return path
+
+
+def offline_inputs(cache_dir, entry):
+    """Allow only a catalogued scene, never the surrounding editor state or tools."""
+    stem = entry["bsp"]
+    try:
+        files = {}
+        for filename in (stem + ".bsp", "manifest.json", "content.zip"):
+            path = safe_input(cache_dir, f"{stem}/{filename}")
+            if path.is_symlink():
+                raise ValueError(f"Unexpected link: {path}")
+            files[f"editor-data/offline/{stem}/{filename}"] = path
+
+        info = assets.verify(stem, root=cache_dir)
+        if info["missing"]:
+            raise ValueError(f"{len(info['missing'])} required assets missing")
+        # Pin the reviewed manifest as well as its content.zip digest. A locally
+        # rebuilt cache may include other game assets or machine-specific data.
+        manifest = (cache_dir / stem / "manifest.json").read_text(encoding="utf-8")
+        if hashlib.sha256(manifest.encode("utf-8")).hexdigest() != entry.get("offline_manifest_sha256"):
+            raise ValueError("manifest differs from the release catalog")
+    except (OSError, ValueError, TypeError, zipfile.BadZipFile) as exc:
+        raise SystemExit(
+            f"Invalid offline cache for {stem}: {exc}. "
+            "Run tools/prepare_assets.py verify or supply a matching --cache-dir."
+        ) from exc
+    return files
 
 
 def source_names():
@@ -212,13 +249,20 @@ def with_checksum(archive):
     return archive, checksum
 
 
+def editor_runtime_file(name):
+    """Exclude pip markers, type stubs and NumPy test data from application runtimes."""
+    return not (name.endswith((".pyi", ".pyc", "/direct_url.json", "/REQUESTED"))
+                or "__pycache__" in name or (name.startswith("numpy/") and "/tests/" in name))
+
+
 def windows_editor():
     manifest = ROOT / "build/editor-files.txt"
     if not manifest.is_file():
         raise ValueError("Build the editor first with tools/build_editor.py")
     files = {name: ROOT / "bin" / name for name in ("Edit-Replays.exe", "svr_preview64.dll")}
     for name in manifest.read_text(encoding="utf-8").splitlines():
-        files["editor-runtime/" + name] = safe_input(ROOT / "build/editor", name)
+        if editor_runtime_file(name):
+            files["editor-runtime/" + name] = safe_input(ROOT / "build/editor", name)
     if "editor-runtime/pythonw.exe" not in files or "editor-runtime/PySide6/QtWidgets.pyd" not in files:
         raise ValueError("Incomplete Windows editor runtime")
     if not any(name.startswith("editor-runtime/av/_core.") for name in files):
@@ -232,10 +276,11 @@ def linux_editor():
     libs = ROOT / "build/editor-linux"
     patterns = [
         "shiboken6/*.py", "shiboken6/*.so*", "PySide6/*.py", "PySide6/libpyside6.abi3.so.*",
+        "PySide6/Qt/plugins/xcbglintegrations/libqxcb-*-integration.so",
         "PySide6/Qt/plugins/platforms/libqxcb.so", "PySide6/Qt/plugins/platforms/libqoffscreen.so",
         "PySide6/Qt/lib/libicu*.so.*", "PySide6/Qt/lib/libQt6XcbQpa.so.6", "PySide6/Qt/lib/libQt6DBus.so.6",
     ]
-    for module in ("Core", "Gui", "Widgets"):
+    for module in ("Core", "Gui", "Widgets", "OpenGL"):
         patterns.extend((f"PySide6/Qt{module}.abi3.so", f"PySide6/Qt/lib/libQt6{module}.so.6"))
     for pattern in patterns:
         found = sorted(libs.glob(pattern))
@@ -243,6 +288,19 @@ def linux_editor():
             raise ValueError(f"Missing Linux editor input {pattern}")
         for path in found:
             files["build/editor-linux/" + path.relative_to(libs).as_posix()] = path
+    # Keep the scene decoder dependencies tied to their installed wheel inventories.
+    for wheel, packages in [
+        ("numpy-2.5.5", ("numpy/", "numpy.libs/")),
+        ("srctools-2.7.0", ("srctools/",)),
+        ("attrs-26.1.0", ("attr/", "attrs/")),
+        ("typing_extensions-4.16.0", ("typing_extensions.py",)),
+        ("useful_types-0.2.1", ("useful_types/",)),
+    ]:
+        metadata = wheel + ".dist-info/"
+        with (libs / metadata / "RECORD").open(encoding="utf-8") as manifest:
+            for name, *_ in csv.reader(manifest):
+                if name.startswith((*packages, metadata)) and editor_runtime_file(name):
+                    files["build/editor-linux/" + name] = safe_input(libs, name)
     # Take PyAV's own wheel inventory, excluding site-local caches and entry scripts.
     with (libs / "av-16.1.0.dist-info/RECORD").open(encoding="utf-8") as manifest:
         for name, *_ in csv.reader(manifest):
@@ -298,7 +356,7 @@ def publish(artifacts, dist):
         print(dist / artifact.name)
 
 
-def package(maps_dir, linux=False, tutorial=DEFAULT_TUTORIAL):
+def package(maps_dir, linux=False, tutorial=DEFAULT_TUTORIAL, cache_dir=None):
     inputs = {name: ROOT / "bin" / name for name in RUNTIME_FILES}
     inputs.update({name: ROOT / name for name in APP_FILES})
     editor = windows_editor()
@@ -309,9 +367,10 @@ def package(maps_dir, linux=False, tutorial=DEFAULT_TUTORIAL):
     if missing:
         raise SystemExit("Missing release inputs (build or restore these files first):\n" + "\n".join(missing))
     catalog = json.loads((ROOT / "maps/catalog.json").read_text(encoding="utf-8"))
+    cache_dir = (cache_dir or ROOT / "editor-data/offline").resolve()
     for entry in catalog.values():
         name = entry["bsp"] + ".bsp.bz2"
-        if any(c in name for c in "/\\:") or "maps/" + name in inputs:
+        if not re.fullmatch(r"[a-zA-Z0-9_-]+", entry["bsp"]) or "maps/" + name in inputs:
             raise ValueError(f"Invalid or duplicate catalogued map: {name}")
         path = maps_dir / name
         if not path.is_file():
@@ -319,6 +378,7 @@ def package(maps_dir, linux=False, tutorial=DEFAULT_TUTORIAL):
         if sha256(path) != entry["bz2_sha256"]:
             raise SystemExit(f"Map checksum mismatch: {path}")
         inputs["maps/" + name] = path
+        inputs.update(offline_inputs(cache_dir, entry))
 
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)
@@ -336,8 +396,9 @@ def package(maps_dir, linux=False, tutorial=DEFAULT_TUTORIAL):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--maps-dir", type=Path, default=ROOT / "maps", help="directory containing the catalogued .bsp.bz2 inputs")
+    parser.add_argument("--cache-dir", type=Path, help="verified per-map cache directory (default: editor-data/offline)")
     parser.add_argument("--tutorial", type=Path, default=DEFAULT_TUTORIAL,
-                        help="original TrickSurf-SVR-Tutorial.mp4 (defaults to ../tricksurf-svr-videos/out/)")
+                        help="chaptered TrickSurf-SVR-Tutorial.mp4 (defaults to release-assets/)")
     parser.add_argument("--linux", action="store_true", help="also package the Linux viewer and Proton runtime files")
     args = parser.parse_args()
-    package(args.maps_dir, args.linux, args.tutorial)
+    package(args.maps_dir, args.linux, args.tutorial, args.cache_dir)

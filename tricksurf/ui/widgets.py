@@ -394,6 +394,7 @@ class Viewport(QWidget):
         self.scene = self.pose = self.rec = self.picture = None
         self.encoded = False
         self.overhead = False
+        self.offline = None
         self.fade = 0
         self.setMinimumSize(300, 105)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -413,6 +414,15 @@ class Viewport(QWidget):
                     self.route.lineTo(x, -y)
             self.bounds = self.route.boundingRect()
         self.update()
+
+    def map_image(self, width, height):
+        fov = self.rec.fov_at(getattr(self, 'tick', 0))
+        if self.offline:
+            image = self.offline.frame(self.pose, fov, width, height)
+            if image is not None:
+                return image
+        frame = self.scene.draw(self.pose, fov, width, height)
+        return QImage(frame, width, height, QImage.Format.Format_RGB32)
 
     def draw_path(self, p, w, h):
         box = self.bounds
@@ -463,13 +473,12 @@ class Viewport(QWidget):
         elif self.scene and not self.overhead:
             sw = min(1280, w)
             sh = sw*9//16
-            frame = self.scene.draw(self.pose, self.rec.fov_at(getattr(self, 'tick', 0)), sw, sh)
-            image = QImage(frame, sw, sh, QImage.Format.Format_RGB32)
+            image = self.map_image(sw, sh)
             p.drawImage(QRectF(0,0,w,h), image)
         else:
             self.draw_path(p, w, h)
         # The live SVR readback and encoded review already contain their HUD
-        # and fades. Only the offline sketch/route needs the Qt overlay.
+        # and fades. Only the offline view needs the Qt overlay.
         if (self.picture or self.encoded) and not self.overhead:
             p.end()
             return
