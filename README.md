@@ -1,6 +1,6 @@
 # TrickSurf SVR
 
-Turn a TrickSurf replay into a slow-motion shot, a multi-map compilation or a set of clips for your video editor. **Start offline with 15 textured maps and 15 replays** in the Windows and Linux apps. When you're ready to export, Studio drives the replay camera in Counter-Strike: Source and records the result with Source Video Render.
+Turn a TrickSurf replay into a slow-motion shot, a multi-map compilation or a set of clips for your video editor. **Start offline with 15 textured maps and 15 replays** in the Windows app. When you're ready to export, Studio drives the replay camera in Counter-Strike: Source and records the result with Source Video Render.
 
 **[Install](#install-and-start-offline)** · **[Video tutorial](#video-tutorial)** · **[Make your first clip](#make-your-first-clip)** · **[Camera moves](#animate-the-camera)** · **[Batch rendering](#render-a-playlist-or-a-batch)** · **[Troubleshooting](#troubleshooting)**
 
@@ -21,12 +21,11 @@ Turn a TrickSurf replay into a slow-motion shot, a multi-map compilation or a se
 
 ## Install and start offline
 
-In **GitHub → Releases**, choose the archive for your platform. Extract the **whole archive** into a writable folder. Keep `editor-data/offline/` beside the launcher. It contains about 1.2 GiB of prepared map assets.
+In **GitHub → Releases**, download **SourceDemoRender-TrickSurf-win64.zip** for Windows x64. Extract the **whole archive** into a writable folder. Keep `editor-data/offline/` beside the launcher. It contains about 1.2 GiB of prepared map assets.
 
 | Download | Launch | Requirements |
 | --- | --- | --- |
 | `SourceDemoRender-TrickSurf-win64.zip` | Double-click **Edit-Replays.exe**. | 64-bit Windows. The app includes Python and Qt. |
-| `SourceDemoRender-TrickSurf-linux-x64.tar.gz` | Open the **TrickSurf** folder and run `./Edit-Replays`. | x86-64 Linux, Python 3.14, zlib and X11 or XWayland. |
 | `SourceDemoRender-TrickSurf-source.zip` | Follow the [build guide](docs/BUILD.md). | Developer files and example replays. Supply the runtimes, maps, cache and tutorial separately. |
 
 1. On **Setup & logs**, select **Start offline**. The bundled examples work without Steam, CS:S, BSPSource or a network connection.
@@ -35,11 +34,13 @@ In **GitHub → Releases**, choose the archive for your platform. Extract the **
 
 ![Studio Home with Open map tour, local replay and project controls, three examples and the current session](docs/images/home.png)
 
+**On a smaller screen**, use **Pages** to switch sections when the sidebar is hidden. Choose **Hide playlist** for a larger picture with the timeline still visible. On very short windows, use **Show playlist** and **Show preview** to switch between them. Press **F11** for full screen and **Esc** to return.
+
 **Textured** requires desktop OpenGL 3.3. Studio can show the sketch while textures load. The offline view uses baked lighting and stationary scenery. Check animated objects, water, reflections, exposure and final HUD placement in **Live CS:S**.
 
 ## Video tutorial
 
-**Replay to MP4** is a three-minute walkthrough recorded in the current editor. It includes English narration, selectable captions and 14 chapters. Open **START-HERE.html → Tutorial** in either extracted app, or press **F1** in Studio and choose **Tutorial**. Select a timestamp to jump to that step.
+**Replay to MP4** is a three-minute walkthrough recorded in the current editor. It includes English narration, selectable captions and 14 chapters. Open **START-HERE.html → Tutorial** in the extracted app, or press **F1** in Studio and choose **Tutorial**. Select a timestamp to jump to that step.
 
 The standalone movie is `docs/TrickSurf-SVR-Tutorial.mp4` inside the app. The source tree includes the [written chapter guide](docs/GUIDE.md#tutorial) and [English captions](docs/TrickSurf-SVR-Tutorial.en.vtt).
 
@@ -65,7 +66,7 @@ Open the map tour and select row 1. Click **Duplicate** below the playlist. Stud
 
 1. Enter **300** in **Tick**, then click **Set in**.
 2. Enter **339** and click **Set out**.
-3. Click **Zoom to cut**, enable **Loop** and press **Space**. Drag either end of the selection to adjust it. **Snap** helps align the handles with markers and input changes.
+3. Click **Zoom to cut**, enable **Loop**, then click **Play**. Drag either end of the selection to adjust it. **Snap** helps align the handles with markers and input changes.
 
 A source tick lasts 10 milliseconds. Both endpoints count, so ticks 300 through 339 give you 40 ticks, or **0.400 seconds** at normal speed.
 
@@ -96,8 +97,7 @@ To match the video exactly, leave the HUD layout at its defaults. For a differen
 
 **Live CS:S, Final preview and movie export require the 64-bit Windows version of Counter-Strike: Source** (Steam App 240).
 
-- **Windows** — Launch CS:S once, close the game and leave Steam running. Capture requires Windows 10 version 1909 or later, the x64 Visual C++ runtime and a Direct3D 11.3 adapter supporting feature level 12_0.
-- **Linux** — Select **Proton Experimental** for CS:S in Steam and launch the Windows game once to initialize its prefix. Close the game and leave Steam running. Install Gamescope for **Headless** mode or turn it off under **SVR settings → Capture**.
+Launch CS:S once, close the game and leave Steam running. Capture requires Windows 10 version 1909 or later, the x64 Visual C++ runtime and a Direct3D 11.3 adapter supporting feature level 12_0.
 
 Choose **Live CS:S** to check the shot with game graphics. Studio installs the replay camera and the required maps. Wait for **Live SVR** before judging the image. You can also go straight to **Final preview**.
 
@@ -122,7 +122,7 @@ Choose the movie theme under **Defaults → TrickSurf HUD**. A theme chosen in *
 | --- | --- | --- | --- |
 | Ice blue with a glass keypad. The default. | White text with open keys. | Amber highlights and compact credits. | Mint accents and graphite tiles. |
 
-Open **Theme & HUD → Design HUD & presets**. Drag the credit, speed and keys, or enter their positions and sizes. Turn on **Safe area** to check the edges. **Show before** compares the old and new layouts. Choose **Apply** for the selected clips or **Save preset** to reuse the design.
+Open **Theme & HUD → Design HUD & presets**. Drag the credit, speed and keys, or enter their positions and sizes. Turn on **Safe area** to check the edges. **Show before** compares the old and new layouts. Choose **Apply** to change only the settings you edited across the selection. **Save preset** stores the complete look for reuse.
 
 ![Ember HUD designer with a larger credit and keypad, safe-area guides and individual visibility, position, size and color controls](docs/images/hud.png)
 
@@ -199,7 +199,7 @@ Preflight checks files, maps, settings, output names and available space. Choose
 
 ## Keyboard shortcuts
 
-Click the timeline to leave a text field before using editing shortcuts.
+Click the timeline before using editing shortcuts. When a button or checkbox has keyboard focus, Space activates that control.
 
 | Keys | Action |
 | --- | --- |
@@ -225,7 +225,7 @@ Click the timeline to leave a text field before using editing shortcuts.
 
 - [Full guide](docs/GUIDE.md) · [Map names and authors](docs/MAPS.md) · [Rendering and command line](docs/RENDERING.md)
 - [Download multiple trick links](docs/GUIDE.md#download-a-batch) using the supplied [URL list](examples/trick-links.txt)
-- [Build and package](docs/BUILD.md) · [Repository map](docs/REPOSITORY.md) · [Verification results](docs/VERIFICATION.md)
+- [Build and package](docs/BUILD.md) · [Repository map](docs/REPOSITORY.md) · [Verification results](docs/VERIFICATION.md) · [Windows UI review](docs/UI-REVIEW.md)
 - [Experimental Blender comparison](docs/BUILD.md#offline-preview-and-blender-comparison) runs from source. Studio uses CS:S for live review and final export.
 
 TrickSurf Studio 49 preview builds on [Source Video Render v48](https://github.com/crashfort/SourceDemoRender/tree/48) by Crashfort. [Credits and third-party notices](THIRD_PARTY.md)

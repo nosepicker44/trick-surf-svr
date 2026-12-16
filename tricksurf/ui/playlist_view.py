@@ -110,6 +110,9 @@ class PlaylistSummary(QLabel):
                 primary = f'{length} · {frames:,} fr'
             if not fits(other):
                 other = f'{changes} changes · {errors} issues'
+            if not fits(primary) or not fits(other):
+                primary = length
+                other = f'{errors} issues' if errors else f'{frames:,} fr'
             self.setText(primary + '\n' + other)
 
 
@@ -302,10 +305,11 @@ class PlaylistView(QTableView):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         compact = self.viewport().width() < 810
+        self.setColumnHidden(1, self.viewport().width() < 650)
         if getattr(self, 'compact', None) != compact:
             self.compact = compact
             sizes = (
-                (30, 54, 120, 82, 76, 58, 81, 59, 74) if compact else (38, 59, 170, 117, 88, 71, 97, 72, 96)
+                (30, 54, 120, 74, 94, 54, 81, 59, 68) if compact else (38, 59, 170, 117, 99, 71, 97, 72, 96)
             )
             for i, w in enumerate(sizes):
                 if i != 2:

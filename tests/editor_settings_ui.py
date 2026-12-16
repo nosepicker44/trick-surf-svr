@@ -31,6 +31,60 @@ def change_file(dialog, text):
     assert dialog.text.document().isModified()
 
 
+def check_drafts(w):
+    defaults, svr = w.defaults, w.svr
+    options = w.workspace.options.copy()
+    assert not defaults.pending and not svr.pending
+    # A saved value can have more decimal places than the UI, or require an
+    # encoder correction. Neither counts as a new edit on opening the file.
+    w.workspace.restore_options(dict(exposure=1 / 3, velo_border_size=1, velo_shadow_offset=1))
+    assert not svr.pending and svr.field_value('exposure') == 1 / 3
+    assert 'shadow' in svr.summary.text()
+    w.workspace.restore_options(options)
+    w.page(3)
+    defaults.fields['show_keys'].toggle()
+    defaults.fields['speed'].setValue(2)
+    assert defaults.pending and svr.pending
+    assert '•' in defaults.save_button.text() and '•' in svr.save_button.text()
+    assert svr.values()['show_keys'] != options['show_keys']
+    w.page(4)
+    svr.fields['theme'].buttons['classic'].click()
+    assert defaults.values()['theme'] == 'classic'
+    assert w.workspace.options == options
+    svr.fields['fps'].setCurrentText('144')
+    svr.save()
+    assert not svr.pending and defaults.pending
+    assert 'Defaults' in w.status.text()
+    assert defaults.values()['speed'] == 2 and w.workspace.options['speed'] == options['speed']
+    assert w.workspace.options['show_keys'] != options['show_keys']
+
+    # Undo a clip change and an applied profile change with a newer draft still open.
+    svr.fields['fps'].setCurrentText('165')
+    svr.fields['samples'].setCurrentText('')
+    w.page(1)
+    w.option('title', 'Temporary edit')
+    w.workspace.undo()
+    assert svr.fields['fps'].currentText() == '165' and svr.fields['samples'].currentText() == ''
+    w.workspace.undo()
+    assert w.workspace.options == options
+    assert defaults.values()['show_keys'] == svr.field_value('show_keys') == options['show_keys']
+    assert svr.fields['fps'].currentText() == '165' and svr.fields['samples'].currentText() == ''
+    w.workspace.redo()
+    assert w.workspace.options['fps'] == 144 and svr.fields['fps'].currentText() == '165'
+    assert defaults.values()['speed'] == 2 and defaults.pending and svr.pending
+    w.workspace.undo()
+    defaults.fields['speed'].setValue(options['speed'])
+    defaults.save()
+    assert not defaults.pending and svr.pending
+    assert 'SVR settings' in w.status.text()
+    assert svr.fields['samples'].currentText() == '' and w.workspace.options == options
+    with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Cancel):
+        assert not w.workspace.load(core.ROOT / 'examples/custom.txt')
+    assert svr.fields['fps'].currentText() == '165' and not w.workspace.dirty
+    svr.fill(options)
+    assert not defaults.pending and not svr.pending
+
+
 def check(root):
     core.native()
     runtime = root / 'bin'
@@ -61,6 +115,11 @@ def check(root):
     s = w.svr
     fields = s.fields
     assert s.tabs.count() == 4 and w.width() == 1280
+    assert fields['input_align'].focusProxy() == fields['input_align'].axes[0]
+    assert fields['input_active_color'].focusProxy() == fields['input_active_color'].edit
+    assert fields['input_align'].axes[1].accessibleName().endswith('Y')
+    assert fields['input_active_color'].edit.accessibleName()
+    assert fields['fps'].lineEdit().accessibleName()
     assert set(config.RENDER_DEFAULTS) <= set(fields)
     assert s.values()['fps'] == 75 and s.values()['audio_enabled'] and s.values()['crf'] == 17
     assert s.values()['theme'] == w.workspace.options['theme'] == 'ember'
@@ -153,7 +212,13 @@ def check(root):
     s.fill({'input_active_color': 'auto'})
     s.save()
     assert 'input_active_color' not in w.workspace.profile
-    w.workspace.load(core.ROOT / 'examples/first-edit.svrproject')
+    # Restoring Defaults above also changed a local preference. Saving SVR
+    # settings must leave that choice unapplied until explicitly discarded.
+    assert w.defaults.pending and not s.pending and not w.workspace.options['auto_live']
+    with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Discard) as ask:
+        assert w.workspace.load(core.ROOT / 'examples/first-edit.svrproject')
+        assert ask.call_count == 1 and 'Defaults' in ask.call_args.args[2]
+    check_drafts(w)
     w.page(4)
     before = s.values()
     global_before = w.workspace.global_options.copy()
@@ -256,7 +321,11 @@ def check(root):
         dialog.reject()
     s.reload_ini()
     assert s.values()['fps'] == 85 and not w.workspace.dirty and w.workspace.global_options['fps'] == 77
-    w.close()
+    fields['fps'].setCurrentText('155')
+    with patch.object(QMessageBox, 'question', return_value=answer.Cancel):
+        assert not w.close() and w.isVisible() and s.pending
+    with patch.object(QMessageBox, 'question', return_value=answer.Discard):
+        w.close()
     end = time.monotonic() + 15
     while w.isVisible() and time.monotonic() < end:
         app.processEvents()

@@ -11,11 +11,18 @@ from PySide6.QtCore import Qt, QThread, Signal, QRectF, QPointF
 from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QDialog, QHBoxLayout, QHeaderView,
                                QLabel, QLineEdit, QListWidget, QMessageBox, QPushButton,
-                               QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
+                               QSizePolicy, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 KEYS = [('+left', 128), ('W', 8), ('+right', 256), ('A', 512), ('S', 16), ('D', 1024),
         ('Walk', 1 << 18), ('Duck', 4), ('Jump', 2)]
 CENTER = Qt.AlignmentFlag.AlignCenter
+
+
+def resize_for_screen(widget, width, height):
+    """Leave space for the window frame in the current display's logical work area."""
+    screen = (widget.parentWidget() or widget).screen()
+    area = screen.availableGeometry()
+    widget.resize(min(width, max(1, area.width() - 24)), min(height, max(1, area.height() - 48)))
 
 
 def button(title, slot, primary=False, hint=''):
@@ -114,7 +121,7 @@ class Worker(QThread):
 
 
 class Timeline(QWidget):
-    origin_x = 48
+    origin_x = 62
     seek = Signal(int)
     trim = Signal(str, int)
     marker = Signal(int)
@@ -312,8 +319,8 @@ class Timeline(QWidget):
         p.setBrush(QColor('white'))
         p.drawPolygon(QPolygonF([QPointF(pos - 5, 13), QPointF(pos + 5, 13), QPointF(pos, 21)]))
         p.setClipping(False)
-        for y, name in ((43, 'Speed'), (72, 'Keys'), (89, 'Hull'), (107, 'Timed')):
-            p.fillRect(0, y - 11, 40, 14, QColor('#d3101d29'))
+        for y, name in ((43, 'XY speed'), (72, 'Keys'), (89, 'Hull'), (107, 'Timed')):
+            p.fillRect(0, y - 11, self.origin_x - 6, 14, QColor('#d3101d29'))
             p.setPen(QColor('#d0e3ef'))
             p.drawText(3, y, name)
         p.end()
@@ -363,7 +370,7 @@ class Timeline(QWidget):
             self.setCursor(Qt.CursorShape.SizeHorCursor if near else Qt.CursorShape.CrossCursor)
             names = ' '.join(n for n, b in KEYS if self.keys[t] & b)
             self.setToolTip(
-                f'{t}  ·  {t / 100:.2f}s  ·  {self.data[t][3]:.0f} u/s  ·  {names or "No keys"}'
+                f'{t}  ·  {t / 100:.2f}s  ·  XY speed {self.data[t][3]:.0f} u/s  ·  {names or "No keys"}'
                 + ('  ·  Crouched hull' if self.hull[t] else '')
                 + (f'  ·  {self.markers[t]}' if t in self.markers else '')
                 + '\nWheel zooms. Shift + drag pans. Double-click to mark.'
@@ -464,14 +471,16 @@ class Viewport(QWidget):
         p.translate((self.width()-w)//2, (self.height()-h)//2)
         p.setClipRect(0, 0, w, h)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        if self.picture and not self.overhead:
+        # The offline choice is retained while reviewing, including Route.
+        # A decoded frame or a live readback always owns the whole picture.
+        if self.picture:
             p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
             p.drawImage(QRectF(0,0,w,h),self.picture)
-        elif self.encoded and not self.overhead:
+        elif self.encoded:
             p.setPen(self.palette().windowText().color())
             p.drawText(QRectF(0,0,w,h),CENTER,'Decoding movie…')
         elif self.scene and not self.overhead:
-            sw = min(1280, w)
+            sw = min(1280, round(w * self.devicePixelRatioF()))
             sh = sw*9//16
             image = self.map_image(sw, sh)
             p.drawImage(QRectF(0,0,w,h), image)
@@ -479,7 +488,7 @@ class Viewport(QWidget):
             self.draw_path(p, w, h)
         # The live SVR readback and encoded review already contain their HUD
         # and fades. Only the offline view needs the Qt overlay.
-        if (self.picture or self.encoded) and not self.overhead:
+        if self.picture or self.encoded:
             p.end()
             return
         self.hud(p, w, h)
@@ -495,7 +504,7 @@ class Browser(QDialog):
         self.clips = []
         self.busy = False
         self.setWindowTitle('Browse TrickSurf  ·  CS:S')
-        self.resize(920, 580)
+        resize_for_screen(self, 920, 580)
         root = QVBoxLayout(self)
         root.setContentsMargins(20,18,20,18)
         root.setSpacing(12)
@@ -505,6 +514,7 @@ class Browser(QDialog):
         layout = QVBoxLayout(self.controls)
         layout.setContentsMargins(0,0,0,0)
         self.link = QLineEdit()
+        self.link.setAccessibleName('TrickSurf link')
         self.link.setPlaceholderText('Paste a trick.surf/maps/…/tricks/… link or browse by map below')
         self.link.returnPressed.connect(self.from_link)
         layout.addLayout(row(self.link, button('Find replays', self.from_link)))
@@ -514,9 +524,11 @@ class Browser(QDialog):
         columns.addLayout(left, 2)
         columns.addLayout(right, 4)
         self.maps = QComboBox()
+        self.maps.setAccessibleName('TrickSurf map')
         self.maps.activated.connect(self.load_tricks)
         left.addWidget(self.maps)
         self.search = QLineEdit()
+        self.search.setAccessibleName('Filter tricks by name')
         self.search.setPlaceholderText('Filter tricks by name…')
         self.search.textChanged.connect(self.filter)
         left.addWidget(self.search)
@@ -525,13 +537,17 @@ class Browser(QDialog):
         self.tricks.itemActivated.connect(self.choose)
         left.addWidget(self.tricks)
         self.title = label('Choose a trick', 'heading')
+        self.title.setWordWrap(True)
+        self.title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.refresh_board = button(
             'Refresh runs',
             self.refresh_records,
             hint='Request a fresh leaderboard. The API cooldown still applies.',
         )
         self.refresh_board.setEnabled(False)
-        right.addLayout(row(self.title, None, self.refresh_board))
+        heading = row(self.title, self.refresh_board)
+        heading.setStretch(0, 1)
+        right.addLayout(heading)
         self.table = QTableWidget(0, 7)
         self.table.setHorizontalHeaderLabels(['Player', 'Run', 'Rank', 'Time (s)', 'Entry speed', 'Style', 'Rep'])
         self.table.verticalHeader().hide()
@@ -539,7 +555,8 @@ class Browser(QDialog):
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
-        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
+        self.table.setColumnWidth(0, 150)
         self.table.doubleClicked.connect(self.download)
         right.addWidget(self.table,1)
         right.addWidget(label('Ctrl / Shift to select multiple runs. Identical time and speed files appear once.', 'muted'))
@@ -634,6 +651,7 @@ class Browser(QDialog):
         self.refresh_board.setEnabled(True)
         self.name, self.trick, self.records = result
         self.title.setText(f"{self.trick['name']}   ·   {self.name}")
+        self.title.setToolTip(self.title.text())
         self.table.setRowCount(len(self.records))
         for i, (record, _, token) in enumerate(self.records):
             who = (record.get('player') or {}).get('name') or record['player_id']

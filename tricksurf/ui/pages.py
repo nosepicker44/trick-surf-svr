@@ -3,13 +3,14 @@ import json
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QUrl, QRectF
-from PySide6.QtGui import QDesktopServices, QLinearGradient, QColor, QPainter, QPixmap, QPainterPath
+from PySide6.QtGui import QDesktopServices, QLinearGradient, QColor, QPainter, QPixmap, QPainterPath, QShortcut
 from PySide6.QtWidgets import (
     QWidget,
     QFrame,
     QVBoxLayout,
     QHBoxLayout,
     QGridLayout,
+    QMenu,
     QStackedWidget,
     QComboBox,
     QDoubleSpinBox,
@@ -147,11 +148,14 @@ class Banner(QFrame):
         p.end()
 
 
-class Home(QWidget):
+class Home(QScrollArea):
     def __init__(self, window):
         super().__init__()
         self.window = window
-        layout = QVBoxLayout(self)
+        content = QWidget()
+        self.setWidgetResizable(True)
+        self.setWidget(content)
+        layout = QVBoxLayout(content)
         layout.setContentsMargins(0,0,0,0)
         layout.setSpacing(18)
         self.recovery = button('Recover unsaved project…', window.workspace.recover, True)
@@ -241,6 +245,7 @@ class Preferences(QScrollArea):
         super().__init__()
         self.window = window
         self.fields = {}
+        self.loading = True
         self.setWidgetResizable(True)
         body = QWidget()
         self.setWidget(body)
@@ -259,8 +264,12 @@ class Preferences(QScrollArea):
             grid.setVerticalSpacing(9)
             for i,(key,name,values) in enumerate(rows):
                 r, c = i // 2, i % 2 * 2
-                grid.addWidget(label(name,'caption'),r,c)
-                grid.addWidget(self.control(key,values), r, c+1)
+                caption = label(name, 'caption')
+                control = self.control(key, values)
+                control.setAccessibleName(name)
+                caption.setBuddy(control)
+                grid.addWidget(caption, r, c)
+                grid.addWidget(control, r, c+1)
                 grid.setColumnStretch(c+1,1)
             box.addLayout(grid)
             root.addWidget(pane)
@@ -273,33 +282,41 @@ class Preferences(QScrollArea):
             ('theme','Theme',None),('velocity','Speed display',['xy','xyz','z']),
             ('key_scale','Key size · %',(50,500)),('show_credit','Credits',None),
             ('show_speed','Speed',None),('show_keys','Keys',None)])
-        root.addLayout(row(button('Restore TrickSurf defaults',self.reset),None,button('Save settings',self.save, True)))
+        self.save_button = button('Save settings', self.save, True)
+        self.save_button.setToolTip('Ctrl+S · Apply the settings on this page')
+        root.addLayout(row(button('Restore TrickSurf defaults',self.reset),None,self.save_button))
         root.addStretch()
         self.fill(window.workspace.options)
 
     def control(self, key, values):
         if key == 'theme':
             w = ThemePicker()
+            w.activated.connect(self.changed)
         elif values is None:
             w = QCheckBox('Enabled')
+            w.toggled.connect(self.changed)
         elif isinstance(values,list):
             w = QComboBox()
             for v in values:
                 w.addItem(str(v), v)
+            w.currentIndexChanged.connect(self.changed)
         elif len(values)==3:
             w = QDoubleSpinBox()
             w.setDecimals(3 if key=='speed' else 2)
             w.setRange(*values[:2])
             w.setSingleStep(values[2])
+            w.valueChanged.connect(self.changed)
         else:
             w = QSpinBox()
             w.setRange(*values)
             if key=='fov':
                 w.setSpecialValueText('Game')
+            w.valueChanged.connect(self.changed)
         self.fields[key] = w
         return w
 
     def fill(self, values):
+        self.loading = True
         for key,w in self.fields.items():
             if key not in values:
                 continue
@@ -311,6 +328,16 @@ class Preferences(QScrollArea):
                 w.setChecked(value)
             else:
                 w.setValue(value)
+        self.loading = False
+        self.changed()
+
+    def changed(self):
+        if self.loading:
+            return
+        workspace = self.window.workspace
+        self.pending = any(v != workspace.options[k] for k, v in self.values().items())
+        self.save_button.setText('Save settings  •' if self.pending else 'Save settings')
+        workspace.sync_settings_draft(self)
 
     def reset(self):
         self.fill(DEFAULTS | self.window.workspace.ini_defaults)
@@ -339,7 +366,7 @@ def navigation(window):
     root = QHBoxLayout(window)
     root.setContentsMargins(0,0,0,0)
     root.setSpacing(0)
-    strip = QFrame()
+    strip = window.rail = QFrame()
     strip.setObjectName('rail')
     strip.setFixedWidth(154)
     rail = QVBoxLayout(strip)
@@ -348,6 +375,9 @@ def navigation(window):
     rail.addWidget(label('  //  SVR', 'brand'))
     rail.addSpacing(23)
     window.nav = []
+    window.pages_button = button('Pages', lambda: None, hint='Switch pages or open the guide')
+    menu = QMenu(window.pages_button)
+    window.pages_button.setMenu(menu)
     for i, name in enumerate(
         ['Home', 'Editor', 'Downloads', 'Defaults', 'SVR settings', 'Render queue', 'Setup && logs']
     ):
@@ -362,10 +392,13 @@ def navigation(window):
         b.setObjectName('nav')
         window.nav.append(b)
         rail.addWidget(b)
+        menu.addAction(name, b.click)
     rail.addStretch()
     window.help_button = button('Help && Tutorials', lambda: open_guide(window),
                                 hint='F1 · Open this section of the offline guide in your browser')
-    window.help_button.setShortcut(Qt.Key.Key_F1)
+    menu.addSeparator()
+    menu.addAction('Help && Tutorials\tF1', window.help_button.click)
+    QShortcut(Qt.Key.Key_F1, window, window.help_button.click)
     window.help_button.setObjectName('guide')
     rail.addWidget(window.help_button)
     rail.addSpacing(8)
@@ -373,7 +406,7 @@ def navigation(window):
     rail.addWidget(window.mode)
     rail.addWidget(label('  Studio 49 preview', 'muted'))
     root.addWidget(strip)
-    body = QVBoxLayout()
+    body = window.body = QVBoxLayout()
     body.setContentsMargins(20,15,20,12)
     body.setSpacing(11)
     root.addLayout(body, 1)
@@ -396,7 +429,7 @@ def navigation(window):
     )
     actions.setContentsMargins(0, 0, 0, 0)
     window.header_actions.setLayout(actions)
-    body.addLayout(row(window.title, None, window.header_actions))
+    body.addLayout(row(window.pages_button, window.title, None, window.playlist_btn, window.header_actions))
     for page in [
         window.home,
         window.workspace_page,

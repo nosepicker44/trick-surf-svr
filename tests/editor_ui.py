@@ -9,6 +9,7 @@ from unittest.mock import patch
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFileDialog
 from tricksurf import ROOT, core, scene
@@ -65,6 +66,37 @@ with patch.object(core.downloads, 'urlopen') as requests:
     assert editor.pages.currentWidget() is editor.workspace_page
     assert [c.map for c in editor.playlist.clips] == [m['bsp'] for m in core.CATALOG.values()]
     assert not editor.session.job and not requests.called
+    editor.queue.setCurrentRow(11)
+    for width, height in ((1024, 576), (1093, 614), (1280, 720), (1536, 864)):
+        editor.resize(width, height)
+        app.processEvents()
+        assert (editor.width(), editor.height()) == (width, height)
+        assert editor.pages_button.isVisible() == (width < 1250)
+        assert editor.inspector_panel.horizontalScrollBar().maximum() == 0
+        assert editor.cut.sizeHint().width() <= editor.cut.width()
+        assert editor.queue.viewport().height() >= editor.queue.rowHeight(0)
+        assert editor.render_all.geometry().right() < editor.header_actions.width()
+    editor.resize(1280, 720)
+    app.processEvents()
+    assert editor.view.height() >= 200
+    editor.playlist_btn.click()
+    app.processEvents()
+    assert not editor.queue.isVisible() and editor.view.height() >= 380
+    editor.playlist_btn.click()
+    assert editor.queue.isVisible()
+    editor.resize(940, 492)
+    app.processEvents()
+    assert editor.view.isVisible() and not editor.queue.isVisible()
+    assert editor.timeline.geometry().bottom() < editor.play_btn.y()
+    editor.playlist_btn.click()
+    assert not editor.view.isVisible() and editor.queue.isVisible()
+    editor.playlist_btn.click()
+    assert editor.view.isVisible() and not editor.queue.isVisible()
+    editor.resize(1280, 720)
+    app.processEvents()
+    assert editor.queue.isVisible() and editor.view.isVisible()
+    assert all(field.accessibleName() for field in editor.fields.values())
+    assert editor.swatch.accessibleName() and editor.defaults.fields['show_keys'].accessibleName() == 'Keys'
 editor.page(0)
 guide = Path(scratch.name)/'Zoë #1 雪'/'START-HERE.html'
 guide.parent.mkdir()
@@ -127,9 +159,16 @@ with patch.object(core,'DOWNLOADS',Path(scratch.name)/'downloads'):
     assert table.rowCount() == 2
     editor.downloads.search.setText('no such map')
     assert table.isRowHidden(0)
+    assert editor.downloads.empty.isVisible() and 'No matching' in editor.downloads.empty.text()
+    assert not editor.downloads.toggle_favorite.isEnabled()
     editor.downloads.search.setText('concretejungle')
     assert not table.isRowHidden(0)
     table.selectRow(0)
+    with patch.object(editor.downloads, 'path', Path(scratch.name)/'stars.json'):
+        editor.downloads.toggle_favorite.click()
+        assert editor.downloads.selection() == [0]
+        editor.downloads.toggle_favorite.click()
+        assert editor.downloads.selection() == [0]
     editor.downloads.insert.click()
     assert editor.pages.currentWidget() is editor.workspace_page
     assert editor.playlist.rec.info['speed'] == .75
@@ -140,10 +179,50 @@ editor.queue.setCurrentRow(1)
 wait(lambda: not editor.playlist.loading)
 assert editor.playlist.rec.duration_ms == 1000
 assert editor.playlist.clip.options['player'] == 'Zoë'
+editor.snap.setFocus()
+QTest.keyClick(editor.snap, Qt.Key.Key_Space)
+assert editor.snap.isChecked() and not editor.playlist.timer.isActive()
+editor.snap.setChecked(False)
+editor.inspector.tabBar().setFocus()
+tick = editor.playlist.tick
+QTest.keyClick(editor.inspector.tabBar(), Qt.Key.Key_Right)
+assert editor.inspector.currentIndex() == 1 and editor.playlist.tick == tick
+editor.inspector.setCurrentIndex(0)
+speed = editor.fields['speed']
+speed.setFocus()
+speed.selectAll()
+QTest.keyClicks(speed, '2')
+editor.workspace.last_edit -= 1  # Outside the typing coalescence interval.
+QTest.keyClick(speed, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+assert speed.text() == '0.5' and editor.redo_btn.isEnabled()
+QTest.keyClick(speed, Qt.Key.Key_Y, Qt.KeyboardModifier.ControlModifier)
+assert speed.text() == '2'
+editor.workspace.undo()
+assert speed.text() == '0.5' and not editor.workspace.dirty
 proof = Path(scratch.name)/'proof.mp4'
 proof.write_bytes(b'preview')
 editor.session.proof = (editor.session.signature(), proof, file_stamp(proof))
 assert editor.session.proof_current()
+with patch('tricksurf.ui.session.MovieFrames') as frames:
+    frames.return_value.error = frames.return_value.image = None
+    editor.map_mode.setCurrentText('Route')
+    editor.session.review()
+    app.processEvents()
+    assert not editor.map_mode.isVisible() and editor.output_position.isVisible()
+    assert editor.cut.width() >= editor.cut.sizeHint().width()
+    editor.view.picture = QImage(32, 18, QImage.Format.Format_RGB32)
+    editor.view.picture.fill(Qt.GlobalColor.red)
+    image = editor.view.grab().toImage()
+    assert image.pixelColor(image.rect().center()).name() == '#ff0000'
+    editor.playlist.play_all()
+    editor.playlist.pause()
+    assert not editor.view.encoded and editor.view.picture is None
+    assert editor.map_mode.isVisible() and editor.view.overhead
+    assert editor.scene_label.text() == editor.playlist.draft_label
+    assert editor.session.REVIEW_HINT not in editor.status.text()
+    editor.queue.setCurrentRow(1)
+    editor.map_mode.setCurrentText('Textured')
+    assert editor.session.proof_current()
 proof.write_bytes(b'replaced preview')
 assert not editor.session.proof_current()
 timeline = editor.timeline
@@ -178,6 +257,10 @@ wait(lambda: not browser.busy)
 browser.choose(browser.tricks.item(0))
 wait(lambda: not browser.busy)
 assert browser.table.rowCount() == 2
+initial = browser.width()
+browser.got_records((browser.name, dict(browser.trick, name='Long trick ' * 6), browser.records))
+app.processEvents()
+assert browser.width() == initial and browser.table.columnWidth(0) >= 120
 browser.table.selectAll()
 assert len(browser.selected()) == 2
 browser.close()

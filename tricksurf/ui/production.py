@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLineEdit,
     QPlainTextEdit,
+    QSizePolicy,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -28,7 +29,7 @@ from tricksurf.jobs import GROUPED, JOINED, SEPARATE, Journal, now, plan, recove
 from tricksurf.themes import THEMES
 from tricksurf.ui.playlist_view import duration
 from tricksurf.ui.setup import Setup
-from tricksurf.ui.widgets import Worker, button, label, row
+from tricksurf.ui.widgets import Worker, button, label, resize_for_screen, row
 
 
 class Jobs(QWidget):
@@ -38,15 +39,14 @@ class Jobs(QWidget):
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
         self.summary = label('', 'muted')
-        box.addLayout(
-            row(
-                self.summary,
-                None,
-                button('Add batch…', window.production.batch_dialog),
-                button('Run queued', window.production.resume_queue, True),
-                button('Stop queue', window.production.stop_batch),
-            )
-        )
+        self.summary.setWordWrap(True)
+        self.summary.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.add_batch = button('Add batch…', window.production.batch_dialog)
+        self.run_queued = button('Run queued', window.production.resume_queue, True)
+        self.stop_queue = button('Stop queue', window.production.stop_batch)
+        actions = row(self.summary, self.add_batch, self.run_queued, self.stop_queue)
+        actions.setStretch(0, 1)
+        box.addLayout(actions)
         self.table = QTableWidget(0, 6)
         self.table.setHorizontalHeaderLabels(
             ['State', 'Output', 'Clips', 'Frames', 'Duration', 'Queued · UTC']
@@ -57,32 +57,62 @@ class Jobs(QWidget):
         for i, width in enumerate((114, 290, 62, 97, 114, 188)):
             self.table.setColumnWidth(i, width)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        self.table.currentCellChanged.connect(self.describe)
+        self.table.itemSelectionChanged.connect(self.describe)
         box.addWidget(self.table, 1)
         self.detail = QPlainTextEdit()
         self.detail.setReadOnly(True)
         self.detail.setMaximumHeight(120)
         box.addWidget(self.detail)
+        self.retry_selected = button('Retry selected', self.retry)
+        self.retry_failed = button('Retry failed', self.retry_all)
+        self.cancel_queued = button('Cancel queued', self.cancel)
+        self.show_logs = button('Diagnostics', self.diagnostics)
+        self.open_folder = button('Open folder', self.folder)
+        self.open_movie = button('Open movie', self.open)
         box.addLayout(
             row(
-                button('Retry selected', self.retry),
-                button('Retry failed', self.retry_all),
-                button('Cancel queued', self.cancel),
+                self.retry_selected,
+                self.retry_failed,
+                self.cancel_queued,
                 None,
-                button('Diagnostics', self.diagnostics),
-                button('Open folder', self.folder),
-                button('Open movie', self.open),
+                self.show_logs,
+                self.open_folder,
+                self.open_movie,
             )
         )
+        self.update_actions()
 
     def selected(self):
-        i = self.table.currentRow()
-        if 0 <= i < len(self.window.production.journal.rows):
-            return self.window.production.journal.rows[i]
+        selection = self.table.selectionModel().selectedRows()
+        rows = self.window.production.journal.rows
+        if selection and selection[0].row() < len(rows):
+            return rows[selection[0].row()]
+
+    def update_actions(self):
+        production = self.window.production
+        history = production.journal
+        item = self.selected() or {}
+        state = item.get('state')
+        movie = Path(item['movie']) if item else None
+        logs = item.get('logs')
+        idle = not (history.error or production.batch_active or self.window.session.rendering)
+        self.add_batch.setEnabled(not history.error)
+        self.run_queued.setEnabled(idle and any(r['state'] == 'Queued' for r in history.rows))
+        self.stop_queue.setEnabled(production.batch_active)
+        self.retry_selected.setEnabled(idle and state in ('Failed', 'Interrupted', 'Cancelled'))
+        self.retry_failed.setEnabled(
+            idle and any(r['state'] in ('Failed', 'Interrupted') for r in history.rows)
+        )
+        self.cancel_queued.setEnabled(not history.error and state == 'Queued')
+        self.show_logs.setEnabled(bool(logs and (Path(logs) / 'session.json').is_file()))
+        self.open_folder.setEnabled(movie is not None and movie.parent.is_dir())
+        self.open_movie.setEnabled(state == 'Complete' and movie.is_file())
 
     def describe(self, *_):
+        self.update_actions()
         item = self.selected()
         if not item:
+            self.detail.setPlainText(self.window.production.journal.error)
             return
         opts = item['settings']
         lines = [
@@ -96,14 +126,22 @@ class Jobs(QWidget):
             lines.append(item['reason'])
         if item.get('logs'):
             lines.append('Logs   ' + item['logs'])
+        lines.extend(
+            f'Clip {index:02d} · {clip.get("map") or "No map"}'
+            for index, clip in zip(item['indices'], item.get('clips', ()))
+        )
         self.detail.setPlainText('\n'.join(lines))
 
     def refresh(self, changed=None):
         history = self.window.production.journal
         entries = history.rows
+        self.detail.setPlaceholderText(
+            'Select a movie to see its settings.' if entries else 'Add a batch to queue your first movie.'
+        )
         self.summary.setText(
-            history.error
-            or f'{sum(r["state"] == "Queued" for r in entries)} queued    ·    '
+            'Unable to load render history. See details below.'
+            if history.error
+            else f'{sum(r["state"] == "Queued" for r in entries)} queued    ·    '
             f'{sum(r["state"] == "Complete" for r in entries)} complete    ·    '
             f'{sum(r["state"] in ("Failed", "Interrupted") for r in entries)} need attention'
         )
@@ -178,16 +216,33 @@ class Jobs(QWidget):
 
 
 class Preflight(QDialog):
-    def __init__(self, window, clips, movie=None, preview=False):
+    def __init__(self, window, clips, movie=None, preview=False, clip_index=None):
         super().__init__(window)
         self.window = window
         self.clips = clips
+        if preview:
+            clip_index = window.playlist.index + 1
+        self.indices = [clip_index] if clip_index is not None else range(1, len(clips) + 1)
+        self.hidden = {
+            i
+            for i, clip in zip(self.indices, clips)
+            if clip.enabled and window.queue.isRowHidden(i - 1)
+        }
+        self.cut = ''
+        if clip_index is not None:
+            parts = [f'Clip {clip_index:02d}', clips[0].map or 'No map']
+            if window.playlist.rec:
+                info = window.playlist.rec.info
+                parts.extend([info['title'], f'Ticks {info["start"]}–{info["end"]}'])
+            if self.hidden:
+                parts.append('Hidden by playlist search')
+            self.cut = '   ·   '.join(parts)
         self.settings = window.workspace.options.copy()
         self.preview = preview
         self.jobs = []
         self.cancelled = None
         self.setWindowTitle('Final preview' if preview else 'Render preflight')
-        self.resize(780, 540)
+        resize_for_screen(self, 780, 540)
         box = QVBoxLayout(self)
         self.mode = QComboBox()
         self.mode.addItems([JOINED, SEPARATE, GROUPED])
@@ -196,6 +251,12 @@ class Preflight(QDialog):
         )
         self.extension = config.suffix(self.settings)
         self.template = QLineEdit(movie.name if movie else 'surf' + self.extension)
+        self.outputs = {
+            JOINED: (self.folder.text(), self.template.text()),
+            SEPARATE: (None, '{index:03d} - {trick} - {player}' + self.extension),
+            GROUPED: (None, '{index:02d} - {map}' + self.extension),
+        }
+        self.last_mode = None
         form = QFormLayout()
         if not preview:
             form.addRow('Output', self.mode)
@@ -204,6 +265,7 @@ class Preflight(QDialog):
             box.addLayout(form)
         self.description = label('', 'muted')
         self.description.setWordWrap(True)
+        self.description.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         box.addWidget(self.description)
         self.summary = label('', 'ice')
         self.summary.setWordWrap(True)
@@ -211,7 +273,6 @@ class Preflight(QDialog):
         box.addWidget(self.summary)
         self.details = QPlainTextEdit()
         self.details.setReadOnly(True)
-        self.details.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         box.addWidget(self.details, 1)
         warning = label(
             'Rendering runs CS:S and installs its replay camera and required maps. '
@@ -233,7 +294,7 @@ class Preflight(QDialog):
         self.folder.textChanged.connect(self.invalidate)
         self.template.textChanged.connect(self.invalidate)
         self.finished.connect(self.dismiss)
-        self.mode_changed(JOINED, initial=True)
+        self.mode_changed(JOINED)
         self.check()
 
     def browse(self):
@@ -241,25 +302,26 @@ class Preflight(QDialog):
         if name:
             self.folder.setText(name)
 
-    def mode_changed(self, mode, initial=False):
-        if not initial:
-            self.template.setText(
-                {
-                    JOINED: 'surf' + self.extension,
-                    SEPARATE: '{index:03d} - {trick} - {player}' + self.extension,
-                    GROUPED: '{index:02d} - {map}' + self.extension,
-                }[mode]
-            )
-        self.description.setText(
-            'One movie in playlist order. Repeated cuts are retained.'
-            if mode == JOINED
-            else (
-                'One movie for every enabled occurrence. '
-                if mode == SEPARATE
-                else 'One movie per map, ordered by first appearance. Cuts stay in order within each map. '
-            )
-            + 'Use {index:03d}, {map}, {trick}, {player} or {file}.'
-        )
+    def mode_changed(self, mode):
+        if self.last_mode is not None:
+            self.outputs[self.last_mode] = (self.folder.text(), self.template.text())
+        self.last_mode = mode
+        folder, template = self.outputs[mode]
+        if folder is not None:
+            self.folder.setText(folder)
+        self.template.setText(template)
+        description = self.cut or {
+            JOINED: 'One movie in playlist order. Repeated cuts are retained.',
+            SEPARATE: 'One movie for every enabled occurrence.',
+            GROUPED: 'One movie per map, ordered by first appearance. Cuts stay in order within each map.',
+        }[mode]
+        if self.hidden and not self.cut:
+            noun = 'clip' if len(self.hidden) == 1 else 'clips'
+            description += f' Includes {len(self.hidden)} enabled {noun} hidden by playlist search.'
+        if mode != JOINED:
+            description += ' Use {index:03d}, {map}, {trick}, {player} or {file}.'
+        self.description.setText(description)
+        self.description.setToolTip(description)
         self.invalidate()
 
     def dismiss(self, *_):
@@ -277,6 +339,7 @@ class Preflight(QDialog):
         self.jobs = []
         self.run.setEnabled(False)
         self.queue.setEnabled(False)
+        self.details.clear()
         self.summary.setText('Checking recordings, maps, timing and destination…')
         self.debounce.start(350)
 
@@ -294,12 +357,12 @@ class Preflight(QDialog):
             self.summary.setText('Choose an existing output folder.')
             self.details.setPlainText(str(exc))
             return
-        clips, opts = self.clips, self.settings
+        clips, opts, indices = self.clips, self.settings, self.indices
         empty_folder = not self.folder.text().strip()
         inspector = self.window.playlist.inspections
 
         def inspect(_):
-            jobs, errors = plan(clips, opts, mode, folder, name, inspector, cancel)
+            jobs, errors = plan(clips, opts, mode, folder, name, inspector, cancel, indices=indices)
             if empty_folder:
                 errors.append('Select an output folder.')
             free = shutil.disk_usage(folder).free if folder.is_dir() else 0
@@ -311,6 +374,8 @@ class Preflight(QDialog):
             if cancel.is_set():
                 return
             jobs, errors, free = result
+            if not self.preview and self.window.production.journal.error:
+                errors.append(self.window.production.journal.error)
             reserved = {
                 str(Path(r['movie']).absolute()).casefold()
                 for r in self.window.production.journal.rows
@@ -331,16 +396,17 @@ class Preflight(QDialog):
                 f'{frames:,} frames   ·   {duration(frames / fps)}\n{changes} map changes   ·   {free / 2**30:.2f} GiB free   ·   '
                 f'Estimated render time    {eta}'
             )
-            lines = [f'{len(errors)} issues to resolve', *errors, ''] if errors else ['Ready to render', '']
+            issues = '1 issue to resolve' if len(errors) == 1 else f'{len(errors)} issues to resolve'
+            lines = [issues, *errors, ''] if errors else ['Ready to render', '']
             audio = 'AAC audio' if opts.get('audio_enabled') else 'Silent'
             lines.insert(-1, f'{config.codec_text(opts)}   ·   {audio}')
             if opts.get('hdr_percent'):
                 lines.insert(-1, f'Fixed HDR scale    {opts["hdr_percent"]}%')
             for j in jobs:
-                ids = ', '.join(map(str, j.indices[:15])) + ('…' if len(j.indices) > 15 else '')
-                lines.append(
-                    f'{j.movie.name}    {j.frames:,} frames    {duration(j.frames / fps)}    clips {ids}'
-                )
+                lines.append(f'{j.movie.name}    {j.frames:,} frames    {duration(j.frames / fps)}')
+                for i, clip in zip(j.indices, j.clips):
+                    note = '   ·   Hidden by playlist search' if i in self.hidden else ''
+                    lines.append(f'    Clip {i:02d}   ·   {clip.map or "No map"}{note}')
             self.details.setPlainText('\n'.join(lines))
             self.jobs = [] if errors else jobs
             self.run.setEnabled(
@@ -407,13 +473,13 @@ class ProductionController:
         window = self.window
         self.preflight(deepcopy(window.playlist.clips))
 
-    def preflight(self, clips, movie=None, preview=False):
+    def preflight(self, clips, movie=None, preview=False, clip_index=None):
         window = self.window
         window.playlist.pause()
         if self.preflight_dialog and self.preflight_dialog.isVisible():
             self.preflight_dialog.raise_()
             return
-        self.preflight_dialog = Preflight(window, clips, movie, preview)
+        self.preflight_dialog = Preflight(window, clips, movie, preview, clip_index)
         self.preflight_dialog.open()
 
     def persist_jobs(self, row=None):
@@ -425,6 +491,7 @@ class ProductionController:
         except (OSError, ValueError) as exc:
             self.batch_active = False
             self.batch_waiting = []
+            window.jobs_page.refresh(row)
             window.fail(f'Paused the queue. Could not save render history. {exc}')
             return False
 
@@ -476,6 +543,7 @@ class ProductionController:
         if not self.more_jobs() or window.session.wait_close:
             self.batch_active = False
             self.batch_waiting = []
+            window.jobs_page.update_actions()
             return
         row = self.batch_row = self.batch_waiting.pop(0)
         if row['state'] != 'Queued':
@@ -497,7 +565,8 @@ class ProductionController:
             if receipt:
                 return j, [], receipt
             outputs, errors = plan(
-                j.clips, j.settings, JOINED, j.movie.parent, j.movie.name, window.playlist.inspections, cancel
+                j.clips, j.settings, JOINED, j.movie.parent, j.movie.name, window.playlist.inspections,
+                cancel, indices=j.indices,
             )
             if row.get('config_hash') and config.command_digest(engine.core.RUNTIME) != row['config_hash']:
                 errors.append('CS:S launch or movie commands changed. Check the settings and queue this output again.')
@@ -546,6 +615,7 @@ class ProductionController:
                 self.finish_batch_row(None, '')
             elif window.session.job and not window.session.job.live:
                 window.session.stop_job()
+        window.jobs_page.update_actions()
 
     def finish_batch_row(self, result, error, job=None, recovered=False):
         window = self.window
@@ -574,6 +644,7 @@ class ProductionController:
         else:
             self.batch_active = False
             self.batch_waiting = []
+            window.jobs_page.update_actions()
 
     def export(self, all_clips):
         window = self.window
@@ -583,6 +654,12 @@ class ProductionController:
         window.playlist.pause()
         if window.playlist.change_timer.isActive():
             window.playlist.apply()
+        index = None if all_clips else window.playlist.index + 1
+        if index is not None and not window.playlist.clip.enabled:
+            stem = window.playlist.clip.map or 'No map'
+            clear = 'Clear the playlist search. ' if window.queue.isRowHidden(index - 1) else ''
+            window.fail(f'Clip {index:02d} · {stem} is disabled. {clear}Check On in the playlist to render this cut.')
+            return
         extension = config.suffix(window.workspace.options)
         movie = QFileDialog.getSaveFileName(
             window, 'Render a new movie', str(Path(window.workspace.options['folder'] or window.workspace.folder) / ('surf' + extension)),
@@ -599,7 +676,7 @@ class ProductionController:
         if len(clips) == 1 and clips[0].enabled and window.session.proof_current():
             window.session.copy_movie(window.session.proof[1], Path(movie))
             return
-        self.start_render(clips, Path(movie))
+        self.start_render(clips, Path(movie), index)
 
-    def start_render(self, clips, movie):
-        self.preflight(clips, movie)
+    def start_render(self, clips, movie, clip_index=None):
+        self.preflight(clips, movie, clip_index=clip_index)

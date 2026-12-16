@@ -8,7 +8,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from threading import Event
 
-from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt, QUrl
+from PySide6.QtCore import QAbstractTableModel, QItemSelectionModel, QModelIndex, Qt, QUrl
 from PySide6.QtGui import QColor, QDesktopServices
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -154,6 +154,7 @@ class Downloads(QWidget):
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(12)
         self.search = QLineEdit()
+        self.search.setAccessibleName('Search downloaded runs')
         self.search.setPlaceholderText('Search trick, player, map, rank or run')
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.filter)
@@ -192,12 +193,15 @@ class Downloads(QWidget):
         )
         self.table.selectionModel().selectionChanged.connect(self.summary)
         self.model.modelReset.connect(self.filter)
-        self.empty = label('No downloaded runs yet. Browse TrickSurf to find a recording.', 'muted')
+        self.empty = label('', 'muted')
         self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         root.addWidget(self.table, 1)
         root.addWidget(self.empty, 1)
         self.count = label('', 'muted')
+        self.count.setWordWrap(True)
         self.insert = button('Add to editor', self.add, True)
+        self.toggle_favorite = button('Toggle favorite', lambda: self.favorite(self.selection()))
+        self.open_folder = button('Open folder', self.folder)
         self.online = button(
             'Refresh selected',
             self.refresh_selected,
@@ -208,8 +212,8 @@ class Downloads(QWidget):
                 self.count,
                 None,
                 self.online,
-                button('Toggle favorite', lambda: self.favorite(self.selection())),
-                button('Open folder', self.folder),
+                self.toggle_favorite,
+                self.open_folder,
                 self.insert,
             )
         )
@@ -299,7 +303,8 @@ class Downloads(QWidget):
 
     def filter(self, *_):
         query = self.search.text().casefold().split()
-        self.table.clearSelection()
+        selection = self.table.selectionModel()
+        self.matches = 0
         for i, (_, _, values) in enumerate(self.model.rows):
             text = ' '.join(values).casefold()
             hidden = (
@@ -309,8 +314,18 @@ class Downloads(QWidget):
             )
             if self.table.isRowHidden(i) != hidden:
                 self.table.setRowHidden(i, hidden)
-        self.empty.setVisible(not self.model.rows)
-        self.table.setVisible(bool(self.model.rows))
+            if not hidden:
+                self.matches += 1
+            elif selection.isRowSelected(i, QModelIndex()):
+                flags = QItemSelectionModel.SelectionFlag
+                selection.select(self.model.index(i, 0), flags.Deselect | flags.Rows)
+        self.empty.setText(
+            'No matching runs. Clear the search or change the filters.' if self.model.rows
+            else 'No downloaded runs yet. Browse TrickSurf to find a recording.'
+        )
+        self.empty.setVisible(not self.matches)
+        self.table.setVisible(bool(self.matches))
+        self.open_folder.setEnabled(core.DOWNLOADS.is_dir())
         self.summary()
 
     def selection(self):
@@ -320,7 +335,10 @@ class Downloads(QWidget):
 
     def summary(self, *_):
         count = len(self.selection())
-        self.count.setText(f'{len(self.model.rows)} downloaded   ·   {count} selected')
+        total = len(self.model.rows)
+        found = f'{self.matches} of {total} shown' if self.matches != total else f'{total} downloaded'
+        self.count.setText(f'{found}   ·   {count} selected')
+        self.toggle_favorite.setEnabled(count > 0)
         self.insert.setEnabled(count > 0)
         if not self.refreshing:
             self.online.setEnabled(count > 0)

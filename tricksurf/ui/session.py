@@ -77,7 +77,6 @@ class SessionController:
             self.live_wanted = self.live_wanted or workspace.options['auto_live']
         if self.decoder and not self.proof_current():
             self.stop_review()
-            self.window.scene_label.setText(self.window.playlist.draft_label)
         if self.job and self.job.live and clip.map != self.job.clips[0].map:
             self.restart_live()
 
@@ -142,6 +141,10 @@ class SessionController:
             self.decoder = None
             window.view.encoded = False
             window.view.picture = None
+            window.map_mode.show()
+            window.scene_label.setText(window.playlist.draft_label)
+            if window.status.text() == self.REVIEW_HINT:
+                window.message('')
             window.view.update()
         window.output_position.hide()
         window.final_btn.setText('Final preview')
@@ -150,11 +153,12 @@ class SessionController:
         return bool(self.proof and self.proof[0] == self.signature() and self.proof[2]
                     and self.proof[2] == file_stamp(self.proof[1]))
 
+    REVIEW_HINT = 'Reviewing encoded frames. Scrub inside the cut or choose Exit review to return to the source.'
+
     def review(self):
         window = self.window
         self.stop_review()
-        if window.view.overhead:
-            window.map_mode.setCurrentIndex(0)
+        window.map_mode.hide()
         window.view.encoded = True
         self.last_image = -1
         self.decoder = MovieFrames(self.proof[1])
@@ -162,7 +166,7 @@ class SessionController:
         window.output_position.show()
         window.final_btn.setText('Exit review')
         self.seek_frame(0)
-        window.message('Reviewing encoded frames. Scrub inside the cut or choose Exit review to return to the source.')
+        window.message(self.REVIEW_HINT)
 
     def seek_frame(self, value):
         window = self.window
@@ -179,7 +183,8 @@ class SessionController:
         if self.decoder:
             self.stop_review()
             window.playlist.seek(window.playlist.tick)
-            window.scene_label.setText(window.playlist.draft_label)
+        elif window.playlist.clip and not window.playlist.clip.enabled:
+            window.fail(f'Clip {window.playlist.index + 1:02d} is disabled. Check On in the playlist to preview it.')
         elif self.proof_current():
             if self.job and self.job.live:
                 # Don't allow a late D3D readback to overwrite a decoded frame.
@@ -320,6 +325,7 @@ class SessionController:
         self.stop_review()
         self.cancel_auto_live()
         self.job = job = Engine(clips, (settings or window.workspace.options).copy(), movie)
+        window.jobs_page.update_actions()
         if not job.live and not preview:
             window.production.attach_batch_inputs(job)
         window.fades.setVisible(job.live)
@@ -337,8 +343,7 @@ class SessionController:
         window.live_btn.setText('Stop CS:S' if job.live else 'Live CS:S')
         self.last_image = -1
         if job.live:
-            if window.view.overhead:
-                window.map_mode.setCurrentIndex(0)
+            window.map_mode.hide()
             window.scene_label.setText('Starting CS:S…')
             self.send_pose()
         else:
@@ -349,7 +354,9 @@ class SessionController:
                 return
             self.job = None
             window.fades.hide()
+            window.map_mode.show()
             window.progress_panel.hide()
+            window.jobs_page.update_actions()
             window.view.picture = None
             window.view.update()
             window.live_btn.setText('Live CS:S')
@@ -419,7 +426,6 @@ class SessionController:
         if self.decoder and window.playlist.rec:
             if not window.playlist.rec.start <= window.playlist.tick <= window.playlist.rec.end:
                 self.stop_review()
-                window.scene_label.setText(window.playlist.draft_label)
                 return
             if milliseconds is None:
                 milliseconds = window.playlist.rec.time_at(window.playlist.tick)
@@ -445,7 +451,6 @@ class SessionController:
             if self.decoder.error:
                 window.fail(self.decoder.error)
                 self.stop_review()
-                window.scene_label.setText(window.playlist.draft_label)
             elif self.decoder.image:
                 n,w,h,stride,data = self.decoder.image
                 if n != self.last_image and (n == self.decoder.target or window.playlist.timer.isActive()):
@@ -484,6 +489,7 @@ class SessionController:
         window.final_btn.setEnabled(False)
         window.live_btn.setEnabled(False)
         self.copy_cancel = cancel = Event()
+        window.jobs_page.update_actions()
         expected = self.proof[2] if self.proof and self.proof[1] == source else None
         window.progress_panel.show()
         window.phase.setText('Copying reviewed movie…')
@@ -497,6 +503,7 @@ class SessionController:
         def done(published, error=None):
             self.copy_cancel = None
             window.progress_panel.hide()
+            window.jobs_page.update_actions()
             window.final_btn.setEnabled(True)
             window.live_btn.setEnabled(True)
             window.render_clip.setEnabled(True)

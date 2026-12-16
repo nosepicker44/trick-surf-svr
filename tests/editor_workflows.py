@@ -53,8 +53,8 @@ def select(indices):
     )
 
 
-def plan_offline(*args):
-    return jobs.plan(*args, game_checks=False)
+def plan_offline(*args, **kwargs):
+    return jobs.plan(*args, game_checks=False, **kwargs)
 
 
 class FakeEngine:
@@ -222,9 +222,40 @@ w.workspace.undo()
 w.queue.setCurrentRow(0)
 w.playlist.enable_rows(True)
 w.playlist.seek(47)
+# Opening the designer must not pin inherited movie or file choices.
+select([4])
+before = w.workspace.snapshot()
 d = Designer(w)
+d.apply_selection()
+assert w.workspace.snapshot() == before
+d.theme.buttons['ember'].click()
+d.visible[0].setChecked(False)
+d.opacity.setValue(29)
+next(b for b in d.findChildren(QPushButton) if b.text() == 'Reset layout').click()
+assert d.opacity.value() == 100 and not d.visible[0].isChecked() and d.theme.currentData() == 'ember'
+d.apply_selection()
+assert w.playlist.clip.options == {'hud_theme': 'ember', 'title_enabled': '0'}
+d.close()
+w.workspace.undo()
+assert w.workspace.snapshot() == before
+select([0])
+d = Designer(w)
+d.resize(880, 450)
 d.show()
 app.processEvents()
+assert d.height() <= 450 and d.scroll.verticalScrollBar().maximum() > 0
+assert d.scroll.horizontalScrollBar().maximum() == 0
+apply_button = next(b for b in d.findChildren(QPushButton) if b.text().startswith('Apply to'))
+assert d.rect().contains(apply_button.geometry()) and not d.scroll.isAncestorOf(apply_button)
+d.scroll.verticalScrollBar().setValue(d.scroll.verticalScrollBar().maximum())
+app.processEvents()
+assert not d.opacity.visibleRegion().isEmpty()
+d.theme.buttons['ember'].click()
+d.canvas.repaint()
+short_credit = d.canvas.boxes[0].height()
+d.theme.buttons['glacier'].click()
+d.canvas.repaint()
+assert d.canvas.boxes[0].height() > short_credit
 d.fields[9].setValue(145)
 d.opacity.setValue(74)
 d.set_color(2, 0x35FAFA)
@@ -236,9 +267,27 @@ with patch.object(QInputDialog, 'getText', return_value=('Tournament', True)):
 d.opacity.setValue(10)
 d.restore_preset(1)
 assert d.opacity.value() == 74
-w.playlist.bulk_options(d.overrides())
+apply_button.click()
+assert d.result() and not d.isVisible()
+assert set(d.presets['Tournament']) == {
+    'hud_theme', 'hud_layout', 'accent', 'title_enabled', 'velo_enabled', 'input_enabled'
+}
+assert d.presets['Tournament'].items() <= w.playlist.clip.options.items()
 assert w.playlist.rec.info['layout'][12] == 74 and w.playlist.rec.info['layout'][8] == 0x35FAFA
 d.close()
+# Changing opacity on a mixed selection preserves individual colors and inheritance.
+select([0, 4])
+before = w.workspace.snapshot()
+d = Designer(w)
+d.opacity.setValue(63)
+d.apply_selection()
+assert w.playlist.rec.info['layout'][8] == 0x35FAFA
+assert w.playlist.rec.info['layout'][12] == 63
+assert set(w.playlist.clips[4].options) == {'hud_layout'}
+assert core.Recording(w.playlist.clips[4]).info['layout'] == engine.BASE_LAYOUT[:12] + [63, 100, 0]
+d.close()
+w.workspace.undo()
+assert w.workspace.snapshot() == before
 select([0, 3])
 titles = [c.options.get('title') for c in w.playlist.clips]
 w.playlist.preset_list()
@@ -328,10 +377,10 @@ with (
     saved = w.production.journal.append(pending)
     started, release = Event(), Event()
 
-    def slow_check(*args):
+    def slow_check(*args, **kwargs):
         started.set()
         release.wait(5)
-        return plan_offline(*args)
+        return plan_offline(*args, **kwargs)
 
     with patch.object(production, 'plan', slow_check):
         w.production.run_rows(saved)

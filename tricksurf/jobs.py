@@ -94,9 +94,11 @@ def scan(clips, fps, inspector, cancel=None):
     return records, frames
 
 
-def groups(clips, mode):
+def groups(clips, mode, indices=None):
+    """Retain original playlist positions for a single cut or a queued subset."""
     grouped = OrderedDict()
-    for i, c in enumerate(clips, 1):
+    rows = enumerate(clips, 1) if indices is None else zip(indices, clips, strict=True)
+    for i, c in rows:
         if not c.enabled:
             continue
         key = 0 if mode == JOINED else i if mode == SEPARATE else c.map.casefold()
@@ -145,7 +147,7 @@ class Job:
     inputs: list
 
 
-def plan(clips, settings, mode, folder, template, inspector, cancel=None, game_checks=True):
+def plan(clips, settings, mode, folder, template, inspector, cancel=None, game_checks=True, *, indices=None):
     """Each independent output resets the cumulative scheduler."""
     problems, outputs = [], []
     extension = config.suffix(settings)
@@ -175,7 +177,7 @@ def plan(clips, settings, mode, folder, template, inspector, cancel=None, game_c
     staging = prefix + str(folder.absolute() / ('.svr-4294967295-18446744073709551615.partial' + extension))
     if len(staging.encode()) >= 256:
         problems.append('Choose a shorter output folder for encoder staging.')
-    for n, g in enumerate(groups(clips, mode), 1):
+    for n, g in enumerate(groups(clips, mode, indices), 1):
         if cancel and cancel.is_set():
             return [], ['Cancelled']
         ids, parts = map(list, zip(*g))
@@ -185,7 +187,8 @@ def plan(clips, settings, mode, folder, template, inspector, cancel=None, game_c
         records, frames = result
         for i, c, r in zip(ids, parts, records):
             if r.problem:
-                problems.append(f'Clip {i} · {c.file.name} — {r.problem}')
+                problem = r.problem.removeprefix(f'{c.file.name} — ')
+                problems.append(f'Clip {i} · {c.map or "No map"} · {c.file.name} — {problem}')
             if c.map:
                 maps.add(c.map)
         try:

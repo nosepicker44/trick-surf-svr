@@ -96,6 +96,7 @@ class Position(QWidget):
             spin.valueChanged.connect(lambda: self.changed.emit())
             box.addWidget(spin, 1)
             self.axes.append(spin)
+        self.setFocusProxy(self.axes[0])
 
     def setValue(self, value):
         for axis, n in zip(self.axes, config.vector(value)):
@@ -112,13 +113,15 @@ class ColorField(QWidget):
         super().__init__()
         self.theme = theme
         self.edit = QLineEdit()
+        self.setFocusProxy(self.edit)
         self.swatch = button('', self.pick, hint='Choose a color and opacity')
-        self.swatch.setAccessibleName('Choose a color and opacity')
         self.swatch.setFixedSize(36, 33)
         box = row(self.swatch, self.edit)
         box.setContentsMargins(0, 0, 0, 0)
         if theme:
-            box.addWidget(button('Auto', lambda: self.setValue('auto'), hint='Follow the theme of each clip'))
+            auto = button('Auto', lambda: self.setValue('auto'), hint='Follow the theme of each clip')
+            auto.setAccessibleName('Use the clip theme for pressed keys')
+            box.addWidget(auto)
         self.setLayout(box)
         self.edit.textChanged.connect(self.update_swatch)
         self.edit.textChanged.connect(lambda: self.changed.emit())
@@ -206,6 +209,7 @@ class SVRSettings(QWidget):
         self.notice.setStyleSheet('color:#ffc078')
         self.search = QLineEdit()
         self.search.setPlaceholderText('Find a setting or INI key')
+        self.search.setAccessibleName('Find a setting or INI key')
         self.search.setFixedWidth(218)
         self.search.setClearButtonEnabled(True)
         head = row(
@@ -344,6 +348,14 @@ class SVRSettings(QWidget):
             tip = '\n'.join(part for part in (NAMES.get(key), help_text) if part)
             control.setToolTip(tip)
             control.setAccessibleName(caption)
+            if isinstance(control, Position):
+                for spin, axis in zip(control.axes, ('X', 'Y')):
+                    spin.setAccessibleName(f'{title} {caption} {axis}')
+            elif isinstance(control, ColorField):
+                control.edit.setAccessibleName(caption)
+                control.swatch.setAccessibleName(f'Choose color and opacity for {caption}')
+            elif isinstance(control, QComboBox) and control.isEditable():
+                control.lineEdit().setAccessibleName(caption)
             name.setToolTip(tip)
             grid.addWidget(name, i, 0)
             if key == 'folder':
@@ -475,7 +487,7 @@ class SVRSettings(QWidget):
         self.group(
             right,
             'Typography',
-            'Use a font available to CS:S on Windows or Proton.',
+            'Choose a font installed in Windows for CS:S.',
             [
                 ('velo_font', 'Font family', 'Select or type an installed family name.'),
                 ('velo_font_size', 'Font size', '16–192 pixels.'),
@@ -610,22 +622,34 @@ class SVRSettings(QWidget):
         self.loading = False
         self.changed()
 
+    def field_value(self, key):
+        control = self.fields[key]
+        if key in EDIT_CHOICES:
+            try:
+                return config.decode_value(key, control.currentText().strip())
+            except ValueError as exc:
+                raise ValueError(f'{self.labels[key].text()} — {exc}') from exc
+        if isinstance(control, QComboBox):
+            return control.currentData()
+        if isinstance(control, QCheckBox):
+            return control.isChecked()
+        if isinstance(control, QLineEdit):
+            return control.text().strip()
+        if isinstance(control, Exposure):
+            # The project can store more precision than the spin box displays.
+            original = self.window.workspace.options[key]
+            if round(original, control.decimals()) == control.value():
+                return original
+        return control.value()
+
+    def has_draft(self, key):
+        try:
+            return self.field_value(key) != self.window.workspace.options[key]
+        except ValueError:
+            return True  # Incomplete text must survive project undo too.
+
     def values(self):
-        result = {}
-        for key, control in self.fields.items():
-            if key in EDIT_CHOICES:
-                try:
-                    result[key] = config.decode_value(key, control.currentText().strip())
-                except ValueError as exc:
-                    raise ValueError(f'{self.labels[key].text()} — {exc}') from exc
-            elif isinstance(control, QComboBox):
-                result[key] = control.currentData()
-            elif isinstance(control, QCheckBox):
-                result[key] = control.isChecked()
-            elif isinstance(control, QLineEdit):
-                result[key] = control.text().strip()
-            else:
-                result[key] = control.value()
+        result = {key: self.field_value(key) for key in self.fields}
         config.validate_settings({k: result[k] for k in config.RENDER_DEFAULTS})
         config.check_combination(result)
         return result
@@ -657,8 +681,11 @@ class SVRSettings(QWidget):
         except ValueError as exc:
             self.summary.setText(str(exc))
             self.summary.setStyleSheet('color:#ffac96')
-            pending = True
+            # An existing project may already contain an incompatible combination.
+            pending = any(self.has_draft(key) for key in self.fields)
+        self.pending = pending
         self.save_button.setText('Save settings  •' if pending else 'Save settings')
+        self.window.workspace.sync_settings_draft(self)
 
     def reset(self):
         self.fill(DEFAULTS | self.window.workspace.ini_defaults)

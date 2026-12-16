@@ -125,6 +125,7 @@ class PlaylistController:
         window.queue_summary = PlaylistSummary()
         window.search = QLineEdit()
         window.search.setPlaceholderText('Search playlist')
+        window.search.setAccessibleName('Search playlist')
         window.search.setClearButtonEnabled(True)
         window.search.setMaximumWidth(205)
         window.search.textChanged.connect(self.filter_rows)
@@ -145,8 +146,9 @@ class PlaylistController:
         window.preset_menu = menu.addMenu('Apply HUD preset')
         window.preset_menu.aboutToShow.connect(self.preset_list)
         window.bulk.setMenu(menu)
-        window.expand = button('↕', self.expand_queue, hint='Expand playlist or return to the preview')
+        window.expand = button('↕', window.arrange_panels, hint='Expand playlist or return to the preview')
         window.expand.setCheckable(True)
+        window.expand.setAccessibleName('Expand playlist')
         top = row(
             window.queue_title,
             window.queue_summary,
@@ -165,6 +167,8 @@ class PlaylistController:
             button('Remove', self.remove),
             window.bulk,
         ]
+        window.row_tools[0].setAccessibleName('Move selected cuts up')
+        window.row_tools[1].setAccessibleName('Move selected cuts down')
         window.queue.selectionModel().selectionChanged.connect(self.update_actions)
         layout.addLayout(row(*window.row_tools, None, window.search))
         return panel
@@ -194,15 +198,6 @@ class PlaylistController:
         if not presets:
             menu.addAction('Create a preset…', window.design)
 
-    def expand_queue(self, expand):
-        window = self.window
-        window.splitter.widget(0).setVisible(not expand)
-        if expand:
-            self.show_inspector = window.inspector_panel.isVisible()
-            window.inspector_panel.hide()
-        else:
-            window.inspector_panel.setVisible(self.show_inspector)
-
     def selected_rows(self):
         window = self.window
         return sorted(
@@ -223,7 +218,16 @@ class PlaylistController:
             hidden = bool(text and text not in (' '.join(model.values(i)) + ' ' + str(c.file)).casefold())
             if hidden != window.queue.isRowHidden(i):
                 window.queue.setRowHidden(i, hidden)
+        self.describe_selection()
         self.update_actions()
+
+    def describe_selection(self):
+        window = self.window
+        title = f'Clip {self.index + 1:02d}'
+        hidden = window.queue.isRowHidden(self.index)
+        window.clip_title.setText(title + (' · Hidden' if hidden else ''))
+        window.render_clip.setText(f'Render {title.lower()}' if hidden else 'Render clip')
+        window.render_clip.setToolTip('Search hides this clip in the playlist. It is still active.' if hidden else '')
 
     def describe(self, i):
         window = self.window
@@ -433,7 +437,7 @@ class PlaylistController:
             return
         self.pause()
         self.index = i
-        window.clip_title.setText(f'Clip {i+1:02d}')
+        self.describe_selection()
         window.path.setText(window.path.fontMetrics().elidedText(self.clip.file.name, Qt.TextElideMode.ElideMiddle, 211))
         window.path.setToolTip(str(self.clip.file))
         window.map.setText(self.clip.map)
@@ -493,7 +497,7 @@ class PlaylistController:
         window.accent = accent_color(theme, info['accent'])
         window.swatch.setStyleSheet(f'background:{window.accent};')
         window.theme_picker.setValue(theme)
-        window.metadata.setText(f"Source  0–{rec.count-1}    ·    Timed  {info['timed_start']}–{info['timed_end']}    ·    100 Hz")
+        window.metadata.setText(f"Source 0–{rec.count-1}  ·  Timed {info['timed_start']}–{info['timed_end']}  ·  100 Hz")
         window.cut.setText(
             f'{rec.start} – {rec.end}   ·   {rec.duration_ms / 1000:.3f} s' if rec.valid else 'Invalid cut'
         )

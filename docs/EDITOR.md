@@ -1,8 +1,8 @@
 # Desktop editor help
 
-Open [START-HERE.html](../START-HERE.html) locally or press **F1** inside the editor. The Windows and Linux app packages include the chaptered video. For a text-only view, read the [complete walkthrough](GUIDE.md).
+Open [START-HERE.html](../START-HERE.html) locally or press **F1** inside the editor. The Windows app includes the chaptered video. For a text-only view, read the [complete walkthrough](GUIDE.md).
 
-- [Windows and Linux setup](GUIDE.md#start) · [First render](GUIDE.md#first-render) · [Tutorial](GUIDE.md#tutorial)
+- [Windows setup](GUIDE.md#start) · [First render](GUIDE.md#first-render) · [Tutorial](GUIDE.md#tutorial)
 - [Download or reopen a run](GUIDE.md#downloads) · [Trim and save a cut](GUIDE.md#editing)
 - [Theme and HUD](GUIDE.md#customization) · [Defaults](GUIDE.md#defaults) · [Export](GUIDE.md#rendering)
 - [Troubleshooting](GUIDE.md#troubleshooting) · [Playlist reference](RENDERING.md)

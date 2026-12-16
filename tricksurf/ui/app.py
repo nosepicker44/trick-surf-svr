@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 
 from PySide6.QtCore import Qt, QTimer, QUrl, QEvent
-from PySide6.QtGui import QColor, QDesktopServices, QShortcut
+from PySide6.QtGui import QColor, QDesktopServices, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
@@ -32,7 +32,7 @@ from tricksurf.ui.pages import navigation, open_guide
 from tricksurf.ui.playlist import PlaylistController
 from tricksurf.ui.production import ProductionController
 from tricksurf.ui.session import SessionController
-from tricksurf.ui.widgets import Browser, ThemePicker, Timeline, Viewport, Worker, button, label, row
+from tricksurf.ui.widgets import Browser, ThemePicker, Timeline, Viewport, Worker, button, label, resize_for_screen, row
 from tricksurf.ui.workspace import WorkspaceController
 
 _STYLE_TEMPLATE = Path(__file__).with_name("style.qss").read_text(encoding="utf-8")
@@ -75,7 +75,8 @@ class Editor(QWidget):
     def __init__(self, startup_file=None):
         super().__init__()
         self.setWindowTitle('SVR  /  TrickSurf replay editor')
-        self.resize(1390, 900)
+        resize_for_screen(self, 1390, 900)
+        self.setMinimumSize(940, 480)
         self.fields = {}
         self.choice_keys = CHOICES.keys()
         self.closing = False
@@ -93,7 +94,7 @@ class Editor(QWidget):
         self.render_all = button('Render playlist', lambda: self.production.export(True), True)
         body = QHBoxLayout(self.workspace_page)
         body.setContentsMargins(0,0,0,0)
-        body.setSpacing(20)
+        body.setSpacing(12)
         self.splitter = QSplitter(Qt.Orientation.Vertical)
         self.splitter.setHandleWidth(6)
         self.splitter.setChildrenCollapsible(False)
@@ -105,8 +106,10 @@ class Editor(QWidget):
         left.setContentsMargins(0, 0, 0, 2)
         left.setSpacing(5)
         self.scene_label = label('', 'muted')
+        self.scene_label.setWordWrap(True)
         self.scene_label.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Preferred)
         self.map_mode = QComboBox()
+        self.map_mode.setAccessibleName('Offline preview mode')
         self.map_mode.addItems(['Textured', 'Sketch', 'Route'])
         self.map_mode.setToolTip('Offline preview mode · Route shows the path from above')
         self.map_mode.currentTextChanged.connect(self.toggle_map)
@@ -117,35 +120,43 @@ class Editor(QWidget):
         self.fades.setToolTip('Show SVR fades in the live view. Uncheck to see through black endpoints while trimming.')
         self.fades.toggled.connect(lambda: self.session.send_pose() if self.session.job and self.session.job.live else None)
         self.fades.hide()
-        self.inspector_btn = button('Inspector', lambda checked: self.inspector_panel.setVisible(checked))
+        self.inspector_btn = button('Inspector', self.arrange_panels)
         self.inspector_btn.setCheckable(True)
         self.inspector_btn.setChecked(True)
+        self.fullscreen_btn = button('Full screen', self.fullscreen, hint='F11 · Esc to exit')
+        self.fullscreen_btn.setAccessibleName('Full screen')
+        self.output_position = QSpinBox()
+        self.output_position.setPrefix('Frame  ')
+        self.output_position.setAccessibleName('Encoded frame')
+        self.output_position.setToolTip('Exact encoded frame, including holds and fades')
+        self.output_position.valueChanged.connect(self.session.seek_frame)
+        self.output_position.hide()
         preview_tools = row(
             self.live_btn,
             self.final_btn,
             self.scene_label,
             self.fades,
             self.map_mode,
-            button('Full screen', self.fullscreen, hint='F11 · Esc to exit'),
+            self.output_position,
+            self.fullscreen_btn,
             self.inspector_btn,
         )
         preview_tools.setStretch(2,1)
         left.addLayout(preview_tools)
         self.view = Viewport(self.workspace.profile)
+        self.view.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.view.setAccessibleName('Replay preview')
         self.offline = self.view.offline = OfflinePreview(self)
         self.view.clicked.connect(self.playlist.play)
         left.addWidget(self.view, 5)
         self.position = QSpinBox()
+        self.position.setAccessibleName('Source tick')
         self.position.setPrefix('Tick  ')
         self.position.valueChanged.connect(self.playlist.seek)
-        self.output_position = QSpinBox()
-        self.output_position.setPrefix('Frame  ')
-        self.output_position.setToolTip('Exact encoded frame, including holds and fades')
-        self.output_position.valueChanged.connect(self.session.seek_frame)
-        self.output_position.hide()
         self.clock = label('', 'ice')
         self.cut = label('', 'muted')
         self.timeline = Timeline()
+        self.timeline.setAccessibleName('Replay timeline')
         self.timeline.seek.connect(self.playlist.scrub)
         self.timeline.marker.connect(self.workspace.add_marker)
         self.timeline.trim.connect(lambda key, t: self.option(key, t))
@@ -159,18 +170,18 @@ class Editor(QWidget):
             return b
 
         self.cut.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.zoom_btn = small('Zoom to cut', self.timeline.zoom_cut, 'Zoom to cut')
         ruler = row(
             self.position,
-            self.output_position,
             self.clock,
             self.cut,
             self.snap,
             small('Fit', self.timeline.fit, 'Fit recording'),
-            small('Zoom to cut', self.timeline.zoom_cut),
+            self.zoom_btn,
             small('+ Mark', self.workspace.add_marker, 'M · Add or edit a named marker'),
             small('Go to', self.workspace.marker_list),
         )
-        ruler.setStretch(3, 1)
+        ruler.setStretch(2, 1)
         left.addLayout(ruler)
         left.addWidget(self.timeline)
         self.play_btn = button('▶  Play', self.playlist.play, True, 'Space · Play or pause the selected cut')
@@ -178,6 +189,7 @@ class Editor(QWidget):
         self.loop = QCheckBox('Loop')
         self.loop.setChecked(self.workspace.options["loop"])
         self.preview_speed = QComboBox()
+        self.preview_speed.setAccessibleName('Preview speed')
         self.preview_speed.setToolTip('Preview only. Export timing is unchanged.')
         for v in (0.25, 0.5, 1.0, 1.5, 2.0):
             self.preview_speed.addItem(f'{v:g}×', v)
@@ -186,24 +198,27 @@ class Editor(QWidget):
         left.addLayout(
             row(
                 self.play_btn,
-                button('−1', lambda: self.playlist.seek(int(self.playlist.tick) - 1), hint='Left arrow'),
-                button('+1', lambda: self.playlist.seek(int(self.playlist.tick) + 1), hint='Right arrow'),
+                small('−1', lambda: self.playlist.seek(int(self.playlist.tick) - 1), hint='Left arrow'),
+                small('+1', lambda: self.playlist.seek(int(self.playlist.tick) + 1), hint='Right arrow'),
                 self.preview_speed,
                 self.loop,
                 None,
-                button('Set in   I', lambda: self.mark('start')),
-                button('Set out   O', lambda: self.mark('end')),
-                button('Timed', lambda: self.range('timed')),
-                button('Full', lambda: self.range('full')),
+                small('Set in   I', lambda: self.mark('start')),
+                small('Set out   O', lambda: self.mark('end')),
+                small('Timed', lambda: self.range('timed')),
+                small('Full', lambda: self.range('full')),
             )
         )
         self.splitter.addWidget(self.playlist.playlist_panel())
-        self.splitter.setSizes([475, 270])
+        self.splitter.setSizes([750, 250])
         self.splitter.setStretchFactor(0, 1)
         self.splitter.setStretchFactor(1, 1)
         scroll = self.inspector_panel = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFixedWidth(340)
+        self.hide_playlist = False
+        self.playlist_btn = button('Hide playlist', self.toggle_playlist)
+        self.playlist_btn.setToolTip('Hide or show the playlist below the preview')
         panel = QWidget()
         scroll.setWidget(panel)
         body.addWidget(scroll)
@@ -216,6 +231,7 @@ class Editor(QWidget):
         self.path.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         right.addLayout(row(self.path,button('Replace', lambda: self.workspace.add_file(True))))
         self.map = QLineEdit()
+        self.map.setAccessibleName('BSP map name')
         self.map.setPlaceholderText('Map name without .bsp')
         names = sorted({entry['bsp'] for entry in CATALOG.values()})
         suggestions = QCompleter(names, self.map)
@@ -226,6 +242,7 @@ class Editor(QWidget):
         suggestions.activated.connect(lambda name: self.choose_map(name))
         right.addLayout(row(label('BSP', 'muted'), self.map))
         self.metadata = label('', 'muted')
+        self.metadata.setWordWrap(True)
         right.addWidget(self.metadata)
         self.inspector = QTabWidget()
         right.addWidget(self.inspector)
@@ -279,7 +296,8 @@ class Editor(QWidget):
         grid.setSpacing(7)
         for i, (key, title) in enumerate(fields.items()):
             y, x = i//2*2, i%2
-            grid.addWidget(label(title, 'muted'), y, x)
+            caption = label(title, 'muted')
+            grid.addWidget(caption, y, x)
             if key in CHOICES:
                 w = QComboBox()
                 for value, name in {'':'Inherit', **CHOICES[key], 'auto':'Auto'}.items():
@@ -291,8 +309,11 @@ class Editor(QWidget):
                 w.textEdited.connect(self.edited)
                 w.returnPressed.connect(lambda: self.view.setFocus())
             self.fields[key] = w
+            caption.setBuddy(w)
+            w.setAccessibleName(title)
             if key == 'accent':
                 self.swatch = button('', self.color)
+                self.swatch.setAccessibleName('Choose accent and pressed key color')
                 self.swatch.setFixedWidth(32)
                 grid.addLayout(row(w, self.swatch), y+1, x)
             else:
@@ -300,6 +321,43 @@ class Editor(QWidget):
         grid.setColumnStretch(0,1)
         grid.setColumnStretch(1,1)
         return grid
+
+    def toggle_playlist(self):
+        if self.expand.isChecked() or self.height() < 560:
+            self.expand.click()
+        else:
+            self.hide_playlist = not self.hide_playlist
+            self.arrange_panels()
+
+    def arrange_panels(self):
+        # On short displays switch between the two panes before they overlap.
+        expanded = self.expand.isChecked()
+        show_list = expanded or (self.height() >= 560 and not self.hide_playlist)
+        self.splitter.widget(0).setVisible(not expanded)
+        self.splitter.widget(1).setVisible(show_list)
+        self.inspector_panel.setVisible(not expanded and self.inspector_btn.isChecked())
+        self.playlist_btn.setText('Show preview' if expanded else 'Hide playlist' if show_list else 'Show playlist')
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        # Keep navigation and F1 available even when the rail would crowd the editor.
+        narrow = self.width() < 1250
+        short = self.height() < 760
+        compact = narrow or self.height() < 605
+        self.rail.setVisible(not compact)
+        self.pages_button.setVisible(compact)
+        margin = 8 if narrow else 20
+        self.body.setContentsMargins(margin, 6 if short else 15, margin, 5 if short else 12)
+        self.body.setSpacing(5 if short else 11)
+        self.inspector_panel.setFixedWidth(296 if self.width() < 1050 else 340)
+        self.fullscreen_btn.setText('F11' if self.width() < 1100 else 'Full screen')
+        self.zoom_btn.setText('Zoom' if self.width() < 1100 else 'Zoom to cut')
+        self.clock.setVisible(self.width() >= 1024)
+        # Leave three full playlist rows at 720p and give extra space to the picture.
+        rows = 3 if self.height() >= 680 else 2 if self.height() >= 600 else 1
+        self.queue.setMinimumHeight(31 + rows * self.queue.verticalHeader().defaultSectionSize())
+        self.view.setMinimumHeight(105 if self.height() >= 600 else 62)
+        self.arrange_panels()
 
     def fail(self, text):
         self.status.setText(str(text))
@@ -374,25 +432,27 @@ class Editor(QWidget):
         self.view.update()
 
     def eventFilter(self, obj, event):
-        if event.type() == QEvent.Type.KeyPress and self.isActiveWindow() and self.pages.currentIndex()==1 and not event.modifiers() & (
-                Qt.KeyboardModifier.AltModifier | Qt.KeyboardModifier.ControlModifier):
-            focus = QApplication.focusWidget()
-            if not isinstance(focus, (QLineEdit, QComboBox)) and event.key() in (
-                Qt.Key.Key_Left,
-                Qt.Key.Key_Right,
-                Qt.Key.Key_I,
-                Qt.Key.Key_O,
-                Qt.Key.Key_M,
-                Qt.Key.Key_Space,
-            ):
-                self.keyPressEvent(event)
+        if event.type() != QEvent.Type.KeyPress or not self.isActiveWindow() or self.pages.currentIndex() != 1:
+            return super().eventFilter(obj, event)
+        # Each textEdited signal already updates the project. Local line-edit
+        # undo would create another project edit and clear the redo stack.
+        if isinstance(obj, QLineEdit) and (obj is self.map or obj in self.fields.values()):
+            if event.matches(QKeySequence.StandardKey.Undo):
+                self.workspace.undo()
                 return True
-        return super().eventFilter(obj, event)
-
-    def keyPressEvent(self, event):
-        if self.pages.currentIndex()!=1:
-            return super().keyPressEvent(event)
+            if event.matches(QKeySequence.StandardKey.Redo):
+                self.workspace.redo()
+                return True
+        if obj not in (self.view, self.timeline, self.position, self.output_position, self.queue, self):
+            return False
+        if obj is self and QApplication.focusWidget() not in (None, self):
+            return False
+        if event.modifiers() & ~Qt.KeyboardModifier.ShiftModifier:
+            return False
         k = event.key()
+        if obj is self.queue and (k in (Qt.Key.Key_Left, Qt.Key.Key_Right) or
+                                  k == Qt.Key.Key_Space and self.queue.currentIndex().column() == 0):
+            return False
         if k == Qt.Key.Key_M:
             self.workspace.add_marker()
         elif k == Qt.Key.Key_Space:
@@ -406,7 +466,8 @@ class Editor(QWidget):
         elif k in (Qt.Key.Key_I, Qt.Key.Key_O):
             self.mark('start' if k == Qt.Key.Key_I else 'end')
         else:
-            super().keyPressEvent(event)
+            return False
+        return True
 
     def browse(self):
         self.playlist.pause()
@@ -487,6 +548,7 @@ class Editor(QWidget):
         for n,b in enumerate(self.nav):
             b.setChecked(n == index)
         self.header_actions.setVisible(index==1)
+        self.playlist_btn.setVisible(index==1)
         self.title.setText(
             [
                 'Home',
@@ -504,6 +566,7 @@ class Editor(QWidget):
             self.setup_page.refresh()
         if index == 1:
             self.workspace.update_title()
+            self.view.setFocus()
         if index == 0:
             self.home.refresh()
         if index == 2:

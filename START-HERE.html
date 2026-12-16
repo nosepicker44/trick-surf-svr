@@ -127,20 +127,15 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <li>For offline editing, keep the bundled <code>editor-data/offline/</code> folder in place. For live viewing and export, install <strong>Counter-Strike: Source</strong> in Steam (App 240). Launch the 64-bit game once, close it and leave Steam running. Capture requires Windows 10 version 1909 or later, the x64 Visual C++ runtime and a Direct3D 11.3 adapter with feature level 12_0.</li>
 <li>Double-click <strong>Edit-Replays.exe</strong>. On first launch, choose <strong>Start offline</strong> or <strong>Connect Live CS:S</strong>. Home shows recent files, two example playlists and a project with keyframes. <strong>Help &amp; Tutorials</strong> or <strong>F1</strong> opens this guide alongside the editor.</li>
 </ol>
-<h3 id="linux-x64">Linux x64</h3>
-<ol>
-<li>Extract the <strong>Linux tar.gz</strong> to a writable directory. Open the <strong>TrickSurf</strong> folder and run <strong>Edit-Replays</strong> as an executable. The bundled Qt interface and decoder need system Python 3.14, zlib and X11 or XWayland.</li>
-<li>For live viewing and export, select <strong>Proton Experimental</strong> for CS:S in Steam, install the Windows version and start it once. Close the game and leave Steam running. The editor expects Steam under <code>~/.local/share/Steam</code> and a game library visible to the App 240 prefix.</li>
-<li>Install <strong>Gamescope</strong> with its headless backend or turn off <strong>Headless</strong> in <strong>SVR settings</strong> and save. Proton rendering is experimental. The native Linux game cannot load the Windows replay camera.</li>
-</ol>
+<p>If the sidebar is hidden, <strong>Pages</strong> opens the same sections and the guide. In the editor, choose <strong>Hide playlist</strong> for more room to scrub. Short windows show one pane at a time. Choose <strong>Show playlist</strong> to select a different run and <strong>Show preview</strong> to return to the timeline.</p>
 <h3 id="choose-a-startup-mode">Choose a startup mode</h3>
-<p><strong>Setup &amp; logs</strong> opens on the first launch. Each row checks a prerequisite, including the Steam library, Windows game, build ID, ClientVersion, camera, map archives, renderer files, graphics device and writable output folder. On Linux it also checks the App 240 prefix, Proton Experimental and Gamescope. Hover over a row for details. <strong>Check again</strong> refreshes the results.</p>
+<p><strong>Setup &amp; logs</strong> opens on the first launch. Each row checks a prerequisite, including the Steam library, Windows game, build ID, ClientVersion, camera, map archives, renderer files, graphics device and writable output folder. Hover over a row for details. <strong>Check again</strong> refreshes the results.</p>
 <ul>
-<li>Choose <strong>Start offline</strong> to trim, arrange clips and save projects. Both app releases include the <a href="#offline-assets">prepared assets</a> for all 15 maps. You can preview the tour even if the Steam or CS:S checks fail.</li>
+<li>Choose <strong>Start offline</strong> to trim, arrange clips and save projects. The app includes the <a href="#offline-assets">prepared assets</a> for all 15 maps. You can preview the tour even if the Steam or CS:S checks fail.</li>
 <li>Choose <strong>Connect Live CS:S</strong> to install the replay camera and required maps, then load the current shot. This also turns on automatic startup for future opens. Keep Steam running and close other CS:S sessions first.</li>
 <li><strong>Defaults → Start Live CS:S on open</strong> changes that preference. <strong>Stop CS:S</strong> keeps the current project offline across clip and map changes. Reconnect with <strong>Live CS:S</strong>, or open another project to use the saved preference again.</li>
 </ul>
-<p>A green check for the renderer confirms prerequisites. Try a short export to test the complete game and encoder path. Under Linux the graphics test inspects the Vulkan device, and the game runs through Proton.</p>
+<p>A green check for the renderer confirms prerequisites. Try a short export to test the complete game and encoder path.</p>
 <p>Check <strong>Current session</strong> on Home for the movie’s HUD theme, size and frame rate. The shipped <strong>TrickSurf profile</strong> starts with <strong>Glacier</strong>, credits, speed and a keypad. It exports silent H.264 at 1080p120. Saved preferences and projects can change these settings.</p>
 <p><img src="docs/images/home.png" alt="Home with recent files and bundled projects" /></p>
 </section>
@@ -258,7 +253,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <p><strong>File → Append last download</strong> appends the last complete <code>tricksurf-downloads/editor.txt</code> batch, falling back to <code>playlist.txt</code>. <strong>Stop download</strong> finishes the current file. The downloader checks every row and repairs damaged cached files on a successful download. An empty or failed batch preserves the last complete playlist. A partial batch with playable files goes to <code>editor.partial.txt</code>. Save your own cuts under a separate name before downloading again.</p>
 <h3 id="api-traffic">API traffic</h3>
 <p>Online browsing, leaderboard refresh and downloading use the TrickSurf API. The browser footer counts network attempts and cached lookups. Filtering loaded data, Help, local files, scrubbing and rendering make <strong>zero TrickSurf requests</strong>.</p>
-<p>The editor and command-line downloader share a per-user SQLite cache. Request starts are spaced at least three seconds apart, including retries. Map and trick metadata last one hour and leaderboard results last one minute. Verified replay downloads are reused. The cache lives in <code>tricksurf-svr/api.sqlite3</code> under Windows Local AppData or the Linux XDG cache directory, usually <code>~/.cache</code>.</p>
+<p>The editor and command-line downloader share a per-user SQLite cache. Request starts are spaced at least three seconds apart, including retries. Map and trick metadata last one hour and leaderboard results last one minute. Verified replay downloads are reused. The cache lives in <code>tricksurf-svr/api.sqlite3</code> under Windows Local AppData.</p>
 <p>A 401, 403 or 429 stops the batch. Wait for the indicated cooldown. The downloader honors a server retry delay and otherwise pauses for ten minutes on those three responses. Transient connection errors and 502, 503 or 504 responses without a delay can trigger up to two spaced retries. Other applications and accounts have separate traffic.</p>
 </section>
 <section id="editing"><h2><span>05</span>Editing</h2>
@@ -266,18 +261,18 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <p>Use <strong>Open replay</strong> on Home or <strong>+ Local replay</strong> in Editor for plain or gzip recordings. Check <strong>BSP</strong> above Playback. Enter the installed map filename without <code>.bsp</code>, including its version, for example <code>tsurf_shimmer_b01</code>. Select several files to import them together. Studio asks for one map for all recordings without matching metadata. Leave the answer blank for an unresolved draft, then use <strong>Edit selected → Assign map</strong> before rendering. Import different maps in separate groups. <strong>Replace</strong> keeps the selected cut’s settings.</p>
 <p><strong>File → Open project or playlist</strong> accepts a Studio project or a UTF-8 text playlist. You can also drop a project on the launcher. On first use, choose a startup mode to continue at the saved tick. <strong>Append project or playlist</strong> adds its cuts to the current project, keeping the current movie settings. The editor prompts before discarding unsaved edits. <strong>Continue editing</strong> returns from Home to your current queue.</p>
 <h3 id="offline-assets">Offline assets</h3>
-<p>Both the Windows and Linux apps include a prepared cache under <code>editor-data/offline/</code> (about 1.2 GiB). Open <strong>Setup &amp; logs → Offline assets…</strong> to see the 15 cached maps. <strong>Verify</strong> checks them locally. Optional missing textures are listed separately and do not block the tour. You can preview the maps without an internet connection, Steam, CS:S or BSPSource.</p>
-<p><strong>Clear cache</strong> removes the bundled preview files and keeps your projects, recordings and preferences. To restore a cleared or damaged cache offline, close Studio and extract just <code>editor-data/offline/</code> from the matching app archive into your app folder. On Linux, the archive paths start with <code>TrickSurf/</code>.</p>
+<p>The Windows app includes a prepared cache under <code>editor-data/offline/</code> (about 1.2 GiB). Open <strong>Setup &amp; logs → Offline assets…</strong> to see the 15 cached maps. <strong>Verify</strong> checks them locally. Optional missing textures are listed separately and do not block the tour. You can preview the maps without an internet connection, Steam, CS:S or BSPSource.</p>
+<p><strong>Clear cache</strong> removes the bundled preview files and keeps your projects, recordings and preferences. To restore a cleared or damaged cache offline, close Studio and extract just <code>editor-data/offline/</code> from the matching app archive into your app folder.</p>
 <p>For a source checkout or a local refresh, <strong>Prepare all maps</strong> fills missing caches and <strong>Rebuild</strong> replaces existing copies. Both use the original maps and installed CS:S game archives. The first preparation downloads the checksum-pinned BSPSource 1.4.8 runtime from GitHub if needed. A <strong>Partial</strong> row means some required files were unavailable. Restore the bundled cache or check the installed game files and rebuild.</p>
 <h3 id="preview-modes">Preview modes</h3>
-<p>The selector above the timeline controls the offline camera. <strong>Textured</strong> reads prepared maps first. Without a cache it reads the bundled or installed BSP and any available game content directly. Opening a replay never downloads a tool. <strong>Sketch</strong> draws lightweight geometry and <strong>Route</strong> shows the path from above. Studio falls back to the sketch while loading, on unsupported maps or without desktop OpenGL 3.3. Hover over the preview status for details. If no BSP is available, the route still works.</p>
+<p>The selector above the timeline controls the offline camera. Studio hides it during Live CS:S and encoded review, then restores your choice. <strong>Textured</strong> reads prepared maps first. Without a cache it reads the bundled or installed BSP and any available game content directly. Opening a replay never downloads a tool. <strong>Sketch</strong> draws lightweight geometry and <strong>Route</strong> shows the path from above. Studio falls back to the sketch while loading, on unsupported maps or without desktop OpenGL 3.3. Hover over the preview status for details. If no BSP is available, the route still works.</p>
 <p>The textured view draws baked map lighting, displacements, skyboxes, decals and models. Moving scenery stays at its authored position. Water, reflections, exposure and the HUD can differ from the game. Use <strong>Live CS:S</strong> or <strong>Final preview</strong> to check the result before exporting. Both options and movie exports still require CS:S.</p>
 <h3 id="see-the-game-while-scrubbing">See the game while scrubbing</h3>
 <p>The offline view stays available while the game starts. <strong>Live SVR</strong> means CS:S is supplying the scene and SVR is drawing the HUD, motion samples and fades. Large jumps can take a moment to refresh props. Fast dragging prioritizes the newest position. <strong>Final preview</strong> is optional.</p>
 <p>The initial view can land past a black opening fade. <strong>Play</strong> still starts at the beginning until you seek. Turn <strong>Fades</strong> off to see through dark endpoints while trimming. The exported fades stay intact. Scrubbing outside your cut shows the source pose without transitions.</p>
 <p><img src="docs/images/editor.png" alt="Offline editor showing End Credits by Mason on Shimmer and its input timeline" /></p>
 <h3 id="cut-on-the-speed-graph">Cut on the speed graph</h3>
-<p>The timeline separates recorded speed, key presses, the physical crouch hull and the original timed interval. Hover to read a tick and its inputs. The white line marks the playhead and the highlighted span is the cut. Each source tick lasts 10 ms. Both endpoints count. Moving one past the other brings the markers together.</p>
+<p>The timeline always plots horizontal speed (<strong>XY speed</strong>), even if the HUD shows vertical speed. The other tracks show key presses, the physical crouch hull and the original timed interval. Hover to read a tick and its inputs. The white line marks the playhead and the highlighted span is the cut. Each source tick lasts 10 ms. Both endpoints count. Moving one past the other brings the markers together.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -352,11 +347,11 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 </tr>
 </tbody>
 </table></div>
-<p>Click the timeline to leave a text field before using editing shortcuts. In <strong>Live SVR</strong>, pausing and choosing a source tick requests that exact pose and its buttons. Playback and <strong>Frame</strong> review use the last shutter sample of each scheduled output frame. The displayed tick can differ from the tick nearest the start of the frame.</p>
+<p>Click the timeline to focus the preview before using editing shortcuts. Space activates a focused checkbox or button. Arrow keys on a tab bar switch tabs. In <strong>Live SVR</strong>, pausing and choosing a source tick requests that exact pose and its buttons. Playback and <strong>Frame</strong> review use the last shutter sample of each scheduled output frame. The displayed tick can differ from the tick nearest the start of the frame.</p>
 <h3 id="arrange-a-playlist">Arrange a playlist</h3>
 <p>Drag the divider above <strong>Playlist</strong> to resize it. The ↕ button expands the table. Thumbnails use the map sketch or a miniature route. The summary counts scheduled frames, duration and map changes for enabled cuts in joined order. The Status column flags invalid clips. Preflight checks the entire export, including the actual game installation.</p>
 <ul>
-<li>Search by trick, surfer, map, file or settings. Search only filters the view. The <strong>On</strong> checkboxes determine what plays and renders.</li>
+<li>Search by trick, surfer, map, file or settings. Search only filters the view. The <strong>On</strong> checkboxes determine what plays and renders. If the active clip is hidden, the inspector marks it <strong>Hidden</strong> and the single-clip render button shows its number. Clear the search to see that row again.</li>
 <li>Ctrl-click or Shift-click rows. Drag a selection to insert it as a block, use the arrow buttons, or choose <strong>Duplicate</strong> to make independent copies. <strong>Edit selected</strong> can set speed, assign a map, apply a HUD preset or enable and disable a group.</li>
 <li><strong>Copy settings</strong> copies the current occurrence’s overrides. <strong>Paste settings</strong> merges them into selected cuts. Check the endpoints when pasting between recordings.</li>
 <li><strong>Play all</strong> follows enabled entries in playlist order. <strong>Loop</strong> repeats the playlist. Live playback waits for the first game frame on the next map. Loads add no movie time.</li>
@@ -407,7 +402,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <ol>
 <li>Select one or more cuts and choose <strong>Theme &amp; HUD → Design HUD &amp; presets</strong>. Drag the credit, speed and keypad over the offline view or enter their horizontal and vertical positions. Use <strong>Safe area</strong> to check the edges.</li>
 <li>Pick a theme, font, opacity and spacing. Each component’s <strong>Color</strong> overrides its usual color. <strong>Auto</strong> removes that override. Use <strong>Show before</strong> to compare the original and new layouts on the same shot.</li>
-<li>Choose <strong>Save preset</strong> to reuse the look, or <strong>Apply</strong> for the current selection. <strong>Edit selected → Apply HUD preset</strong> applies a saved look directly. The trick and surfer still come from each clip. Local presets live in <code>editor-data/hud-presets.json</code>.</li>
+<li><strong>Apply</strong> changes only the controls you edited for the current selection. Other settings keep their existing values or inheritance. <strong>Reset layout</strong> keeps your theme and visibility choices. <strong>Save preset</strong> stores the complete look. <strong>Edit selected → Apply HUD preset</strong> applies a saved look directly. The trick and surfer still come from each clip. Local presets live in <code>editor-data/hud-presets.json</code>.</li>
 <li>Check the result in <strong>Live SVR</strong> or <strong>Final preview</strong>. The designer estimates the layout. Font metrics, theme effects and the map image can differ in CS:S.</li>
 </ol>
 <p><img src="docs/images/hud.png" alt="HUD designer with separate credit, speed and keypad controls" /></p>
@@ -424,7 +419,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <p><img src="docs/images/camera.png" alt="Camera Z track for the second Appreciation cut" /></p>
 </section>
 <section id="defaults"><h2><span>07</span>Defaults</h2>
-<p>On either settings page, choose <strong>Save settings</strong> or press <strong>Ctrl+S</strong> to apply the controls. <strong>Restore TrickSurf defaults</strong> fills that page with the loaded TrickSurf profile and resets the page’s local preferences. Choose <strong>Save settings</strong> to apply the reset. If you changed an INI on disk, use <strong>SVR settings → Reload INIs</strong> to read the latest values.</p>
+<p>The two settings pages share the theme, credit visibility, speed visibility and source, key visibility and key size. A change to one of these controls appears on both pages. Choose <strong>Save settings</strong> or press <strong>Ctrl+S</strong> to apply the current page, including shared controls. A dot on the other page means it still has unsaved edits. Project Undo and Redo preserve unapplied settings. <strong>Restore TrickSurf defaults</strong> fills that page with the loaded TrickSurf profile and resets the page’s local preferences. Choose <strong>Save settings</strong> to apply the reset. If you changed an INI on disk, use <strong>SVR settings → Reload INIs</strong> to read the latest values.</p>
 <p>With a project open, return to <strong>Editor</strong> and save the project to keep its movie theme, HUD settings, size, sampling and encoding choices. Those settings travel in the <code>.svrproject</code>. A plain <code>.txt</code> playlist carries the cuts and their overrides, so its movie defaults come from the installation where you render it.</p>
 <p>Without an open project, <strong>Save settings</strong> remembers movie overrides for future sessions on this installation. Startup, looping, headless mode, the output folder and review behavior always stay local. Studio stores preferences and up to eight recent paths in <code>editor-data/preferences.json</code>.</p>
 <div class="table"><table>
@@ -484,7 +479,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 </tbody>
 </table></div>
 <p>If a pressed key keeps the same color after a theme change, check the <strong>Keys</strong> color in the HUD designer first, then the cut’s <strong>Accent</strong>, then <strong>Pressed · RGBA</strong> in <strong>Keys &amp; credits</strong>. The first explicit color wins. Set all three to <strong>Auto</strong> to follow the theme.</p>
-<p>For position, <strong>−100</strong> is left or top, <strong>0</strong> is centered and <strong>100</strong> is right or bottom. The HUD sketch shows example inputs. Check your own recording in Live CS:S for actual fonts and spacing. The font must be available inside Windows or Proton. Individual cut settings can override the movie defaults.</p>
+<p>For position, <strong>−100</strong> is left or top, <strong>0</strong> is centered and <strong>100</strong> is right or bottom. The HUD sketch shows example inputs. Check your own recording in Live CS:S for actual fonts and spacing. Install the font in Windows so CS:S can use it. Individual cut settings can override the movie defaults.</p>
 <p><img src="docs/images/settings.png" alt="SVR settings showing speed typography, colors and a HUD sketch with arrows" /></p>
 <h3 id="load-or-save-an-svr-profile">Load or save an SVR profile</h3>
 <ol>
@@ -497,7 +492,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <p><strong>Load backup</strong> opens a previous copy for review. Choose <strong>Save file</strong> to restore it and keep a backup of the version you are replacing. <strong>Reload file</strong> cancels those edits after confirmation.</p>
 <p>Try the two supplied profiles from <strong>Import INI → examples</strong>. <code>arrows-444.ini</code> uses classic arrows, bright green speed digits and all-keyframe H.264 4:4:4. <code>editing-dnxhr.ini</code> uses a keypad and DNxHR SQ. Both render at 720p60 with stereo AAC. Choose <strong>Reload INIs</strong> to return to installed values.</p>
 <h3 id="game-launch-and-commands">Game launch and commands</h3>
-<p>In <strong>Capture</strong>, <strong>Launch settings</strong> opens <code>data/games/cstrike_steam.ini</code>. Use <code>steam_path</code> relative to <code>steamapps</code> or <code>other_path</code> with an absolute Windows path. Under Proton use the <code>Z:</code> drive. Retain <code>-game cstrike</code>. Studio supplies the window size and sound flags in its session copy. The CS:GO and TF2 profiles apply only to the conventional launcher.</p>
+<p>In <strong>Capture</strong>, <strong>Launch settings</strong> opens <code>data/games/cstrike_steam.ini</code>. Use <code>steam_path</code> relative to <code>steamapps</code> or <code>other_path</code> with an absolute Windows path. Retain <code>-game cstrike</code>. Studio supplies the window size and sound flags in its session copy. The CS:GO and TF2 profiles apply only to the conventional launcher.</p>
 <p><strong>Start commands</strong> and <strong>End commands</strong> open <code>data/cfg/svr_movie_start_user.cfg</code> and <code>svr_movie_end_user.cfg</code>. Choose an <strong>SVR command</strong> and click <strong>Edit override</strong> to select its current value in the user file or insert the shipped value. You can also type trusted console commands directly, one per line. Saving creates a missing user file. <strong>View required commands</strong> shows the read-only SVR commands that run first. A fixed HDR scale runs last at startup. These files stay on this computer and can affect other SVR sessions. After changing them, reconnect Live CS:S and run a fresh preflight for any queued exports.</p>
 <h3 id="choose-an-output">Choose an output</h3>
 <p>Under <strong>SVR settings → Capture</strong>, set an output folder or leave it blank to choose each time. In <strong>Video &amp; audio</strong>, choose a format and click <strong>Save settings</strong>. Use a new filename in a writable folder.</p>
@@ -561,7 +556,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 </table></div>
 <p>Supersampling reduces a 1440p scene to 1080p and needs at least two samples. One sample disables motion blur. <strong>Exposure</strong> controls the shutter interval. <strong>Fade</strong> sets both clip edges unless a cut overrides it. The defaults use exposure <strong>0.32</strong>, a <strong>240 ms</strong> fade, <strong>CRF 13</strong> and the <strong>fast</strong> x264 preset. A higher CRF saves space at the cost of detail. Faster presets generally make larger files.</p>
 <p><strong>HDR scale</strong> in <strong>SVR settings → Capture</strong> controls brightness on HDR maps. <strong>Auto</strong> keeps the game’s behavior. CS:S can adapt to the light at different rates during a scrub and a continuous export. Set a fixed percentage for more consistent lighting. Compare <strong>50%</strong> with <strong>Auto</strong> and check darker maps before starting a batch. This project setting applies to Live CS:S and movies. The game installation keeps its own configuration.</p>
-<p>Frame rate, samples, exposure and fades update the live image. Changes to resolution, HDR scale, headless mode, fonts or HUD resources can restart a live game. Encoder quality applies on the next capture. Headless mode keeps the graphical client on a private Windows desktop or inside Gamescope on Linux. It still requires a GPU.</p>
+<p>Frame rate, samples, exposure and fades update the live image. Changes to resolution, HDR scale, headless mode, fonts or HUD resources can restart a live game. Encoder quality applies on the next capture. Headless mode keeps the graphical client on a private Windows desktop. It still requires a GPU.</p>
 <h3 id="preflight-and-batch-rendering">Preflight and batch rendering</h3>
 <p><strong>Render clip</strong> starts with one cut. <strong>Render playlist</strong> starts with the enabled queue in order. Both include unsaved edits. <strong>Batch</strong> lets you choose a folder and filename pattern in one step.</p>
 <div class="table"><table>
@@ -587,6 +582,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 </tbody>
 </table></div>
 <p>Use <code>.mov</code> for DNxHR. The template can use <code>{index}</code>, <code>{map}</code>, <code>{trick}</code>, <code>{player}</code> and <code>{file}</code>. The index counts output files from one. For groups, the first cut supplies the name. Review the expanded filenames before exporting.</p>
+<p>Switching output modes remembers each folder and filename while the dialog stays open. Clip numbers always refer to playlist rows, even when you render a single cut.</p>
 <p><strong>Preflight</strong> checks recordings, map availability, clip settings, the native frame schedule, output conflicts and the destination. Fix all reported issues. The summary shows free disk space, resolution, frame rate, samples, duration and total frames. Render time is an estimate from similar completed jobs. Allow room for the entire batch. Each new MP4 restarts frame rounding, so separate files can have a different total from one joined movie.</p>
 <p><strong>Render now</strong> starts the checked outputs. <strong>Add to queue</strong> saves them for later in <strong>Render queue</strong>. Keep Steam running and close other CS:S sessions before rendering. SVR installs the camera and required maps. Jobs run one at a time. The footer shows completed frames and the estimated time remaining. Map changes pause the counter.</p>
 <p><strong>Stop</strong> requests cancellation, including during <strong>Finalizing MP4</strong> or <strong>Finalizing MOV</strong>. <strong>Stop queue</strong> also pauses pending jobs. SVR publishes the final name only after encoding succeeds. Completed files stay in place. Choose <strong>Open movie</strong> to play a result or enable <strong>Review exports</strong> for a single cut.</p>
@@ -597,7 +593,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <h3 id="check-the-exact-output">Check the exact output</h3>
 <ol>
 <li>Choose <strong>Final preview</strong>, check the summary and click <strong>Render preview</strong> to close the live game and encode the current cut. Use this to inspect compression or precise frame timing. Moving map objects can differ between game sessions.</li>
-<li>In encoded review, <strong>Frame</strong> selects a zero-based output frame, including holds and fades. <strong>Tick</strong> follows the original recording. The HUD is already in the video. During <strong>Seeking</strong>, the decoder prioritizes your latest selection.</li>
+<li>In encoded review, <strong>Frame</strong> above the picture selects a zero-based output frame, including holds and fades. <strong>Tick</strong> follows the original recording. The HUD is already in the video. During <strong>Seeking</strong>, the decoder prioritizes your latest selection.</li>
 <li><strong>Render clip</strong> copies the unchanged reviewed file byte for byte. The editor verifies a temporary copy before publishing it to a new filename. Changing the output folder, looping or review options keeps the review available. Changes to the cut, recording, metadata or movie settings can require another capture. A multi-clip playlist always gets its own render.</li>
 <li>Choose <strong>Exit review</strong> or seek outside the cut to return to the source, then <strong>Live CS:S</strong> for game graphics. Save any preview you want to keep before making another. After closing the editor, old preview files in <code>editor-data/preview/</code> can be removed to free space.</li>
 </ol>
@@ -623,7 +619,7 @@ tsurf_compact_b04|replays/compact/run.replay|speed=1.25|hud_theme=mono|accent=#A
 <p>The optional downloader reads one trick page URL per line in UTF-8. Blank lines and comment lines starting with <code>#</code> are ignored. The example collects all distinct time and speed replays for two tricks. For a single run use <strong>Browse TrickSurf</strong> instead.</p>
 <pre><code class="language-powershell">.\editor-runtime\python.exe download_replays.py examples/trick-links.txt --output tricksurf-downloads
 </code></pre>
-<p>Add <code>--render tricks.mp4</code> on Windows to install required maps and the camera and render after a complete download. On Linux use <code>python3 download_replays.py examples/trick-links.txt</code> for download only. Open the resulting <code>tricksurf-downloads/playlist.txt</code> in the editor. A failed batch with playable entries saves <code>playlist.partial.txt</code> and leaves the previous complete list available.</p>
+<p>Add <code>--render tricks.mp4</code> on Windows to install required maps and the camera and render after a complete download. Open the resulting <code>tricksurf-downloads/playlist.txt</code> in the editor. A failed batch with playable entries saves <code>playlist.partial.txt</code> and leaves the previous complete list available.</p>
 <h3 id="per-clip-settings-reference">Per-clip settings reference</h3>
 <div class="table"><table>
 <thead>
@@ -845,7 +841,7 @@ tsurf_appreciation_b09|replays/appreciation/run.replay|start=300|end=369|camera=
 <tbody>
 <tr>
 <td>Cannot open the editor</td>
-<td>Extract the whole archive to a short writable path. Check the platform requirements under <a href="#start">Start</a>. On Linux check executable permissions and Python 3.14.</td>
+<td>Extract the whole archive to a short writable path. Check the platform requirements under <a href="#start">Start</a>. Start <strong>Edit-Replays.exe</strong> from the extracted folder.</td>
 </tr>
 <tr>
 <td>Stuck on Map sketch</td>
@@ -877,12 +873,14 @@ tsurf_appreciation_b09|replays/appreciation/run.replay|start=300|end=369|camera=
 </tr>
 <tr>
 <td>Help or video won’t open</td>
-<td>Open <code>START-HERE.html</code> directly in a browser. The written <a href="#tutorial">tutorial</a> covers all ten chapters. The MP4 ships with the app releases.</td>
+<td>Open <code>START-HERE.html</code> directly in a browser. The written <a href="#tutorial">tutorial</a> covers all 14 chapters. The MP4 ships with the app releases.</td>
 </tr>
 </tbody>
 </table></div>
 <p>When reporting a game update issue, include the Steam App 240 build ID and the separate ClientVersion from <code>cstrike/steam.inf</code>. The Studio 49 preview Proton capture checks used build <strong>27426680</strong> and client <strong>11345315</strong>.</p>
 <p><strong>Credits</strong> — Based on Crashfort’s Source Video Render v48. The tutorial features <em>Pink Ambulance</em> by <strong>prog</strong> on Appreciation by Lucy, with <em>End Credits</em> by <strong>Mason</strong> on Shimmer by scaz.zaf in the opening. See <a href="THIRD_PARTY.md">third-party notices</a> for component licenses.</p>
+<h3 id="linux-x64">Linux x64</h3>
+<p>Windows x64 is the supported target. The optional developer launcher runs the Windows game through Proton Experimental. The native Linux game cannot load the replay camera.</p>
 </section>
 <footer><span>TrickSurf SVR &nbsp; / &nbsp; 16 December 2026</span><a href="#top">Back to top ↑</a></footer>
 </main>

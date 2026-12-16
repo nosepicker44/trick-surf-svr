@@ -160,7 +160,7 @@ class WorkspaceController:
         self.previous, i, tick = source.pop()
         rows, tail, settings = self.previous
         window.playlist.replace_all([unpack(c) for c in rows], list(tail))
-        self.restore_options(dict(zip(PROJECT_KEYS, settings)))
+        self.restore_options(dict(zip(PROJECT_KEYS, settings)), preserve_drafts=True)
         self.edit_group = None
         window.playlist.rebuild(min(i, len(rows) - 1))
         window.playlist.seek(tick)
@@ -172,6 +172,25 @@ class WorkspaceController:
     def redo(self):
         self.restore_history(self.redo_stack, self.undo_stack)
 
+    def sync_settings_draft(self, source):
+        """Mirror the common HUD controls without applying either page's other edits."""
+        if not hasattr(self.window, 'svr'):  # Both forms are populated during construction.
+            return
+        defaults, svr = self.window.defaults, self.window.svr
+        changes = {}
+        for key, value in defaults.values().items():
+            if key in svr.fields:
+                other = svr.field_value(key)
+                if value != other:
+                    changes[key] = value if source is defaults else other
+        if changes:
+            target = svr if source is defaults else defaults
+            target.fill(changes)
+
+    def pending_settings(self):
+        forms = (('Defaults', self.window.defaults), ('SVR settings', self.window.svr))
+        return ' and '.join(name for name, page in forms if page.pending)
+
     def refresh_profile(self, values):
         # The viewport holds the same dict for its entire lifetime.
         self.profile.clear()
@@ -181,16 +200,22 @@ class WorkspaceController:
         self.window.update_movie_theme()
         self.window.update_mode()
 
-    def restore_options(self, values):
+    def restore_options(self, values, *, preserve_drafts=False):
         before = self.options.copy()
+        refresh = self.options
+        if preserve_drafts:
+            # Undo changes the applied movie settings. Leave newer input alone.
+            refresh = {
+                k: v for k, v in values.items() if before[k] != v and not self.window.svr.has_draft(k)
+            }
         self.options.update(values)
         self.window.session.settings_changed(before)
-        self.refresh_profile(self.options)
+        self.refresh_profile(refresh)
 
     def save_startup_mode(self, live):
         self.options.update(setup_done=True, auto_live=live)
         self.global_options.update(setup_done=True, auto_live=live)
-        self.window.defaults.fill(self.options)
+        self.window.defaults.fill({'auto_live': live})
         save_preferences(self.window)
 
     def reload_profile(self):
@@ -249,10 +274,20 @@ class WorkspaceController:
 
     def discard(self):
         window = self.window
+        choice = QMessageBox.StandardButton
+        pending = self.pending_settings()
+        if pending and QMessageBox.question(
+            window,
+            'Unapplied settings',
+            f'Discard unapplied changes in {pending}?\n'
+            'Choose Cancel to return and save settings first.',
+            choice.Discard | choice.Cancel,
+            choice.Cancel,
+        ) != choice.Discard:
+            return False
         if not self.dirty:
             self.clear_recovery()
             return True
-        choice = QMessageBox.StandardButton
         result = QMessageBox.question(
             window,
             'Unsaved edits',
@@ -655,7 +690,10 @@ class WorkspaceController:
         if movie_changed:
             window.playlist.apply()
         window.session.settings_changed(before)
-        window.message('Settings applied. Save the project to keep these edits.' if self.dirty else 'Settings saved.')
+        message = 'Settings applied. Save the project to keep these edits.' if self.dirty else 'Settings saved.'
+        if pending := self.pending_settings():
+            message += f' Unapplied changes remain in {pending}.'
+        window.message(message)
         save_preferences(window)
 
     def defaults_for(self, clip):

@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from tricksurf import config, core
-from tricksurf.ui.widgets import button, label, row
+from tricksurf.ui.widgets import button, label, resize_for_screen, row
 
 TITLES = {
     config.TRICKSURF_PROFILE: 'TrickSurf profile',
@@ -60,7 +60,7 @@ class ConfigFiles(QDialog):
         self.changed_files = set()
         self.preview = preview
         self.setWindowTitle('SVR configuration files' if name else 'Effective SVR profile')
-        self.resize(865, 640)
+        resize_for_screen(self, 865, 640)
         box = QVBoxLayout(self)
         box.setContentsMargins(19, 18, 19, 17)
         box.setSpacing(12)

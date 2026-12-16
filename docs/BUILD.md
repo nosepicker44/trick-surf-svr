@@ -4,7 +4,7 @@ These steps are for maintainers. To run a prebuilt app, open **START-HERE.html**
 
 ## 1. Build the Windows renderer
 
-Both app releases use the Windows x64 renderer for the Steam App 240 client. The Linux editor starts it through Proton. Building the renderer does not require a game installation.
+Windows x64 is the supported target. Studio uses the Windows x64 renderer for the Steam App 240 client. The optional Linux launcher starts that same Windows client through Proton. Building the renderer does not require a game installation.
 
 1. Open a Visual Studio 2026 x64 Developer Command Prompt with MSBuild, MSVC v145, the Windows SDK and `fxc.exe`.
 2. Extract the [FFmpeg 8.1 Windows x64 GPL shared build](https://github.com/BtbN/FFmpeg-Builds/releases) into `deps/ffmpeg/`. Check for headers in `include/`, `avcodec.lib`, `avformat.lib`, `avutil.lib` and `swresample.lib` in `lib/`, and their respective DLLs (majors 62, 62, 60 and 6) in `bin/`. See [build provenance](../licenses/FFmpeg-build.txt).
@@ -37,7 +37,7 @@ The packager copies the files in that manifest into `editor-runtime/` in the Win
 
 ### Linux package inputs
 
-Use x86-64 Linux, g++, zlib development headers, Python 3.14 and X11 or XWayland. PyAV requires a matching CPython wheel. In the same tree as the Windows build, run the following.
+This optional build supports developer checks. Use x86-64 Linux, g++, zlib development headers, Python 3.14 and X11 or XWayland. PyAV requires a matching CPython wheel. In the same tree as the Windows build, run the following.
 
 ```sh
 python3.14 -m pip install --target build/editor-linux PySide6-Essentials==6.10.2 av==16.1.0 numpy==2.5.5 srctools==2.7.0 attrs==26.1.0 typing_extensions==4.16.0 useful_types==0.2.1
@@ -46,6 +46,10 @@ python3.14 tools/build_editor.py --linux
 ```
 
 This builds `build/libsvr_preview.so` against the host C++ standard library. Live preview and capture additionally require the Windows CS:S client initialized through Proton Experimental. Install Gamescope for headless mode. Studio disables the Proton controller bus (`winebus.sys`) only for headless launches. The replay supplies all inputs and each job can exit without leaving a device helper running. See [setup](../START-HERE.html#start).
+
+1. Extract the **Linux tar.gz** to a writable directory. Open the **TrickSurf** folder and run **Edit-Replays** as an executable. The bundled Qt interface and decoder need system Python 3.14, zlib and X11 or XWayland.
+2. For live viewing and export, select **Proton Experimental** for CS:S in Steam, install the Windows version and start it once. Close the game and leave Steam running. The editor expects Steam under `~/.local/share/Steam` and a game library visible to the App 240 prefix.
+3. Install **Gamescope** with its headless backend or turn off **Headless** in **SVR settings** and save. Proton rendering is experimental. The native Linux game cannot load the Windows replay camera.
 
 ## 3. Regenerate the offline guide
 
@@ -68,7 +72,7 @@ After building the [native preview](#linux-package-inputs) and installing the [g
 python3.14 tools/check.py --editor
 ```
 
-This runs the two portable C++ tests, Python discovery and five offscreen Qt scripts. The runner uses `g++` or the compiler in `CXX`, adds `build/editor-linux` on Linux and stops at the first failed command. Omit `--editor` to skip the four Qt scripts. The separate queue and live game checks below require additional setup.
+This runs the two portable C++ tests, Python discovery and five offscreen Qt scripts. The runner uses `g++` or the compiler in `CXX`, adds `build/editor-linux` on Linux and stops at the first failed command. Omit `--editor` to skip the five Qt scripts. The separate queue and live game checks below require additional setup.
 
 To run a single suite or pass optional inputs, use the individual commands below.
 
@@ -135,13 +139,13 @@ Supply the original compressed BSPs, prepared offline cache and three-minute tut
 
 When replacing the movie, keep the chapter times in the [tutorial table](GUIDE.md#tutorial), `CHAPTER_SECONDS` in `tools/build_guide.py`, the poster, captions, duration and packaging digest in sync. Inspect the movie with `ffprobe -v error -show_chapters -show_streams docs/TrickSurf-SVR-Tutorial.mp4` in a release folder.
 
-The Windows and Linux releases share the same 15 cache folders. The following command works with either extracted app as the input.
+Build the Windows and source ZIPs with the prepared map assets. The following command works with an extracted app as the input.
 
 ```sh
-python3 tools/package.py --linux --maps-dir "/path/to/app/maps" --cache-dir "/path/to/app/editor-data/offline" --tutorial "/path/to/app/docs/TrickSurf-SVR-Tutorial.mp4"
+python3 tools/package.py --maps-dir "/path/to/app/maps" --cache-dir "/path/to/app/editor-data/offline" --tutorial "/path/to/app/docs/TrickSurf-SVR-Tutorial.mp4"
 ```
 
-The default paths are `maps/`, `editor-data/offline/` and `release-assets/TrickSurf-SVR-Tutorial.mp4`. Use [asset preparation](#offline-preview-and-blender-comparison) to generate the cache locally if needed. Omit `--linux` to build only the Windows and source ZIPs. On Windows, `publish.cmd` forwards the same options.
+The default paths are `maps/`, `editor-data/offline/` and `release-assets/TrickSurf-SVR-Tutorial.mp4`. Use [asset preparation](#offline-preview-and-blender-comparison) to generate the cache locally if needed. Add `--linux` after building both editor targets to stage all three archives, including the experimental Linux package. On Windows, `publish.cmd` forwards the same options.
 
 For each catalogued BSP the packager includes exactly `<stem>.bsp`, `manifest.json` and `content.zip` under `editor-data/offline/<stem>/`. It checks the BSP and content hashes, rejects incomplete caches and verifies the manifest against `offline_manifest_sha256` in the map catalog. The manifest hash uses UTF-8 and LF line endings. If an intentional cache update changes the hash, review the asset list and provenance before updating the catalog. Use a matching release cache to reproduce an older build. Packaging never downloads assets or copies the BSPSource runtime, user preferences, logs or other local files. It validates the staged archives before replacing the files in `dist/`.
 

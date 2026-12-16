@@ -229,8 +229,9 @@ class Setup(QWidget):
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
         intro = label(
-            'Choose Start offline to preview the bundled maps without Steam. For Live CS:S or export, '
-            'start Steam and close other CS:S sessions first. Studio installs the replay camera and required maps.',
+            'Start offline opens the bundled maps without Steam. Connect Live CS:S turns on automatic startup '
+            'for future replays. Change this in Defaults. For live viewing or export, start Steam and close '
+            'CS:S first. Studio installs the replay camera and required maps.',
             'caption',
         )
         intro.setWordWrap(True)
@@ -240,8 +241,8 @@ class Setup(QWidget):
         self.refresh_btn = button('Check again', self.refresh)
         box.addLayout(
             row(
-                button('Start offline', lambda: window.session.choose_start(False)),
-                button('Connect Live CS:S', lambda: window.session.choose_start(True), True),
+                button('Start offline', lambda: window.session.choose_start(False), True),
+                button('Connect Live CS:S', lambda: window.session.choose_start(True)),
                 self.offline_assets,
                 self.recover,
                 None,
@@ -262,7 +263,8 @@ class Setup(QWidget):
         lower = QVBoxLayout(panel)
         lower.setContentsMargins(0, 8, 0, 0)
         self.sessions = QComboBox()
-        self.sessions.setMinimumContentsLength(24)
+        self.sessions.setAccessibleName('Session log')
+        self.sessions.setMinimumContentsLength(12)
         self.sessions.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.sessions.currentIndexChanged.connect(self.show_session)
         session_bar = row(

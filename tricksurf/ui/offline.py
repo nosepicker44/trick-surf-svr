@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
 )
 
 from tricksurf import assets, core, scene
-from tricksurf.ui.widgets import Worker, button, label, row
+from tricksurf.ui.widgets import Worker, button, label, resize_for_screen, row
 
 
 class OfflinePreview:
@@ -152,11 +152,11 @@ class OfflineAssets(QDialog):
         self.busy = False
         self.stems = list(assets.STEMS)
         self.setWindowTitle('Offline assets  ·  TrickSurf')
-        self.resize(760, 628)
+        resize_for_screen(self, 760, 628)
         box = QVBoxLayout(self)
         box.addWidget(label('Offline assets', 'heading'))
         note = label(
-            'Windows and Linux releases include all 15 maps ready for offline preview. Verify checks the files '
+            'The app includes all 15 maps ready for offline preview. Verify checks the files '
             'without connecting to Steam. To restore a missing cache, extract the release again or prepare '
             'the maps from installed CS:S files. Preparation downloads BSPSource if needed.', 'caption')
         note.setWordWrap(True)

@@ -4,7 +4,7 @@ import json
 import math
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen, QPolygonF
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPolygonF, QRadialGradient
 from PySide6.QtWidgets import (
     QCheckBox,
     QColorDialog,
@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QInputDialog,
     QListWidget,
+    QScrollArea,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -23,7 +24,7 @@ from tricksurf import config, core
 from tricksurf.engine import BASE_LAYOUT
 from tricksurf.storage import save_json
 from tricksurf.themes import DEFAULT_THEME, THEMES, accent_color
-from tricksurf.ui.widgets import CENTER, KEYS, ThemePicker, button, label, row
+from tricksurf.ui.widgets import CENTER, KEYS, ThemePicker, button, label, resize_for_screen, row
 
 FONTS = ('Profile', 'Arial', 'Segoe UI', 'Verdana', 'Courier New')
 COMPONENTS = ('Credit', 'Speed', 'Keys')
@@ -57,6 +58,35 @@ def hud_colors(theme, rgb, profile, colors):
     return accent, ink
 
 
+def hud_inset(w, h, theme):
+    # The native compositor reserves 16 or 28 pixels per 900 output lines.
+    return min(w, h) / 900 * (16 if theme == 'classic' else 28)
+
+
+def feather(p, box, rx, ry):
+    """Soft backing keeps floating text legible on bright sky and ramps."""
+    gradient = QRadialGradient(0, 0, 1)
+    for radius in (0, .25, .5, .75, 1):
+        gradient.setColorAt(radius, QColor(0, 0, 0, round(158 * (1 - radius ** 2) ** 3)))
+    p.save()
+    p.translate(box.center())
+    p.scale(rx, ry)
+    p.fillRect(QRectF(-1, -1, 2, 2), gradient)
+    p.restore()
+
+
+def rounded_panel(p, box, radius, color):
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(color)
+    p.drawRoundedRect(box, radius, radius)
+
+
+def pressed_ink(fill):
+    # Match ProcState::input_draw_tricksurf, including saturated clip accents.
+    brightness = .2126 * fill.redF() + .7152 * fill.greenF() + .0722 * fill.blueF()
+    return QColor('#0d1a1a') if brightness > .5 else QColor('white')
+
+
 def paint_hud(p, w, h, info, profile, pose):
     """Offline preview and HUD designer. Live and encoded views always use native D2D."""
     layout = info.get('layout', BASE_LAYOUT)
@@ -68,11 +98,12 @@ def paint_hud(p, w, h, info, profile, pose):
     panel = QColor(25, 21, 16, 210) if theme == 'ember' else QColor(14, 19, 23, 210)
     p.save()
     p.setOpacity(layout[12] / 100)
-    unit = w / 1920
-    inset = unit * (16 if theme == 'classic' else 28)
+    inset = hud_inset(w, h, theme)
     # Keep typography legible in small offline panels.
-    base = max(0.46, unit)
+    base = max(.38, min(w, h) / 900)
     spacing = layout[13] / 100
+    classic, glass = theme == 'classic', theme == 'glacier'
+    mono, ember = theme == 'mono', theme == 'ember'
 
     def font(size, bold=True, speed=False):
         family = 'Arial' if not speed else profile.get('velo_font', 'Arial')
@@ -107,24 +138,37 @@ def paint_hud(p, w, h, info, profile, pose):
         k = VISIBLE[i]
         return info[k] == 1 or (info[k] < 0 and profile.get(k, '1') == '1')
 
-    if enabled(0):
+    def credit():
         s = base * layout[9] / 100
-        font(23 * s, theme != 'mono')
         title = info['title']
-        player = info['player']
-        width = min(
-            760 * s,
-            max(p.fontMetrics().horizontalAdvance(title), p.fontMetrics().horizontalAdvance(player)) + 32 * s,
-        )
-        box = position(0, width, (58 if player else 36) * s)
-        title = p.fontMetrics().elidedText(title, Qt.TextElideMode.ElideRight, max(1, int(box.width() - 6)))
-        if theme in ('classic', 'ember'):
-            p.fillRect(box, panel)
-        text(QRectF(box.x(), box.y(), box.width(), 32 * s), title, ink[0])
-        if player:
-            font(16 * s, False)
-            name = p.fontMetrics().elidedText('by ' + player, Qt.TextElideMode.ElideRight, int(box.width()))
-            text(QRectF(box.x(), box.y() + 29 * s, box.width(), 22 * s), name, accent)
+        name = 'by ' + info['player'] if info['player'] else ''
+        limit = max(1, int(min(760 * s, w - 2 * inset - 24 * s)))
+        font((23 if glass else 19 if ember else 22) * s, not mono)
+        title_font = p.font()
+        title = p.fontMetrics().elidedText(title, Qt.TextElideMode.ElideRight, limit)
+        tw, th = p.fontMetrics().horizontalAdvance(title), p.fontMetrics().height()
+        font((14 if glass or mono else 16) * s, False)
+        name = p.fontMetrics().elidedText(name, Qt.TextElideMode.ElideRight, limit)
+        nw, nh = p.fontMetrics().horizontalAdvance(name), p.fontMetrics().height() if name else 0
+        gap = 5 * s
+        inline = ember and name and (len(title) + len(name) + 1) * 12 * s < limit and tw + gap + nw <= limit
+        width, height = (tw + gap + nw, th) if inline else (max(tw, nw), th + nh)
+        box = position(0, width + 24 * s, height + 8 * s)
+        if classic or ember:
+            rounded_panel(p, box, (12 if ember else 4) * s, panel)
+        else:
+            feather(p, box, box.width() + 110 * s, box.height() + 63 * s)
+        x, y = box.center().x(), box.y() + 4 * s
+        if name:
+            byline = QRectF(x + width / 2 - nw, y, nw, th) if inline else QRectF(x - nw / 2, y + th, nw, nh)
+            text(byline, name, ink[0] if glass or mono else accent)
+            if (glass or mono) and min(byline.left(), w - byline.right()) >= 31 * s:
+                rule = (21 if glass else 11) * s
+                for edge in (byline.left() - 10 * s - rule, byline.right() + 10 * s):
+                    p.fillRect(QRectF(edge, byline.center().y(), rule, max(1, 1.25 * s)), accent)
+        p.setFont(title_font)
+        text(QRectF(x - width / 2, y, tw if inline else width, th), title, ink[0])
+
     if enabled(1):
         s = base * layout[10] / 100
         v = pose.velocity
@@ -133,17 +177,19 @@ def paint_hud(p, w, h, info, profile, pose):
         digits = str(int(speed + .5))
         badge = profile.get('velo_style', 'tricksurf') == 'tricksurf'
         size = int(profile.get('velo_font_size', 28)) * s
-        if badge and theme != 'classic':
+        if badge and not classic:
             size *= 1.16
         font(size, speed=True)
         fm = p.fontMetrics()
-        width = max(fm.horizontalAdvance(digits), fm.horizontalAdvance('0000'))
+        width = max(fm.horizontalAdvance(digits), fm.horizontalAdvance('000' if badge and classic else '0000'))
         gap = (size * .22 * spacing + size) if badge else 0
-        pad = size * .38 if badge and theme in ('classic', 'ember') else 0
-        mark = 22 * s if badge and theme == 'glacier' else 0
+        pad = size * .38 if badge and (classic or ember) else 0
+        mark = 22 * s if badge and glass else 0
         box = position(1, width + gap + pad * 2 + mark, fm.height() + pad)
         if pad:
-            p.fillRect(box, panel)
+            rounded_panel(p, box, (4 if classic else 9) * s, panel)
+        elif badge:
+            feather(p, box, box.width() * 1.35, box.height() + 62 * s)
         if mark:
             p.setPen(QPen(accent, max(1., 3 * s)))
             for i in (2, 8):
@@ -162,8 +208,9 @@ def paint_hud(p, w, h, info, profile, pose):
         if border:
             p.strokePath(path, QPen(outline, border))
         if badge:
-            font(size * .48, speed=True)
-            text(QRectF(box.right() - pad - size, box.y(), size, box.height()), 'u/s', accent)
+            font(size * (.54 if classic else .42), speed=True)
+            unit_ink = QColor('#c7d1d6') if classic else accent
+            text(QRectF(box.right() - pad - size, box.y(), size, box.height()), 'u/s', unit_ink)
     if enabled(2):
         s = min(
             base * layout[11] / 100 * int(profile.get('input_scale', 100)) / 100,
@@ -189,18 +236,42 @@ def paint_hud(p, w, h, info, profile, pose):
             for i, (name, bit) in enumerate((('JUMP', 2), ('DUCK', 4))):
                 text(QRectF(0, 140 + 24 * i, 176, 26), name, ink[2] if pose.buttons & bit else idle)
             p.restore()
+        else:
+            kw, kh = (52, 27) if classic else (49, 25)
+            gap = (4 if classic else 1 if glass else 3) * spacing
+            pad = 4 if glass else 0
+            bw, bh = 3 * kw + 2 * (gap + pad), 3 * kh + 2 * (gap + pad)
+            box = position(2, bw * s, bh * s)
+            if glass:
+                rounded_panel(p, box, 9 * s, QColor(9, 19, 31, 196))
+            elif mono:
+                feather(p, box, 1.18 * box.width(), 1.62 * box.height())
+            # Scale the labels with the tiles, even below a five-pixel font.
+            p.save()
+            p.translate(box.topLeft())
+            p.scale(s, s)
+            font(16 if classic else 14)
+            widest = p.fontMetrics().horizontalAdvance('+right')
+            if widest > kw - 2:
+                key_font = p.font()
+                key_font.setStretch(int(100 * (kw - 2) / widest))
+                p.setFont(key_font)
+            if glass or mono:
+                for n in (1, 2):
+                    y = pad + n * (kh + gap) - gap
+                    p.fillRect(QRectF(pad + 5, y, bw - 2 * pad - 10, 1), QColor(255, 255, 255, 36 if glass else 74))
+            pressed = pressed_ink(ink[2])
+            radius = 5 if glass else 2 if mono else 4
+            for i, (name, bit) in enumerate(KEYS):
+                tile = QRectF(pad + i % 3 * (kw + gap), pad + i // 3 * (kh + gap), kw, kh)
+                active = bool(pose.buttons & bit)
+                if active or classic or ember:
+                    rounded_panel(p, tile, radius, ink[2] if active else panel)
+                p.setPen(pressed if active else idle)
+                p.drawText(tile, CENTER, name)
             p.restore()
-            return boxes
-        font(14 * s)
-        gap = 3 * spacing
-        box = position(2, (150 + 2 * gap) * s, (78 + 2 * gap) * s)
-        for i, (name, bit) in enumerate(KEYS):
-            tile = QRectF(box.x() + i % 3 * (50 + gap) * s, box.y() + i // 3 * (26 + gap) * s, 50 * s, 26 * s)
-            active = bool(pose.buttons & bit)
-            if active or theme != 'mono':
-                p.fillRect(tile, ink[2] if active else panel)
-            pressed = QColor('#101921') if ink[2].lightness() > 126 else QColor('white')
-            text(tile, name, pressed if active else idle)
+    if enabled(0):
+        credit()
     p.restore()
     return boxes
 
@@ -233,7 +304,7 @@ class Canvas(QWidget):
         if d.guides.isChecked():
             p.setPen(QPen(QColor('#88d0efff'), 1, Qt.PenStyle.DashLine))
             theme = info['hud_theme'] or d.window.workspace.options['theme']
-            inset = w * (16 if theme == 'classic' else 28) / 1920
+            inset = hud_inset(w, h, theme)
             p.drawRect(QRectF(inset, inset, w - 2 * inset, h - 2 * inset))
             p.drawLine(w // 2, 0, w // 2, h)
             p.drawLine(0, h // 2, w, h // 2)
@@ -259,7 +330,7 @@ class Canvas(QWidget):
             return
         i, offset, size = self.drag
         loc = event.position() - offset
-        inset = self.width() * (16 if self.designer.theme.currentData() == 'classic' else 28) / 1920
+        inset = hud_inset(self.width(), self.height(), self.designer.theme.currentData())
         for k, v, extent in [
             (i * 2, loc.x(), self.width() - size.width()),
             (i * 2 + 1, loc.y(), self.height() - size.height()),
@@ -300,11 +371,20 @@ class Designer(QDialog):
         self.original = window.playlist.rec.info.copy()
         self.path = window.workspace.data_dir / 'hud-presets.json'
         self.presets = read_presets(self.path)
-        root = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        outer.addWidget(self.scroll)
+        body = QWidget()
+        root = QVBoxLayout(body)
+        root.setContentsMargins(0, 0, 0, 0)
+        self.scroll.setWidget(body)
         self.guides = QCheckBox('Safe area')
         self.guides.setChecked(True)
         self.compare = QCheckBox('Show before')
         self.presets_box = QComboBox()
+        self.presets_box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.presets_box.setMinimumContentsLength(20)
         self.presets_box.addItems(['Presets…', *sorted(self.presets)])
         root.addLayout(
             row(self.presets_box, button('Save preset…', self.save_preset), None, self.compare, self.guides)
@@ -350,17 +430,23 @@ class Designer(QDialog):
         ):
             signal.connect(lambda *_: self.canvas.update())
         self.fill(self.original)
+        self.initial = self.overrides()
+        self.explicit_preset = False
         self.presets_box.activated.connect(self.restore_preset)
         self.feedback = label('', 'error')
-        root.addWidget(self.feedback)
-        root.addLayout(
+        self.feedback.setWordWrap(True)
+        self.feedback.hide()
+        outer.addWidget(self.feedback)
+        outer.addLayout(
             row(
-                button('Reset layout', lambda: self.fill(dict(self.original, layout=BASE_LAYOUT))),
+                button('Reset layout', lambda: self.fill_layout(BASE_LAYOUT)),
                 None,
                 button('Cancel', self.reject),
-                button(f'Apply to {len(window.playlist.selected_rows())} selected', self.accept, True),
+                button(f'Apply to {len(window.playlist.selected_rows())} selected', self.submit, True),
             )
         )
+        # Keep the actions visible even on a small display with Windows scaling.
+        resize_for_screen(self, body.sizeHint().width() + 36, body.sizeHint().height() + 64)
 
     def number(self, k, lo, hi):
         box = QSpinBox()
@@ -372,15 +458,18 @@ class Designer(QDialog):
         return box
 
     def fill(self, info):
-        values = info['layout']
+        self.fill_layout(info['layout'])
         self.accent = info['accent']
         self.theme.setValue(info['hud_theme'] or self.window.workspace.options['theme'])
+        for i, k in enumerate(VISIBLE):
+            self.visible[i].setChecked(info[k] == 1 or info[k] < 0 and self.window.workspace.profile.get(k, '1') == '1')
+
+    def fill_layout(self, values):
         self.font_box.setCurrentIndex(values[14])
         for k, field in self.fields.items():
             field.setValue(values[k])
-        for i, k in enumerate(VISIBLE):
-            self.set_color(i, values[6 + i])
-            self.visible[i].setChecked(info[k] == 1 or info[k] < 0 and self.window.workspace.profile.get(k, '1') == '1')
+        for i, color in enumerate(values[6:9]):
+            self.set_color(i, color)
 
     def pick(self, i):
         _, ink = hud_colors(self.theme.currentData(), self.accent, self.window.workspace.profile, self.colors)
@@ -410,6 +499,7 @@ class Designer(QDialog):
         )
 
     def overrides(self):
+        """A saved preset is a complete look, including effective profile choices."""
         info = self.effective()
         return dict(
             hud_theme=info['hud_theme'],
@@ -417,6 +507,49 @@ class Designer(QDialog):
             hud_layout=','.join(map(str, info['layout'])),
             **{k: str(info[k]) for k in VISIBLE},
         )
+
+    def apply_selection(self):
+        playlist = self.window.playlist
+        values = self.overrides()
+        if self.explicit_preset:
+            playlist.bulk_options(values)
+            return
+        changes = {k: v for k, v in values.items() if v != self.initial[k]}
+        if not changes:
+            return
+        rows = playlist.selected_rows()
+        if 'hud_layout' not in changes or len(rows) == 1:
+            playlist.bulk_options(changes, rows)
+            return
+
+        # The playlist stores all layout fields together. Merge only edited
+        # indices into each cut's effective layout, including file defaults.
+        layout = self.effective()['layout']
+        edited = [i for i, value in enumerate(layout) if value != self.original['layout'][i]]
+        updates = []
+        for row_index in rows:
+            clip = playlist.clips[row_index]
+            inspection = playlist.inspections.inspect(clip)
+            if inspection.problem:
+                raise ValueError(f'Clip {row_index + 1} — {inspection.problem}')
+            current = inspection.info['layout'].copy()
+            for i in edited:
+                current[i] = layout[i]
+            updates.append((clip, ','.join(map(str, current))))
+        # Only mutate after every recording was read, as a single undo step.
+        for clip, merged in updates:
+            clip.options.update(changes, hud_layout=merged)
+        self.window.workspace.changed()
+        playlist.reselect()
+
+    def submit(self):
+        try:
+            self.apply_selection()
+        except (OSError, ValueError) as exc:
+            self.feedback.setText(str(exc))
+            self.feedback.show()
+            return
+        self.accept()
 
     def save_preset(self):
         name, ok = QInputDialog.getText(self, 'Save HUD preset', 'Preset name')
@@ -429,20 +562,26 @@ class Designer(QDialog):
             if name not in self.presets:
                 self.presets_box.addItem(name)
             self.presets[name] = values
-            self.presets_box.setCurrentText(name)
+            self.feedback.hide()
         except (OSError, ValueError) as exc:
             self.feedback.setText(str(exc))
+            self.feedback.show()
 
     def restore_preset(self, index):
+        self.feedback.hide()
         if not index:
+            self.fill(self.original)
+            self.explicit_preset = False
             return
         try:
-            values = self.presets[self.presets_box.currentText()]
+            values = self.presets[self.presets_box.itemText(index)]
             c = self.window.playlist.clip
             self.fill(core.Recording(core.Clip(c.map, c.file, c.options | preset_values(values, c))).info)
+            self.explicit_preset = True
             self.compare.setChecked(False)
         except (OSError, ValueError, TypeError) as exc:
             self.feedback.setText(str(exc))
+            self.feedback.show()
 
 
 class KeyGraph(QWidget):
@@ -539,7 +678,7 @@ class Curves(QDialog):
     def __init__(self, window):
         super().__init__(window)
         self.setWindowTitle('Camera and timing')
-        self.resize(650, 525)
+        resize_for_screen(self, 650, 525)
         self.window = window
         self.curves = {k: dict(window.playlist.rec.info[k]) for k in self.TYPES}
         self.camera = QComboBox()
@@ -685,8 +824,7 @@ def design(self):
         return
     try:
         dialog = Designer(self)
-        if dialog.exec():
-            self.playlist.bulk_options(dialog.overrides())
+        dialog.exec()
         dialog.deleteLater()
     except (OSError, ValueError) as exc:
         self.fail(exc)
