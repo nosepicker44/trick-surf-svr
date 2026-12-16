@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from urllib.error import HTTPError
 
-import download_replays as downloader
+from tricksurf import downloads as downloader
 
 
 class SampleApi:
@@ -171,7 +171,7 @@ class TrafficTests(unittest.TestCase):
         self.responses = []
         self.api = downloader.Api(self.cache)
         for target, func in [('time.time', lambda: self.clock), ('time.sleep', self.advance), ('urlopen', self.respond)]:
-            hook = patch('download_replays.' + target, side_effect=func)
+            hook = patch('tricksurf.downloads.' + target, side_effect=func)
             hook.start()
             self.addCleanup(hook.stop)
 
@@ -193,7 +193,7 @@ class TrafficTests(unittest.TestCase):
         return io.BytesIO(json.dumps(self.fixture.json(path)).encode())
 
     def test_browse_and_repeat_across_processes(self):
-        from editor_core import Library
+        from tricksurf.core import Library
         for _ in range(2):
             library = Library(downloader.Api(self.cache))
             library.fetch_maps()

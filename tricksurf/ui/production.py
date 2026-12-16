@@ -23,13 +23,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-import editor_engine as engine
-import editor_config as config
-from editor_jobs import GROUPED, JOINED, SEPARATE, Journal, now, plan, recover_output
-from editor_pages import save_preferences
-from editor_playlist import duration
-from editor_setup import Setup
-from editor_widgets import Worker, button, label, row
+from tricksurf import engine, config
+from tricksurf.jobs import GROUPED, JOINED, SEPARATE, Journal, now, plan, recover_output
+from tricksurf.ui.pages import save_preferences
+from tricksurf.ui.playlist import duration
+from tricksurf.ui.setup import Setup
+from tricksurf.ui.widgets import Worker, button, label, row
 
 
 class Jobs(QWidget):

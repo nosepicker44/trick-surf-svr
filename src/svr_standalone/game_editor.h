@@ -1,5 +1,5 @@
 // Private desktop protocol. The editor creates a fresh, sized file for each
-// session. One writer per cache line. See editor_engine.py for the peer.
+// session. One writer per cache line. See tricksurf/engine.py for the peer.
 struct EditorControl
 {
     UINT32 magic, live;

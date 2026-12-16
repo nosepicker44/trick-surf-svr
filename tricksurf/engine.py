@@ -11,10 +11,8 @@ import tempfile
 import threading
 import time
 
-import editor_core as core
-from editor_project import save_json, file_stamp, input_stamps
-import editor_config as config
-from editor_config import MODES, PRESETS as PRESETS, profile
+from tricksurf import config, core
+from tricksurf.storage import file_stamp, input_stamps, save_json
 
 CONTROL = 192
 MAGIC = 0x32525653
@@ -189,7 +187,7 @@ def stage(folder, options):
     game_file = core.RUNTIME / 'data' / config.GAME_FILE
     lines = game_file.read_text(encoding='utf-8-sig').splitlines()
     args = config.parse_ini('\n'.join(lines), strict=False).get('args', '-game cstrike')
-    w, h, _ = MODES[options['size']]
+    w, h, _ = config.MODES[options['size']]
     args = config.game_args(args, w, h, options.get('audio_enabled', False))
     lines = [line for line in lines if line.partition('=')[0].strip().lower() != 'args']
     (games / game_file.name).write_text('\n'.join([*lines, 'args=' + args]) + '\n', encoding='utf-8')
@@ -225,7 +223,7 @@ def command(folder, game, movie, control, settings):
         # Replays supply the inputs. Polling controllers in headless Gamescope can
         # leave a winedevice process behind after every independent queue job.
         env['WINEDLLOVERRIDES'] += ';winebus.sys='
-        w, h, _ = MODES[settings['size']]
+        w, h, _ = config.MODES[settings['size']]
         args = ['gamescope', '--backend', 'headless', '-W', str(w), '-H', str(h), '-w', str(w), '-h', str(h), '--', *args]
     return args, env
 
@@ -296,7 +294,7 @@ class Engine:
                 utc=stamp,
                 output=str(self.movie or 'Live preview'),
                 job_id=self.job_id,
-                profile=profile(self.settings),
+                profile=config.profile(self.settings),
                 resolution=self.settings['size'],
                 hdr_percent=self.settings.get('hdr_percent', 0),
             )
@@ -351,7 +349,7 @@ class Engine:
 
     def capture(self, folder, report):
         report('Checking recordings and CS:S…')
-        from editor_jobs import Inspector, scan
+        from tricksurf.jobs import Inspector, scan
 
         inspected = scan(self.clips, self.settings['fps'], Inspector(), self.cancel)
         if not inspected or self.cancel.is_set():

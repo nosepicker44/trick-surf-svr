@@ -16,18 +16,11 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-import editor_core as core
-import editor_config as config
-import editor_pages as pages
-from editor_engine import profile
-from editor_project import (
-    PROJECT_KEYS,
-    file_stamp,
-    load_project,
-    merge_defaults,
-    save_project,
-)
-from editor_widgets import button, label, row
+from tricksurf import core, config
+from tricksurf.project import PROJECT_KEYS, load_project, merge_defaults, save_project
+from tricksurf.storage import file_stamp, save_bytes
+from tricksurf.ui import pages
+from tricksurf.ui.widgets import button, label, row
 
 REPLAY_FILTER = 'TrickSurf recordings (*.replay *.gz);;All files (*)'
 
@@ -175,7 +168,7 @@ class Workspace:
             self.stop_job()
             self.view.picture = None
         self.profile.clear()
-        self.profile.update({k: str(v) for k, v in profile(self.options).items()})
+        self.profile.update({k: str(v) for k, v in config.profile(self.options).items()})
         self.defaults.fill(self.options)
         self.svr.fill(self.options)
         self.mode.setText(
@@ -591,7 +584,7 @@ class Workspace:
                 path.resolve() == Path(str(c.file) + '.ini').resolve() for c in self.clips
             ):
                 raise ValueError('Use Update file defaults to modify a recording’s own settings.')
-            core.downloads.save(path, ('\n'.join(self.clip.pairs()) + '\n').encode())
+            save_bytes(path, ('\n'.join(self.clip.pairs()) + '\n').encode())
             self.message('Exported overrides  ·  ' + str(path))
         except (ValueError, OSError) as exc:
             self.fail(exc)

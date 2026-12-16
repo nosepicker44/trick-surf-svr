@@ -8,6 +8,8 @@ import stat
 import tempfile
 import uuid
 
+from tricksurf.storage import publish_new
+
 PROFILE_FILES = ('profiles/default.ini', 'profiles/tricksurf.ini')
 GAME_FILE = 'games/cstrike_steam.ini'
 OTHER_GAMES = ('games/csgo_steam.ini', 'games/tf2_steam.ini')
@@ -592,8 +594,6 @@ def save_file(path, content, expected):
         if original_bytes(path) != expected or path.is_symlink():
             raise ValueError(f'{path.name} changed during save. Reopen the file.')
         if expected is None:
-            from editor_project import publish_new
-
             publish_new(stage, path)
         else:
             os.replace(stage, path)

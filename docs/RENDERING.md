@@ -174,7 +174,7 @@ Glacier, Mono and Ember reserve four speed digits to keep the units steady. Key 
 | Velocity, bottom left | `velo_enabled`, `velo_font_size` and `velo_fps` control visibility, size and update rate. `velo_length` accepts `xy` (horizontal), `z` (vertical) or `xyz` (3D). |
 | Showkeys, bottom right | `input_enabled`, `input_scale`, `input_active_color` and `input_inactive_color` control the keypad. The rows are **+left · W · +right**, **A · S · D**, and **Walk · Duck · Jump**. |
 
-![Rendered speed, title and key treatments for the four themes](themes.jpg)
+![Rendered speed, title and key treatments for the four themes](images/themes.jpg)
 
 For the keypad, set `input_scale` to 50–500 percent. For speed, use `velo_font_size` from 16 to 192. Position either with `input_align` or `velo_align` using X and Y from −100 (left or top) to 100 (right or bottom). Traditional demo profiles can keep `input_style=arrows` and `velo_style=classic`.
 
@@ -185,7 +185,7 @@ The Duck tile follows the recorded key. The camera follows the physical crouch s
 | Symptom | What to check |
 | --- | --- |
 | The launcher prints its usage line | Start it from the folder containing the executable and `data/`. Check the playlist path, the argument order and that the output is a new `.mp4` or `.mov` in an existing folder. Quote shell arguments containing spaces. |
-| The game updated and capture fails | Compare the separate App 240 build and ClientVersion in the launcher log to the [verification record](../TRICKSURF_PLAN.md). Check that the launcher and DLLs came from the same ZIP. |
+| The game updated and capture fails | Compare the separate App 240 build and ClientVersion in the launcher log to the [verification record](VERIFICATION.md). Check that the launcher and DLLs came from the same ZIP. |
 | A clip setting seems to persist | Check for a file ending in `.replay.ini` next to the recording. Use `auto` on the playlist line to ignore a single saved setting. |
 | A map or replay fails preflight | Open `data/svr_log.txt` for the playlist line and reason. Check the installed BSP stem and resolve the replay path from the playlist's folder. |
 | Windows reports that the manual PowerShell camera installer is unsigned | Open Properties on the downloaded ZIP, select **Unblock** if Windows offers it, and extract it again before running the command. |

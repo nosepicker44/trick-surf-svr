@@ -26,7 +26,7 @@
 
 A green check for the renderer confirms prerequisites. Try a short export to test the complete game and encoder path. Under Linux the graphics test inspects the Vulkan device, and the game runs through Proton.
 
-![Home with recent files and bundled projects](home.png)
+![Home with recent files and bundled projects](images/home.png)
 
 ## First render
 
@@ -99,7 +99,7 @@ The **Map sketch** uses local geometry while the game starts. **Live SVR** means
 
 The initial view can land past a black opening fade. **Play** still starts at the beginning until you seek. Turn **Fades** off to see through dark endpoints while trimming. The exported fades stay intact. Scrubbing outside your cut shows the source pose without transitions.
 
-![Live SVR at tick 50 of the bundled camera and timing project](editor.png)
+![Live SVR at tick 50 of the bundled camera and timing project](images/editor.png)
 
 ### Cut on the speed graph
 
@@ -156,7 +156,7 @@ Select the exact playlist entry first. You can use the same file twice with diff
 
 **Theme & HUD** controls the trick title, surfer, credit visibility, speed display, keys and accent. Choose **Glacier** for ice blue, **Mono** for white, **Ember** for amber or **Classic** for mint. Pick a color swatch or enter a hex value such as `#A6FFBD`. Check the result on **Live SVR** while dragging the graph.
 
-![The same Dust II HUD in Glacier, Mono, Ember and Classic order](themes.jpg)
+![The same Dust II HUD in Glacier, Mono, Ember and Classic order](images/themes.jpg)
 
 **Clean footage** — Set **Show credit**, **Show speed** and **Show keys** to **Hide** for one cut. Use [Defaults](#defaults) for the whole movie. Speed always reflects recorded movement, even during slow motion. Turning and strafing have separate indicators. The camera can remain crouched after Duck is released when a ramp blocks standing up.
 
@@ -167,7 +167,7 @@ Select the exact playlist entry first. You can use the same file twice with diff
 3. Choose **Save preset** to reuse the look, or **Apply** for the current selection. **Edit selected → Apply HUD preset** applies a saved look directly. The trick and surfer still come from each clip. Local presets live in `editor-data/hud-presets.json`.
 4. Check the result in **Live SVR** or **Final preview**. The designer estimates the layout. Font metrics, theme effects and the map image can differ in CS:S.
 
-![HUD designer with separate credit, speed and keypad controls](hud.png)
+![HUD designer with separate credit, speed and keypad controls](images/hud.png)
 
 ### Animate a cut
 
@@ -178,7 +178,7 @@ Choose **Playback → Camera, speed & freezes**. Pick a track, choose a source t
 - **Freeze** holds a scene at the chosen tick for the specified milliseconds. Fades continue. An endpoint hold only holds the replay pose, so moving props can still animate.
 - Keep **Replay camera** for the recorded path. **Cinematic** adds offsets to the recorded position in map coordinates and to the camera pitch and yaw. Check the entire move in Live CS:S. An offset can take the viewpoint through a wall.
 
-![Speed ramp on the first example cut](curves.png)
+![Speed ramp on the first example cut](images/curves.png)
 
 ## Defaults
 
@@ -206,7 +206,7 @@ Use **Ctrl+F** to find a setting by its label or INI key. Try `video_fps`, `velo
 
 For position, **−100** is left or top, **0** is centered and **100** is right or bottom. The HUD sketch shows example inputs. Check your own recording in Live CS:S for actual fonts and spacing. The font must be available inside Windows or Proton. Individual cut settings can override the movie defaults.
 
-![SVR settings showing speed typography, colors and a HUD sketch with arrows](settings.png)
+![SVR settings showing speed typography, colors and a HUD sketch with arrows](images/settings.png)
 
 ### Load or save an SVR profile
 
@@ -280,7 +280,7 @@ Queued jobs keep a snapshot of the cuts and settings. Keep their input files acc
 3. **Render clip** copies the unchanged reviewed file byte for byte. The editor verifies a temporary copy before publishing it to a new filename. Changing the output folder, looping or review options keeps the review available. Changes to the cut, recording, metadata or movie settings can require another capture. A multi-clip playlist always gets its own render.
 4. Choose **Exit review** or seek outside the cut to return to the source, then **Live CS:S** for game graphics. Save any preview you want to keep before making another. After closing the editor, old preview files in `editor-data/preview/` can be removed to free space.
 
-![Reviewing the encoded frame with separate Tick and Frame controls](review.png)
+![Reviewing the encoded frame with separate Tick and Frame controls](images/review.png)
 
 ## Advanced
 

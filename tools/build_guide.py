@@ -38,7 +38,7 @@ def tutorial(body, include_video):
         raise ValueError('Tutorial timestamps do not match the chaptered MP4.')
     if include_video:
         intro = (f'<video controls playsinline preload="metadata" src="{VIDEO}" '
-                 'poster="docs/concrete.png" aria-label="Replay to MP4, Windows walkthrough"></video>'
+                 'poster="docs/images/concrete.png" aria-label="Replay to MP4, Windows walkthrough"></video>'
                  f'<p class="caption">Select a time below to play that chapter or '
                  f'<a href="{VIDEO}">open the original MP4</a>.</p>')
     else:

@@ -17,14 +17,10 @@ from PySide6.QtGui import QTextCursor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
-import editor_config as config
-import editor_core as core
-import editor_engine as engine
-import editor_pages
-import editor_scene
-import editor_session
-from editor_config_files import ConfigFiles
-from replay_editor import Editor, STYLE
+from tricksurf import config, core, engine, scene
+from tricksurf.ui import pages, session
+from tricksurf.ui.app import Editor, STYLE
+from tricksurf.ui.config_files import ConfigFiles
 
 
 def change_file(dialog, text):
@@ -50,10 +46,10 @@ def check(root):
     prefs.parent.mkdir()
     prefs.write_text(json.dumps(dict(engine.DEFAULTS, crf=17, auto_live=False, setup_done=True)))
     # All file writes go to this temporary tree, including defaults and backups.
-    editor_pages.SETTINGS = prefs
-    editor_session.DATA = prefs.parent
+    pages.SETTINGS = prefs
+    session.DATA = prefs.parent
     core.RUNTIME = runtime
-    editor_scene.find_game = lambda: (_ for _ in ()).throw(ValueError('offline'))
+    scene.find_game = lambda: (_ for _ in ()).throw(ValueError('offline'))
     w = Editor()
     w.resize(1280, 720)
     w.show()
@@ -110,7 +106,7 @@ def check(root):
     assert saved['profile_overrides'] == 1 and saved['fps'] == 77 and 'audio_enabled' not in saved
     assert trick.read_bytes() == original_bytes and not list(data.rglob('*.bak'))
     active = s.values()
-    assert editor_pages.read_preferences()[0] == w.options
+    assert pages.read_preferences()[0] == w.options
     # An external INI round trip, including display mode and game-side HDR, is opt-in.
     export = root / 'movie test 雪.ini'
     with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(export), '')):

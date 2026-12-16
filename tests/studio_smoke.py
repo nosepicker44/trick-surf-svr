@@ -150,8 +150,7 @@ def train(engine, clip, options, folder, index):
 def profiles(core, engine, folder):
     """Real encodes, including classic arrows and an independent MOV review."""
     import av
-    import editor_config as config
-    import editor_project as project
+    from tricksurf import config, project
 
     dust = core.Clip(
         'de_dust2',
@@ -263,15 +262,13 @@ def main():
     require(args.train_runs >= 0, 'Expected a nonnegative run count')
     require((game / 'cstrike_win64.exe').is_file(), 'Expected the Windows x64 game')
     require(
-        (app / 'svr_launcher64.exe').is_file() and (app / 'editor_engine.py').is_file(),
+        (app / 'svr_launcher64.exe').is_file() and (app / 'tricksurf/engine.py').is_file(),
         'Expected an extracted app',
     )
     sys.path.insert(0, str(app))
     if os.name != 'nt':
         sys.path.insert(1, str(app / 'build/editor-linux'))
-    import editor_core as core
-    import editor_engine as engine
-    import editor_project as project
+    from tricksurf import core, engine, project
 
     require(core.RUNTIME == app, 'Wrong renderer root')
     clips, _, settings, _, _ = project.load_project(app / 'examples/first-edit.svrproject')

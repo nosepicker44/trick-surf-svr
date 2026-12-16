@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import editor_core as editor
-from editor_scene import Scene, lump
+from tricksurf import core as editor
+from tricksurf.scene import Scene, lump
 from test_download_replays import SampleApi
 
 
@@ -119,7 +119,7 @@ class PreviewTests(unittest.TestCase):
         clip.options['end'] = '99999'
         self.assertFalse(editor.Recording(clip).valid)
         with (
-            patch('editor_engine.DIAGNOSTICS', self.root / 'logs'),
+            patch('tricksurf.engine.DIAGNOSTICS', self.root / 'logs'),
             patch.object(editor.maps, 'render_job') as job,
         ):
             with self.assertRaises(ValueError):

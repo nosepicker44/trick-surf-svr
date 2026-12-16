@@ -25,10 +25,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-import editor_config as config
-import editor_core as core
-import editor_engine as engine
-from editor_widgets import Worker, button, label, row
+from tricksurf import config, core, engine
+from tricksurf.ui.widgets import Worker, button, label, row
 
 
 def check_graphics():

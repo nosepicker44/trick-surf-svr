@@ -8,11 +8,7 @@ from pathlib import Path
 from threading import Event
 from unittest.mock import patch
 
-import editor_config as config
-import editor_core as core
-import editor_engine as engine
-import editor_jobs as jobs
-import editor_project as project
+from tricksurf import config, core, engine, jobs, project
 
 
 class ProfileTests(unittest.TestCase):

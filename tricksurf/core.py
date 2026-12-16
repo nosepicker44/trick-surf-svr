@@ -9,12 +9,10 @@ from pathlib import Path
 import re
 from urllib.parse import quote
 
-import download_replays as downloads
-import editor_config as config
-import tricksurf_maps as maps
+from tricksurf import ROOT, config, downloads, maps, runtime_dir
+from tricksurf.storage import file_stamp, save_bytes, save_json
 
-ROOT = Path(__file__).resolve().parent
-RUNTIME = ROOT if (ROOT / 'svr_launcher64.exe').is_file() else ROOT / 'bin'
+RUNTIME = runtime_dir(ROOT)
 DOWNLOADS = ROOT / 'tricksurf-downloads'
 STEAM = Path.home() / '.local/share/Steam'
 CATALOG = maps.read_catalog()
@@ -98,7 +96,7 @@ def write_playlist(path, clips, tail=()):
     for clip in clips:
         rows.extend(clip.comments)
         rows.append(clip.line(path.parent))
-    downloads.save(path, ('\n'.join([*rows, *tail]) + '\n').encode('utf-8'))
+    save_bytes(path, ('\n'.join([*rows, *tail]) + '\n').encode('utf-8'))
 
 
 def record_metadata(file):
@@ -263,7 +261,7 @@ def find_game():
 
 
 def render(clips, movie, progress):
-    from editor_engine import DEFAULTS, Engine
+    from tricksurf.engine import DEFAULTS, Engine
     return Engine(clips, DEFAULTS, movie).run(progress)
 
 
@@ -338,7 +336,6 @@ class Library:
     def refresh_saved(self, paths, progress, cancelled=lambda: False):
         """Refresh only selected metadata, once per leaderboard. Never replace a recording."""
         from datetime import datetime, timezone
-        from editor_project import save_json, file_stamp
 
         groups = {}
         for path in paths:

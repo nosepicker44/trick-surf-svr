@@ -9,7 +9,8 @@ import math
 import re
 import struct
 
-from editor_core import CATALOG, check_map, find_game, maps, native
+from tricksurf import maps
+from tricksurf.core import CATALOG, check_map, find_game, native
 
 
 def map_data(stem):

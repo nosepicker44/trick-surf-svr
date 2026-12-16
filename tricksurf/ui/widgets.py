@@ -4,7 +4,7 @@ from bisect import bisect_left, bisect_right
 import traceback
 from threading import Event
 
-import editor_core as core
+from tricksurf import core
 
 from PySide6.QtCore import Qt, QThread, Signal, QRectF, QPointF
 from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QPolygonF
@@ -395,7 +395,7 @@ class Viewport(QWidget):
         p.restore()
 
     def hud(self, p, w, h):
-        from editor_creative import paint_hud
+        from tricksurf.ui.creative import paint_hud
 
         paint_hud(p, w, h, self.rec.info, self.profile, self.pose)
 

@@ -1,6 +1,7 @@
 """Qt integration test with local API fixtures, source-tick scrubbing and a captured render request."""
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import sys
 import time
 from unittest.mock import patch
@@ -10,7 +11,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFileDialog
-from replay_editor import Browser, Editor, Library, ROOT, STYLE
+from tricksurf import ROOT, core, scene
+from tricksurf.core import Library
+from tricksurf.storage import file_stamp
+from tricksurf.ui import pages
+from tricksurf.ui.app import Editor, STYLE
+from tricksurf.ui.widgets import Browser
 from test_download_replays import SampleApi
 
 
@@ -33,14 +39,10 @@ def wait(condition):
 app = QApplication([])
 app.setStyle('Fusion')
 app.setStyleSheet(STYLE)
-from tempfile import TemporaryDirectory
-import editor_pages
-import editor_core
-import editor_scene
-from editor_session import file_stamp
+
 scratch = TemporaryDirectory()
-editor_pages.SETTINGS = Path(scratch.name)/'test.json'
-with patch.object(editor_scene, 'find_game', side_effect=ValueError('No game installed')):
+pages.SETTINGS = Path(scratch.name)/'test.json'
+with patch.object(scene, 'find_game', side_effect=ValueError('No game installed')):
     editor = Editor()
     editor.show()
     wait(lambda: not editor.loading)
@@ -49,12 +51,13 @@ with patch.object(editor_scene, 'find_game', side_effect=ValueError('No game ins
 assert editor.pages.currentWidget() is editor.setup_page and not editor.pending_live and not editor.job
 editor.choose_start(False)
 assert editor.pages.currentWidget() is editor.home
+assert not editor.home.findChild(pages.Banner).image.isNull()
 guide = Path(scratch.name)/'Zoë #1 雪'/'START-HERE.html'
 guide.parent.mkdir()
-with patch.object(editor_core, 'ROOT', guide.parent), \
-        patch.object(editor_core, 'DOWNLOADS', guide.parent/'downloads'), \
-        patch.object(editor_core.downloads, 'urlopen') as http, \
-        patch.object(editor_pages.QDesktopServices, 'openUrl', return_value=True) as opened:
+with patch.object(core, 'ROOT', guide.parent), \
+        patch.object(core, 'DOWNLOADS', guide.parent/'downloads'), \
+        patch.object(core.downloads, 'urlopen') as http, \
+        patch.object(pages.QDesktopServices, 'openUrl', return_value=True) as opened:
     editor.help_button.click()
     assert not opened.called and str(guide) in editor.status.text()
     guide.write_text('<p>Local help</p>', encoding='utf-8')
@@ -77,7 +80,7 @@ with patch.object(editor_core, 'ROOT', guide.parent), \
     opened.return_value = False
     editor.help_button.click()
     assert str(guide) in editor.status.text() and not http.called
-with patch.object(editor,'begin_job') as start, patch.object(editor_core.downloads,'urlopen') as http:
+with patch.object(editor,'begin_job') as start, patch.object(core.downloads,'urlopen') as http:
     editor.choose_start(True, connect=False)
     editor.load(ROOT/'examples/custom.txt')
     wait(lambda: start.called and not editor.loading)
@@ -97,12 +100,12 @@ assert not editor.loop.isChecked()
 editor.nav[4].click()
 editor.svr.fields['fps'].setCurrentText('60')
 editor.svr.save()
-saved, _ = editor_pages.read_preferences()
+saved, _ = pages.read_preferences()
 assert (saved['speed'], saved['fps'], saved['loop']) == (.75, 60, False)
-with patch.object(editor_core,'DOWNLOADS',Path(scratch.name)/'downloads'):
-    library = editor_core.Library(Api())
+with patch.object(core,'DOWNLOADS',Path(scratch.name)/'downloads'):
+    library = core.Library(Api())
     batch = library.resolve('https://trick.surf/maps/tsurf_concretejungle/tricks/fish')
-    clips, errors = library.download(*batch, lambda _:None, editor_core.DOWNLOADS)
+    clips, errors = library.download(*batch, lambda _:None, core.DOWNLOADS)
     assert not errors
     editor.nav[2].click()
     table = editor.downloads.table

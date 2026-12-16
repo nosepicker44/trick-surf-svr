@@ -16,9 +16,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-import editor_config as config
-import editor_core as core
-from editor_widgets import button, label, row
+from tricksurf import config, core
+from tricksurf.ui.widgets import button, label, row
 
 TITLES = {
     config.PROFILE_FILES[1]: 'TrickSurf profile',

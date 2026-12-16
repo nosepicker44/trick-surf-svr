@@ -34,7 +34,7 @@ input::placeholder{color:var(--mute)}
 #results small{display:block;color:var(--mute);font-weight:400;line-height:1.5;overflow-wrap:anywhere}
 #count{font-size:13px;color:var(--mute);padding-left:8px}
 main{min-width:0;padding:36px clamp(24px,5vw,72px) 80px}
-header{padding:clamp(22px,4vw,48px);border-radius:18px;background:linear-gradient(92deg,#0b1c2d 5%,#0b1c2de6 37%,#08182733 99%),url("docs/concrete.png") center right/cover;border:1px solid #324457}
+header{padding:clamp(22px,4vw,48px);border-radius:18px;background:linear-gradient(92deg,#0b1c2d 5%,#0b1c2de6 37%,#08182733 99%),url("docs/images/concrete.png") center right/cover;border:1px solid #324457}
 header .small{color:var(--accent)}
 h1,h2,h3,strong{color:var(--white)}
 h1,h2,h3{letter-spacing:-.035em;line-height:1.2}

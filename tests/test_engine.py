@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-import editor_engine as engine
+from tricksurf import engine
 
 
 class FakeProcess:

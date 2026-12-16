@@ -37,10 +37,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-import editor_core as core
-from editor_jobs import Inspector, scan
-from editor_scene import load_scene
-from editor_widgets import Worker, button, label, row
+from tricksurf import core
+from tricksurf.jobs import Inspector, scan
+from tricksurf.scene import load_scene
+from tricksurf.ui.widgets import Worker, button, label, row
 
 R = Qt.ItemDataRole
 FLAG = Qt.ItemFlag
@@ -434,7 +434,7 @@ class Playlist:
         return panel
 
     def preset_list(self):
-        from editor_creative import preset_values, read_presets
+        from tricksurf.ui.creative import preset_values, read_presets
 
         menu = self.preset_menu
         menu.clear()

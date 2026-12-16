@@ -1,18 +1,16 @@
 """Portable project state, safe sidecar updates and no-clobber movie publication."""
 
-import errno
 import hashlib
 import json
 import os
-import sys
 import tempfile
 import uuid
 from pathlib import Path
 
-import editor_core as core
-from editor_core import Clip, downloads, parse_options
-
-from editor_config import COMMAND_FILES, RENDER_DEFAULTS, validate_settings
+from tricksurf import core
+from tricksurf.config import COMMAND_FILES, RENDER_DEFAULTS, validate_settings
+from tricksurf.core import Clip, parse_options
+from tricksurf.storage import file_stamp, input_stamps, publish_new, save_bytes, save_json
 
 PROJECT_KEYS = tuple(RENDER_DEFAULTS)
 VERSION = 1
@@ -74,10 +72,6 @@ def valid_comments(rows):
     )
 
 
-def save_json(path, obj):
-    downloads.save(path, (json.dumps(obj, ensure_ascii=False, indent=2, allow_nan=False) + '\n').encode())
-
-
 def save_project(path, clips, tail, options, selected, tick, original=None):
     save_json(
         path,
@@ -133,20 +127,8 @@ def merge_defaults(path, clip):
         backup = path.with_name(path.name + '.' + uuid.uuid4().hex[:10] + '.bak')
         with backup.open('xb') as out:
             out.write(original)
-    downloads.save(path, result)
+    save_bytes(path, result)
     return backup
-
-
-def file_stamp(file):
-    try:
-        s = file.stat()
-        return s.st_size, s.st_mtime_ns
-    except OSError:
-        return None
-
-
-def input_stamps(file):
-    return (file_stamp(file), file_stamp(Path(str(file) + '.ini')), file_stamp(file.with_name('record.json')))
 
 
 def review_inputs(file):
@@ -163,28 +145,6 @@ def review_inputs(file):
         file_stamp(profiles / 'tricksurf.ini'),
         *(file_stamp(core.RUNTIME / 'data' / name) for name in COMMAND_FILES),
     )
-
-
-def publish_new(staging, destination):
-    """Publish only if the destination is still free at the instant of publication."""
-    if os.name == 'nt':
-        staging.rename(destination)  # Windows rename fails on an existing target.
-        return
-    try:
-        os.link(staging, destination)
-    except OSError as exc:
-        # Removable drives can support atomic rename without hard links.
-        if sys.platform != 'linux' or exc.errno not in (errno.EPERM, errno.EOPNOTSUPP, errno.ENOSYS):
-            raise
-        import ctypes
-
-        rename = getattr(ctypes.CDLL(None, use_errno=True), 'renameat2', None)
-        if rename is None:
-            raise
-        at_fdcwd, no_replace = -100, 1
-        if rename(at_fdcwd, os.fsencode(staging), at_fdcwd, os.fsencode(destination), no_replace):
-            code = ctypes.get_errno()
-            raise OSError(code, os.strerror(code), destination)
 
 
 def publish_copy(source, destination, cancelled, expected=None, progress=lambda text: None):

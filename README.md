@@ -2,9 +2,9 @@
 
 Turn TrickSurf replays into H.264 MP4 or DNxHR MOV files with the 64-bit Steam version of **Counter-Strike: Source**. Scrub the real game camera, mark a cut and see the SVR overlays change before you export.
 
-**[Read the walkthroughs](docs/GUIDE.md)** · [Build from source](docs/BUILD.md) · [Offline guide for local use](START-HERE.html)
+**[Read the walkthroughs](docs/GUIDE.md)** · [Offline guide](START-HERE.html) · [Repository map](docs/REPOSITORY.md) · [Build from source](docs/BUILD.md)
 
-![Alcatraz by agent liq on Shimmer with the Glacier HUD](docs/shimmer.jpg)
+![Alcatraz by agent liq on Shimmer with the Glacier HUD](docs/images/shimmer.jpg)
 
 **Studio 49 preview** runs on SVR 48. Save a `.svrproject`, recover drafts, arrange repeated cuts, adjust the HUD and animate speed or camera moves. [Try the example project](examples/first-edit.svrproject) in the editor. [Batch rendering](docs/GUIDE.md#preflight-and-batch-rendering) can join the playlist or produce a movie per occurrence or per map.
 
@@ -36,6 +36,7 @@ Use **START-HERE.html** in either extracted app or press **F1** in the editor. B
 | Set up a replay or troubleshoot the game | [Editing](docs/GUIDE.md#editing) · [Maps and credits](docs/MAPS.md) · [Troubleshooting](docs/GUIDE.md#troubleshooting) |
 | Adjust appearance and export | [Customization](docs/GUIDE.md#customization) · [Defaults](docs/GUIDE.md#defaults) · [Rendering](docs/GUIDE.md#rendering) |
 | Automate a batch or hand-edit a playlist | [CLI and per-file reference](docs/RENDERING.md) · [Example playlist](examples/custom.txt) |
-| Develop and verify the fork | [Build, test and package](docs/BUILD.md) · [Verification history](TRICKSURF_PLAN.md) · [Changes](CHANGELOG.TXT) |
+| Find the code and build the app | [Repository guide](docs/REPOSITORY.md) · [Build, test and package](docs/BUILD.md) |
+| Review past releases | [Verification history](docs/VERIFICATION.md) · [Changes](CHANGELOG.TXT) |
 
 Based on Crashfort’s Source Video Render v48. [Credits and bundled components](THIRD_PARTY.md)

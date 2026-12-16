@@ -26,12 +26,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-import editor_config as config
-import editor_core as core
-from editor_engine import DEFAULTS, FPS, SAMPLES
-from editor_config_files import ConfigFiles
-from editor_creative import paint_hud
-from editor_widgets import THEMES, button, label, row
+from tricksurf import config, core
+from tricksurf.engine import DEFAULTS, FPS, SAMPLES
+from tricksurf.ui.config_files import ConfigFiles
+from tricksurf.ui.creative import paint_hud
+from tricksurf.ui.widgets import THEMES, button, label, row
 
 
 class HudExample(QWidget):

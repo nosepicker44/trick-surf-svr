@@ -19,11 +19,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-import editor_config as config
-import editor_core as core
-from editor_engine import BASE_LAYOUT
-from editor_project import save_json
-from editor_widgets import CENTER, ICE, KEYS, THEMES, button, label, row
+from tricksurf import config, core
+from tricksurf.engine import BASE_LAYOUT
+from tricksurf.storage import save_json
+from tricksurf.ui.widgets import CENTER, ICE, KEYS, THEMES, button, label, row
 
 FONTS = ('Profile', 'Arial', 'Segoe UI', 'Verdana', 'Courier New')
 COMPONENTS = ('Credit', 'Speed', 'Keys')

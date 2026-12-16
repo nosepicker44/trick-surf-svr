@@ -12,10 +12,7 @@ from tempfile import TemporaryDirectory
 from threading import Event
 from unittest.mock import patch
 
-import editor_core as core
-import editor_engine as engine
-import editor_jobs as jobs
-import editor_project as project
+from tricksurf import config, core, engine, jobs, project, storage
 
 
 class ProjectTests(unittest.TestCase):
@@ -80,7 +77,7 @@ class ProjectTests(unittest.TestCase):
     def test_copy_no_partial_on_cancel_race_or_changed_source(self):
         src, dst = self.folder / 'proof.mp4', self.folder / 'destination.mp4'
         src.write_bytes(b'1234' * 578000)
-        expected = project.file_stamp(src)
+        expected = storage.file_stamp(src)
         stop = Event()
 
         def interrupt(_):
@@ -105,7 +102,7 @@ class ProjectTests(unittest.TestCase):
     def test_publication_without_hard_links_preserves_concurrent_movie(self):
         source, target = self.folder / 'review.mp4', self.folder / '雪.mp4'
         source.write_bytes(b'finished')
-        with patch.object(project.os, 'link', side_effect=OSError(errno.EOPNOTSUPP, 'unsupported')):
+        with patch.object(storage.os, 'link', side_effect=OSError(errno.EOPNOTSUPP, 'unsupported')):
             self.assertTrue(project.publish_copy(source, target, Event()))
             self.assertEqual(target.read_bytes(), b'finished')
             source.write_bytes(b'another movie')
@@ -233,11 +230,11 @@ class ProjectTests(unittest.TestCase):
         file.write_bytes(self.clips[0].file.read_bytes())
         sidecar = file.with_name('record.json')
         meta = dict(trick='Turn', player='Zoë', replay_path=file.name)
-        project.save_json(sidecar, meta)
+        storage.save_json(sidecar, meta)
         key = project.review_inputs(file)
-        project.save_json(sidecar, meta | dict(rank=2, results={'time': {'rank': 2}}))
+        storage.save_json(sidecar, meta | dict(rank=2, results={'time': {'rank': 2}}))
         self.assertEqual(key, project.review_inputs(file))
-        project.save_json(sidecar, meta | dict(player='Another'))
+        storage.save_json(sidecar, meta | dict(player='Another'))
         self.assertNotEqual(key, project.review_inputs(file))
 
     def test_stale_window_cannot_replace_another_queue(self):
@@ -371,7 +368,7 @@ class ProjectTests(unittest.TestCase):
             status='Complete',
             output=str(job.movie),
             frames=job.frames,
-            output_stamp=project.file_stamp(job.movie),
+            output_stamp=storage.file_stamp(job.movie),
         )
         self.assertIsNone(jobs.recover_output(row, logs))
         for change in [
@@ -380,9 +377,9 @@ class ProjectTests(unittest.TestCase):
             dict(frames=77),
             dict(output='other.mp4'),
         ]:
-            project.save_json(receipt / 'session.json', data | change)
+            storage.save_json(receipt / 'session.json', data | change)
             self.assertIsNone(jobs.recover_output(row, logs))
-        project.save_json(receipt / 'session.json', data)
+        storage.save_json(receipt / 'session.json', data)
         self.assertEqual(receipt, jobs.recover_output(row, logs))
         job.movie.write_bytes(b'replaced')
         self.assertIsNone(jobs.recover_output(row, logs))
@@ -410,7 +407,7 @@ class ProjectTests(unittest.TestCase):
             dict(inputs=[None]),
             dict(indices='1'),
         ]:
-            project.save_json(queue.path, [row | change])
+            storage.save_json(queue.path, [row | change])
             restored = jobs.Journal(queue.path)
             self.assertTrue(restored.error)
             self.assertFalse(restored.rows)
@@ -496,7 +493,7 @@ class ProjectTests(unittest.TestCase):
     def test_old_queue_and_invalid_hdr_scales(self):
         for value in (-1, 301, 5.0, '50', True):
             with self.assertRaises(ValueError):
-                project.validate_settings({'hdr_percent': value})
+                config.validate_settings({'hdr_percent': value})
         jobs_to_save, errors = self.plan([core.Clip('de_train', core.ROOT / 'examples/train.replay')])
         self.assertFalse(errors)
         queue = jobs.Journal(self.folder / 'old.json')

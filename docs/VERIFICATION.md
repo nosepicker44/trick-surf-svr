@@ -1,6 +1,6 @@
 # TrickSurf renderer verification history
 
-This developer record preserves results for specific Steam builds. For current instructions, use the [offline guide](START-HERE.html), [playlist reference](docs/RENDERING.md) or [build and test procedure](docs/BUILD.md). A documentation or packaging update alone does not repeat the game tests.
+This developer record preserves results for specific Steam builds. For current instructions, use the [offline guide](../START-HERE.html), [playlist reference](RENDERING.md) or [build and test procedure](BUILD.md). A documentation or packaging update alone does not repeat the game tests.
 
 ## Rendering path
 
@@ -20,13 +20,13 @@ This developer record preserves results for specific Steam builds. For current i
 
 The settings tests exercise every shipped movie profile key, file precedence, partial imports, sparse preferences, profile previews, launch paths, backups, explicit CFG editing, queue validation and the MP4 and MOV output paths. Editing tests use a temporary copy of the configuration.
 
-On the isolated Windows x64 CS:S installation under Proton Experimental and Gamescope, a 720p60 two-map test produced 120 all-keyframe H.264 4:4:4 frames and a stereo AAC track. A DNxHR SQ MOV delivered 60 4:2:2 frames with AAC. The standard silent 4:2:0 job produced 60 frames. The playlist arrow path uses cached Direct2D geometry after a bitmap mask left the arrows invisible on Proton. A decoded frame showed the pressed and released arrows, Jump and Duck, and the colored speed readout. The conventional SVR arrow path still uses its bitmap. Run `tests/studio_smoke.py --profiles` as described in [the build guide](docs/BUILD.md) to repeat the additional profile checks.
+On the isolated Windows x64 CS:S installation under Proton Experimental and Gamescope, a 720p60 two-map test produced 120 all-keyframe H.264 4:4:4 frames and a stereo AAC track. A DNxHR SQ MOV delivered 60 4:2:2 frames with AAC. The standard silent 4:2:0 job produced 60 frames. The playlist arrow path uses cached Direct2D geometry after a bitmap mask left the arrows invisible on Proton. A decoded frame showed the pressed and released arrows, Jump and Duck, and the colored speed readout. The conventional SVR arrow path still uses its bitmap. Run `tests/studio_smoke.py --profiles` as described in [the build guide](BUILD.md) to repeat the additional profile checks.
 
 A real Qt queue reloaded independent snapshots and rendered 75 H.264 4:4:4 frames with stereo AAC at 75 fps, then 70 silent DNxHR LB frames at 100 fps. The logs confirmed both user CFGs ran. The test verified all configured INI and CFG files were byte-identical after capture. The stock and edited smoke cases produced 256 and 240 frames. Both conventional demo runs produced 120 frames at 720p60, with the audio run also decoding 45,056 samples. Eighteen seeks each matched sequential decoding in a 720p60 H.264 4:4:4 movie, a DNxHR SQ MOV and a 1080p120 stock H.264 movie. The packaged Windows UI was tested under Wine. Native Windows and the separate Studio integration remain unverified in this round.
 
 ## Studio 49 preview · 16–17 December 2026 · App 240 build 27426680
 
-The desktop changes are one preview on SVR 48. Tests used the native Linux editor, an isolated copy of Windows x64 CS:S ClientVersion **11345315**, its own Proton Experimental prefix, Gamescope and a GeForce RTX 3050. The renderer changes were built with x64 MinGW-w64, alongside the existing SVR launcher, shared runtime, camera, FFmpeg and shaders. The [build guide](docs/BUILD.md#6-verify-an-extracted-release) includes both real-game checks.
+The desktop changes are one preview on SVR 48. Tests used the native Linux editor, an isolated copy of Windows x64 CS:S ClientVersion **11345315**, its own Proton Experimental prefix, Gamescope and a GeForce RTX 3050. The renderer changes were built with x64 MinGW-w64, alongside the existing SVR launcher, shared runtime, camera, FFmpeg and shaders. The [build guide](BUILD.md#6-verify-an-extracted-release) includes both real-game checks.
 
 | Workflow | Result |
 | --- | --- |
@@ -62,7 +62,7 @@ The build used MSVC v145 (14.53.36930), Windows SDK 10.0.26100.0, the pinned CS:
 | Portable importer and timeline | Checked plain and gzip recordings, source-tick button sampling, partial smoothing, sidecar inheritance, resets, duplicate and invalid keys, inclusive trims, both holds and 3,000 repeated fractional-speed clips. The credit and Python fixture suites also passed. |
 | Stock playlist | Dust II → Train → Dust II produced 256 frames at 1920×1080 and 120 fps with the supplied profile. The PowerShell test decoded the movie, verified both map changes and checked the six black endpoints. |
 | Sidecar and launch theme | The additional PowerShell pass on Dust II returned 240 frames. The first and last Classic cuts each took 60 frames. The Ember override took 120. The five-cut example also ran with a Mono launch override. |
-| Per-entry edits | [Five cuts](examples/custom.txt) produced 542 frames. The first four used Glacier, Ember, Mono and Classic. The last restored default keys, credits and timing. Inspected the half-speed FOV change and UTF-8 byline. |
+| Per-entry edits | [Five cuts](../examples/custom.txt) produced 542 frames. The first four used Glacier, Ember, Mono and Classic. The last restored default keys, credits and timing. Inspected the half-speed FOV change and UTF-8 byline. |
 | Real recording | Repeated an existing !fish recording by pls on Concrete Jungle using a file-specific 1.25× rate, then a 0.5× line override with the HUD restored. The 17 intervals produced 394 frames. |
 | Invalid trim | An out-of-bounds finish on the second entry failed with the line, replay path and tick count. No final movie appeared. |
 | Desktop editor | Read the 15 catalogued BSPs, Dust II and Train. Started both packaged launchers. The Windows Python/Qt editor in the isolated prefix rendered the half-speed Dust II cut with a UTF-8 credit and both holds in 120 frames. Qt tests scrubbed the graph, marked both endpoints, duplicated a cut, changed speed and theme and checked both render actions. |
@@ -95,7 +95,7 @@ The earlier Windows x64 binaries ran under Proton against client version 1100371
 | Ordinary demo | A locally recorded movement demo produced 119 frames through the original launcher workflow. The velocity overlay changed from 0 to 249 u/s. |
 | Legacy Studio binary replay | End-to-end verification requires the external Studio and ReplayViewer binaries and a matching binary recording. These were unavailable in the supplied workspace. |
 
-Run the [source smoke script](tests/playlist-smoke.ps1) against an extracted release to repeat the stock-map checks. It creates replay fixtures and checks the endpoints and representative decoded frames from each map.
+Run the [source smoke script](../tests/playlist-smoke.ps1) against an extracted release to repeat the stock-map checks. It creates replay fixtures and checks the endpoints and representative decoded frames from each map.
 
 The links-file test used the two URLs in `examples/trick-links.txt` and a separate Steam CS:S installation under Proton. The public leaderboards yielded four **!fish** and eleven **'Til Death** replays. The downloader wrote `tsurf_concretejungle_b16` and `tsurf_ski_2_gxds06_fix` into the playlist. CS:S loaded both packaged maps in sequence and produced a 221.883-second H.264 MP4 at 800×600 and 60 fps. FFmpeg decoded all 13,313 frames. Samples from both maps showed their respective trick and player credits, velocity and showkeys.
 

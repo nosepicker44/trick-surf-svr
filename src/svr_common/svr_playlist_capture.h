@@ -15,7 +15,7 @@ extern "C" SVR_API bool svr_playlist_frame_v3(IUnknown* target, const float velo
 extern "C" SVR_API bool svr_playlist_encode_ok();
 
 // Editor-only path through the same spatial/temporal shaders and Direct2D HUD.
-// Fixed-width values are also serialized by editor_engine.py.
+// Fixed-width values are also serialized by tricksurf/engine.py.
 struct SvrPreviewStyle
 {
     ClipStyle style;

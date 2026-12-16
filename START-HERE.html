@@ -34,7 +34,7 @@ input::placeholder{color:var(--mute)}
 #results small{display:block;color:var(--mute);font-weight:400;line-height:1.5;overflow-wrap:anywhere}
 #count{font-size:13px;color:var(--mute);padding-left:8px}
 main{min-width:0;padding:36px clamp(24px,5vw,72px) 80px}
-header{padding:clamp(22px,4vw,48px);border-radius:18px;background:linear-gradient(92deg,#0b1c2d 5%,#0b1c2de6 37%,#08182733 99%),url("docs/concrete.png") center right/cover;border:1px solid #324457}
+header{padding:clamp(22px,4vw,48px);border-radius:18px;background:linear-gradient(92deg,#0b1c2d 5%,#0b1c2de6 37%,#08182733 99%),url("docs/images/concrete.png") center right/cover;border:1px solid #324457}
 header .small{color:var(--accent)}
 h1,h2,h3,strong{color:var(--white)}
 h1,h2,h3{letter-spacing:-.035em;line-height:1.2}
@@ -141,7 +141,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <li><strong>Defaults → Start Live CS:S on open</strong> changes that preference. <strong>Stop CS:S</strong> keeps the current project offline across clip and map changes. Reconnect with <strong>Live CS:S</strong>, or open another project to use the saved preference again.</li>
 </ul>
 <p>A green check for the renderer confirms prerequisites. Try a short export to test the complete game and encoder path. Under Linux the graphics test inspects the Vulkan device, and the game runs through Proton.</p>
-<p><img src="docs/home.png" alt="Home with recent files and bundled projects" /></p>
+<p><img src="docs/images/home.png" alt="Home with recent files and bundled projects" /></p>
 </section>
 <section id="first-render"><h2><span>02</span>First render</h2>
 <p>Try this with the supplied stock-map recordings. You can follow every step without contacting TrickSurf.</p>
@@ -244,7 +244,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <h3 id="see-the-game-while-scrubbing">See the game while scrubbing</h3>
 <p>The <strong>Map sketch</strong> uses local geometry while the game starts. <strong>Live SVR</strong> means CS:S is supplying the scene and SVR is drawing the HUD, motion samples and fades. Large jumps can take a moment to refresh props. Fast dragging prioritizes the newest position. <strong>Final preview</strong> is optional.</p>
 <p>The initial view can land past a black opening fade. <strong>Play</strong> still starts at the beginning until you seek. Turn <strong>Fades</strong> off to see through dark endpoints while trimming. The exported fades stay intact. Scrubbing outside your cut shows the source pose without transitions.</p>
-<p><img src="docs/editor.png" alt="Live SVR at tick 50 of the bundled camera and timing project" /></p>
+<p><img src="docs/images/editor.png" alt="Live SVR at tick 50 of the bundled camera and timing project" /></p>
 <h3 id="cut-on-the-speed-graph">Cut on the speed graph</h3>
 <p>The timeline separates recorded speed, key presses, the physical crouch hull and the original timed interval. Hover to read a tick and its inputs. The white line marks the playhead and the highlighted span is the cut. Each source tick lasts 10 ms. Both endpoints count. Moving one past the other brings the markers together.</p>
 <div class="table"><table>
@@ -364,7 +364,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <p>Select the exact playlist entry first. You can use the same file twice with different settings.</p>
 <p><strong>Playback</strong> controls first and last tick, speed, look smoothing, field of view, holds and fades. Try 0.5× speed, a 75° field of view and a 250 ms hold at the end. Use 0% smoothing for recorded look angles. Each hold adds time. Fades fit inside the cut.</p>
 <p><strong>Theme &amp; HUD</strong> controls the trick title, surfer, credit visibility, speed display, keys and accent. Choose <strong>Glacier</strong> for ice blue, <strong>Mono</strong> for white, <strong>Ember</strong> for amber or <strong>Classic</strong> for mint. Pick a color swatch or enter a hex value such as <code>#A6FFBD</code>. Check the result on <strong>Live SVR</strong> while dragging the graph.</p>
-<p><img src="docs/themes.jpg" alt="The same Dust II HUD in Glacier, Mono, Ember and Classic order" /></p>
+<p><img src="docs/images/themes.jpg" alt="The same Dust II HUD in Glacier, Mono, Ember and Classic order" /></p>
 <p><strong>Clean footage</strong> — Set <strong>Show credit</strong>, <strong>Show speed</strong> and <strong>Show keys</strong> to <strong>Hide</strong> for one cut. Use <a href="#defaults">Defaults</a> for the whole movie. Speed always reflects recorded movement, even during slow motion. Turning and strafing have separate indicators. The camera can remain crouched after Duck is released when a ramp blocks standing up.</p>
 <h3 id="design-a-hud">Design a HUD</h3>
 <ol>
@@ -373,7 +373,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <li>Choose <strong>Save preset</strong> to reuse the look, or <strong>Apply</strong> for the current selection. <strong>Edit selected → Apply HUD preset</strong> applies a saved look directly. The trick and surfer still come from each clip. Local presets live in <code>editor-data/hud-presets.json</code>.</li>
 <li>Check the result in <strong>Live SVR</strong> or <strong>Final preview</strong>. The designer estimates the layout. Font metrics, theme effects and the map image can differ in CS:S.</li>
 </ol>
-<p><img src="docs/hud.png" alt="HUD designer with separate credit, speed and keypad controls" /></p>
+<p><img src="docs/images/hud.png" alt="HUD designer with separate credit, speed and keypad controls" /></p>
 <h3 id="animate-a-cut">Animate a cut</h3>
 <p>Choose <strong>Playback → Camera, speed &amp; freezes</strong>. Pick a track, choose a source tick on the graph or in the number box, enter a value and choose <strong>Set point</strong>. Adding another point at that tick replaces it. Check the new duration at the bottom, then choose <strong>Apply to clip</strong>.</p>
 <ul>
@@ -382,7 +382,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <li><strong>Freeze</strong> holds a scene at the chosen tick for the specified milliseconds. Fades continue. An endpoint hold only holds the replay pose, so moving props can still animate.</li>
 <li>Keep <strong>Replay camera</strong> for the recorded path. <strong>Cinematic</strong> adds offsets to the recorded position in map coordinates and to the camera pitch and yaw. Check the entire move in Live CS:S. An offset can take the viewpoint through a wall.</li>
 </ul>
-<p><img src="docs/curves.png" alt="Speed ramp on the first example cut" /></p>
+<p><img src="docs/images/curves.png" alt="Speed ramp on the first example cut" /></p>
 </section>
 <section id="defaults"><h2><span>07</span>Defaults</h2>
 <p>On either settings page, choose <strong>Save settings</strong> or press <strong>Ctrl+S</strong> to apply the controls. If a project is open, return to <strong>Editor</strong> and save the project to keep its changes. <strong>Restore defaults</strong> fills that page with the shipped values. Save again to keep them. Projects store their own movie appearance, size, sampling and encoding choices. Startup, looping, headless mode, the output folder and review behavior belong to this installation. Preferences and up to eight recent paths live in <code>editor-data/preferences.json</code> inside the extracted folder.</p>
@@ -443,7 +443,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 </tbody>
 </table></div>
 <p>For position, <strong>−100</strong> is left or top, <strong>0</strong> is centered and <strong>100</strong> is right or bottom. The HUD sketch shows example inputs. Check your own recording in Live CS:S for actual fonts and spacing. The font must be available inside Windows or Proton. Individual cut settings can override the movie defaults.</p>
-<p><img src="docs/settings.png" alt="SVR settings showing speed typography, colors and a HUD sketch with arrows" /></p>
+<p><img src="docs/images/settings.png" alt="SVR settings showing speed typography, colors and a HUD sketch with arrows" /></p>
 <h3 id="load-or-save-an-svr-profile">Load or save an SVR profile</h3>
 <ol>
 <li><strong>Reload INIs</strong> rereads <code>data/profiles/default.ini</code> and then <code>data/profiles/tricksurf.ini</code>. The second file wins where both set a value. The game INI can supply a resolution. Use <strong>INI warnings</strong> to see any file issues.</li>
@@ -556,7 +556,7 @@ pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inh
 <li><strong>Render clip</strong> copies the unchanged reviewed file byte for byte. The editor verifies a temporary copy before publishing it to a new filename. Changing the output folder, looping or review options keeps the review available. Changes to the cut, recording, metadata or movie settings can require another capture. A multi-clip playlist always gets its own render.</li>
 <li>Choose <strong>Exit review</strong> or seek outside the cut to return to the source, then <strong>Live CS:S</strong> for game graphics. Save any preview you want to keep before making another. After closing the editor, old preview files in <code>editor-data/preview/</code> can be removed to free space.</li>
 </ol>
-<p><img src="docs/review.png" alt="Reviewing the encoded frame with separate Tick and Frame controls" /></p>
+<p><img src="docs/images/review.png" alt="Reviewing the encoded frame with separate Tick and Frame controls" /></p>
 </section>
 <section id="advanced"><h2><span>09</span>Advanced</h2>
 <h3 id="write-a-playlist">Write a playlist</h3>

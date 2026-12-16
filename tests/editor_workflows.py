@@ -23,16 +23,12 @@ from PySide6.QtWidgets import (
 )
 from test_download_replays import SampleApi
 
-import editor_core as core
-import editor_engine as engine
-import editor_jobs as jobs
-import editor_pages
-import editor_production
-import editor_scene
-import editor_setup
-from editor_creative import Curves, Designer
-from editor_project import file_stamp, load_project, save_json, save_project
-from replay_editor import STYLE, Editor
+from tricksurf import core, engine, jobs, scene
+from tricksurf.project import load_project, save_project
+from tricksurf.storage import file_stamp, save_json
+from tricksurf.ui import pages, production, setup
+from tricksurf.ui.app import STYLE, Editor
+from tricksurf.ui.creative import Curves, Designer
 
 
 def wait(check, limit=15):
@@ -85,11 +81,11 @@ app.setStyle('Fusion')
 app.setStyleSheet(STYLE)
 scratch = TemporaryDirectory()
 folder = Path(scratch.name)
-editor_pages.SETTINGS = folder / 'preferences.json'
+pages.SETTINGS = folder / 'preferences.json'
 core.DOWNLOADS = folder / 'downloads'
 engine.DIAGNOSTICS = folder / 'diagnostics'
-editor_setup.readiness = lambda *_: [('No Steam', False, 'Offline tests')]
-editor_scene.find_game = lambda: (_ for _ in ()).throw(ValueError('Offline tests'))
+setup.readiness = lambda *_: [('No Steam', False, 'Offline tests')]
+scene.find_game = lambda: (_ for _ in ()).throw(ValueError('Offline tests'))
 startup = core.ROOT / 'examples/first-edit.svrproject'
 w = Editor(startup)
 w.show()
@@ -299,9 +295,9 @@ assert not w.playlist_playing and not w.timer.isActive() and w.tick == w.rec.end
 w.enable_rows(True, [1])
 # A bad batch can be inspected without starting a game. A valid one is persisted.
 with (
-    patch.object(editor_production, 'plan', plan_offline),
-    patch('editor_session.Engine', FakeEngine),
-    patch('editor_widgets.traceback.print_exc'),
+    patch.object(production, 'plan', plan_offline),
+    patch('tricksurf.ui.session.Engine', FakeEngine),
+    patch('tricksurf.ui.widgets.traceback.print_exc'),
     patch.object(w, 'confirm_engine', return_value=True),
 ):
     w.preflight(w.clips, folder / 'new.mp4')
@@ -335,7 +331,7 @@ with (
         release.wait(5)
         return plan_offline(*args)
 
-    with patch.object(editor_production, 'plan', slow_check):
+    with patch.object(production, 'plan', slow_check):
         w.run_rows(saved)
         wait(started.is_set)
         w.stop_batch()

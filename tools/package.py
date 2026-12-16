@@ -47,34 +47,29 @@ data/shaders/convert_yuv444
 data/shaders/downsample
 data/shaders/mosample
 """.split()
+# Both apps share these sources and assets. Keep this explicit so local files stay local.
 APP_FILES = [
-    "Install-TrickSurfCamera.ps1", "THIRD_PARTY.md",
-    "replay_editor.py", "editor_core.py", "editor_scene.py", "editor_widgets.py",
-    "licenses/editor-zlib.txt", "licenses/LGPL-3.0-only.txt", "licenses/GPL-3.0-only.txt",
-    "editor_engine.py", "editor_pages.py", "editor_session.py",
-    "editor_config.py", "editor_config_files.py", "editor_settings.py",
-    "editor_playlist.py", "editor_project.py", "editor_workspace.py", "editor_jobs.py",
-    "editor_production.py", "editor_setup.py", "editor_creative.py", "editor_library.py",
-    "docs/curves.png", "docs/hud.png", "docs/settings.png",
-    "docs/concrete.png", "docs/home.png", "docs/review.png", "docs/editor.png", "docs/themes.jpg", "docs/shimmer.jpg",
-    "download_replays.py", "tricksurf_maps.py", "maps/catalog.json", "docs/MAPS.md",
+    "Install-TrickSurfCamera.ps1", "download_replays.py", "replay_editor.py",
+    "tricksurf/__init__.py", "tricksurf/config.py", "tricksurf/core.py", "tricksurf/downloads.py",
+    "tricksurf/engine.py", "tricksurf/jobs.py", "tricksurf/maps.py", "tricksurf/project.py",
+    "tricksurf/scene.py", "tricksurf/storage.py",
+    "tricksurf/ui/__init__.py", "tricksurf/ui/app.py", "tricksurf/ui/config_files.py",
+    "tricksurf/ui/creative.py", "tricksurf/ui/library.py", "tricksurf/ui/pages.py",
+    "tricksurf/ui/playlist.py", "tricksurf/ui/production.py", "tricksurf/ui/session.py",
+    "tricksurf/ui/settings.py", "tricksurf/ui/setup.py", "tricksurf/ui/style.qss",
+    "tricksurf/ui/widgets.py", "tricksurf/ui/workspace.py",
+    "maps/catalog.json", "docs/MAPS.md",
+    "docs/images/concrete.png", "docs/images/curves.png", "docs/images/editor.png",
+    "docs/images/home.png", "docs/images/hud.png", "docs/images/review.png",
+    "docs/images/settings.png", "docs/images/shimmer.jpg", "docs/images/themes.jpg",
     "examples/playlist.txt", "examples/custom.txt", "examples/trick-links.txt", "examples/first-edit.svrproject",
     "examples/dust compressed.replay", "examples/train.replay",
     "examples/arrows-444.ini", "examples/editing-dnxhr.ini",
+    "THIRD_PARTY.md", "licenses/editor-zlib.txt", "licenses/LGPL-3.0-only.txt", "licenses/GPL-3.0-only.txt",
     "licenses/FFmpeg-build.txt", "licenses/FFmpeg.txt", "licenses/MinHook.txt",
     "licenses/json11.txt", "licenses/stb.txt", "licenses/zlib.txt",
 ]
-# Include new project files before their first Git commit without globbing local data.
-SOURCE_FILES = [
-    GUIDE, "README.md", "TRICKSURF_PLAN.md", "CHANGELOG.TXT",
-    "docs/BUILD.md", "docs/EDITOR.md", "docs/RENDERING.md", "docs/GUIDE.md", "docs/guide.html.in",
-    "src/tricksurf/clip.h", "src/editor/preview.cpp", "src/editor/scene.cpp", "src/editor/start.cpp",
-    "src/svr_standalone/game_editor.h", "tools/build_editor.py", "tools/build_guide.py", "Edit-Replays",
-    "tests/playlist-smoke.ps1", "tests/test_editor.py", "tests/editor_ui.py", "tests/test_engine.py",
-    "tests/test_package.py", "tests/test_guide.py", "tests/test_projects.py",
-    "tests/editor_workflows.py", "tests/encoder_queue_test.cpp", "tests/studio_smoke.py",
-    "tests/editor_settings_ui.py", "tests/test_settings.py",
-]
+INVENTORY = "SOURCE_FILES.txt"
 
 
 def sha256(path):
@@ -90,26 +85,60 @@ def safe_input(base, name):
     return path
 
 
-def source_inputs(staging):
-    # An exported source tree carries its file list so it can be repackaged without Git.
-    inventory = "SOURCE_FILES.txt"
-    if (ROOT / ".git").exists():
+def source_names():
+    """Read one authoritative inventory, including linked worktrees and unpacked releases."""
+    git = ROOT / ".git"
+    if git.is_file() or (git / "HEAD").is_file():
         result = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
-        names = [p.decode("utf-8") for p in result.split(b"\0") if p]
+        names = {p.decode("utf-8") for p in result.split(b"\0") if p}
     else:
-        names = (ROOT / inventory).read_text(encoding="utf-8").splitlines()
-    names = sorted(set(names).union(APP_FILES, SOURCE_FILES))
+        names = set((ROOT / INVENTORY).read_text(encoding="utf-8").splitlines())
+    # A local script can build successfully even when it is missing from the export.
+    required = {
+        *APP_FILES, GUIDE, "README.md", "Edit-Replays", "svr.slnx", "release.cmd", "publish.cmd",
+        "tools/build_shaders.cmd", "tools/build_editor.py", "tools/build_guide.py",
+        "tools/check.py", "tools/package.py", "docs/GUIDE.md", "docs/RENDERING.md", "docs/guide.html.in",
+        "src/editor/start.cpp", "src/editor/preview.cpp", "src/editor/scene.cpp",
+    }
+    missing = required - names
+    if missing:
+        raise ValueError("Missing from source inventory: " + ", ".join(sorted(missing)))
+    return sorted(names)
+
+
+def private_or_generated(name):
+    # Root-only rules preserve the source projects in deps/minhook/build/.
+    path = name.casefold()
+    return (
+        path.startswith((
+            ".git/", "build/", "dist/", "editor-data/", "editor-runtime/", "release-assets/",
+            "tricksurf-downloads/", "bin/data/movies/", "bin/data/shaders/", "bin/movies/",
+        ))
+        or any(part in {"__pycache__", ".ruff_cache", ".pytest_cache", ".venv"} for part in path.split("/"))
+        or ".so." in path.rsplit("/", 1)[-1]
+        or path.endswith((
+            ".mp4", ".mov", ".wav", ".bsp", ".bsp.bz2", ".pyc", ".bak", ".dll", ".exe",
+            ".pyd", ".so", ".pdb", ".obj", ".log", ".sqlite", ".sqlite3", ".zip", ".tar.gz", ".sha256",
+            "/svr_movie_start_user.cfg", "/svr_movie_end_user.cfg",
+        ))
+        or path in {
+            INVENTORY.casefold(), "bin/data/svr_log.txt", "bin/data/encoder_log.txt",
+            "bin/data/studio_log.txt", "bin/data/studio_settings.bin", "bin/data/profiles/dev.ini",
+            "bin/live_edit.ini",
+        }
+    )
+
+
+def source_inputs(staging):
+    names = source_names()
     files = {}
     for name in names:
-        if (name.startswith((".git/", "build/", "dist/", "editor-data/", "tricksurf-downloads/"))
-                or "__pycache__" in name or name.lower().endswith((".mp4", ".mov", ".bsp", ".bsp.bz2", ".pyc", ".bak"))
-                or name.lower().endswith(("/svr_movie_start_user.cfg", "/svr_movie_end_user.cfg"))
-                or name == inventory):
+        if private_or_generated(name):
             raise ValueError(f"Unexpected private or generated file in source inventory: {name}")
         files["source/" + name] = safe_input(ROOT, name)
-    listed = staging / inventory
+    listed = staging / INVENTORY
     listed.write_bytes(("\n".join(names) + "\n").encode("utf-8"))
-    files["source/" + inventory] = listed
+    files["source/" + INVENTORY] = listed
     return files
 
 

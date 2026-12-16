@@ -8,7 +8,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+from tricksurf import ROOT, runtime_dir
+
 MAPS = ROOT / "maps"
 CAMERA = "svr_tricksurf_camera64.dll"
 
@@ -248,7 +249,7 @@ def render_job(game, movie, playlist, catalog, *, launch=None, progress=None):
              if line and not line.startswith("#")]
     if not stems:
         raise ValueError("The selected links have no replays to render.")
-    runtime = ROOT if (ROOT / "svr_launcher64.exe").is_file() else ROOT / "bin"
+    runtime = runtime_dir(ROOT)
     launcher = runtime / "svr_launcher64.exe"
     if not launcher.is_file():
         raise ValueError("Extract the Windows release or build the x64 launcher first.")
@@ -272,8 +273,8 @@ def movie_destination(path):
     path = path.resolve()
     if path.suffix.lower() not in (".mp4", ".mov") or path.exists() or not path.parent.is_dir():
         raise ValueError("--render requires a new .mp4 or .mov filename in an existing directory.")
-    from editor_config import installed_options, suffix
-    runtime = ROOT if (ROOT / "svr_launcher64.exe").is_file() else ROOT / "bin"
+    from tricksurf.config import installed_options, suffix
+    runtime = runtime_dir(ROOT)
     expected = suffix(installed_options(runtime)[0])
     if path.suffix.lower() != expected:
         raise ValueError(f"Use {expected} with the encoder selected in the installed movie profile.")

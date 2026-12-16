@@ -1,6 +1,6 @@
 # Build, test and package TrickSurf SVR
 
-These steps are for maintainers. To run a prebuilt app, open **START-HERE.html** in its extracted folder. For development, work from the Git checkout or the `source/` folder in **SourceDemoRender-TrickSurf-source.zip**. All commands start at that project root.
+These steps are for maintainers. To run a prebuilt app, open **START-HERE.html** in its extracted folder. For development, work from the Git checkout or the `source/` folder in **SourceDemoRender-TrickSurf-source.zip**. All commands start at that project root. The [repository map](REPOSITORY.md) explains where each component lives.
 
 ## 1. Build the Windows renderer
 
@@ -18,7 +18,7 @@ release.cmd
 
 If you already have the SDK, skip the clone and use `release.cmd "/p:CssSdkRoot=D:\SDKs\hl2sdk-css"`. The SDK supplies the tool framework and zlib headers plus x64 `tier0.lib`, `mathlib.lib` and `libz.lib`. MinHook, json11 and stb sources are included.
 
-`release.cmd` builds MinHook and `svr.slnx`, calls `build_shaders.cmd` for five compute shaders, then copies the FFmpeg DLLs to `bin/`. Keep the game and standalone DLLs, camera and Python editor from the same build. The live preview protocol spans both languages.
+`release.cmd` builds MinHook and `svr.slnx`, calls `tools/build_shaders.cmd` for five compute shaders, then copies the FFmpeg DLLs to `bin/`. Keep the game and standalone DLLs, camera and Python editor from the same build. The live preview protocol spans both languages.
 
 ## 2. Build the desktop editor
 
@@ -62,6 +62,16 @@ Keep the generated [source guide](../START-HERE.html) with the source. It works 
 
 The native tests use a C++17 compiler, zlib headers and a fresh scratch directory. The Python and Qt checks below use the Linux editor build, including QtTest. Install the FFmpeg command-line tools for the decoder and movie checks.
 
+After building the [native preview](#linux-package-inputs) and installing the [guide dependency](#3-regenerate-the-offline-guide), run the offline checks together.
+
+```sh
+python3.14 tools/check.py --editor
+```
+
+This runs the two portable C++ tests, Python discovery and three offscreen Qt scripts. The runner uses `g++` or the compiler in `CXX`, adds `build/editor-linux` on Linux and stops at the first failed command. Omit `--editor` to skip the three Qt scripts. The separate queue and live game checks below require additional setup.
+
+To run a single suite or pass optional inputs, use the individual commands below.
+
 ```sh
 scratch=$(mktemp -d)
 g++ -std=c++17 tests/tricksurf_test.cpp src/tricksurf/replay.cpp -lz -o "$scratch/replay-test"
@@ -74,7 +84,7 @@ PYTHONPATH=build/editor-linux python3.14 tests/editor_workflows.py
 PYTHONPATH=build/editor-linux python3.14 tests/editor_settings_ui.py
 ```
 
-The replay test accepts an optional second argument pointing to the [reference recording](../TRICKSURF_PLAN.md#verification). The credit test accepts a collection directory containing `records.json` as its optional second argument. Downloader tests use simulated responses. Check test output for skipped native or decoder cases before claiming coverage.
+The replay test accepts an optional second argument pointing to the [reference recording](VERIFICATION.md#verification). The credit test accepts a collection directory containing `records.json` as its optional second argument. Downloader tests use simulated responses. Check test output for skipped native or decoder cases before claiming coverage.
 
 To run Qt without a window manager, set `QT_QPA_PLATFORM=offscreen`. The workflow test uses temporary projects and simulated render failures. For the producer and encoder queue stress test use Windows x64 with assertions enabled, or a MinGW-w64 POSIX compiler and Wine. On a case-sensitive host, expose the toolchain’s `windows.h` as `Windows.h` on the include path if necessary.
 
@@ -106,7 +116,7 @@ Omit `--linux` to build only the Windows and source ZIPs. On Windows, `publish.c
 
 Both apps include the Windows renderer, editor modules, map pack, camera installer, downloader, examples, notices, one offline guide and one copy of the MP4. The source ZIP omits prebuilt runtimes, downloaded dependencies, BSPs and video. The SDK and FFmpeg development files are separate inputs.
 
-The packager uses Git-tracked paths plus explicit release inputs. Track new project files before packaging. Extracted sources use `SOURCE_FILES.txt` in place of Git. When repackaging an edited export, add any new source paths to that inventory.
+The source ZIP uses the paths returned by `git ls-files` and reads their current contents from disk. Stage added, renamed and removed paths before packaging. In an extracted source ZIP, edit `SOURCE_FILES.txt` to reflect those changes. Both app archives use the explicit `APP_FILES` list in `tools/package.py` for shared code and assets. Update it when moving modules, images or the stylesheet. The [layout tests](../tests/test_layout.py) check that the assembled package works outside the checkout.
 
 ## 6. Verify an extracted release
 
@@ -152,4 +162,4 @@ Add `--profiles` to exercise the INI round trip, a two-map 4:4:4 all-keyframe H.
 
 For shared encoder changes, play an ordinary offline demo and exercise `startmovie` with audio disabled and enabled. Check both tracks with `ffprobe`. The `aac` profile prefers Media Foundation and tries FFmpeg’s software AAC when the transform cannot open. Check `encoder_log.txt` for the selected implementation. The standard TrickSurf profile remains silent.
 
-Report the host, game version and Steam build separately. The [verification history](../TRICKSURF_PLAN.md) records prior Proton runs and remaining native Windows and Studio checks.
+Report the host, game version and Steam build separately. The [verification history](VERIFICATION.md) records prior Proton runs and remaining native Windows and Studio checks.

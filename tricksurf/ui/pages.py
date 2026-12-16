@@ -19,13 +19,13 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
 )
-import editor_core as core
-from editor_library import Downloads
-import editor_config as config
-from editor_engine import DEFAULTS
-from editor_settings import SVRSettings
-from editor_project import PROJECT_KEYS, validate_settings
-from editor_widgets import label, button, row, THEMES
+from tricksurf import core, config
+from tricksurf.engine import DEFAULTS
+from tricksurf.project import PROJECT_KEYS
+from tricksurf.storage import save_bytes
+from tricksurf.ui.library import Downloads
+from tricksurf.ui.settings import SVRSettings
+from tricksurf.ui.widgets import label, button, row, THEMES
 
 DATA = core.ROOT / 'editor-data'
 SETTINGS = DATA / 'preferences.json'
@@ -67,7 +67,7 @@ def read_preferences(ini_defaults=None):
                 if saved.get('profile_overrides') != 1 and value == default:
                     continue
                 try:
-                    validate_settings({key: value})
+                    config.validate_settings({key: value})
                 except ValueError:
                     continue
             if key == 'fov' and value and not 30 <= value <= 140:
@@ -88,7 +88,7 @@ def save_preferences(window):
     data = {k: v for k, v in window.global_options.items() if k not in base or v != base[k]}
     data.update(profile_overrides=1, recent=[str(p) for p in window.recents])
     try:
-        core.downloads.save(SETTINGS, json.dumps(data, indent=2, ensure_ascii=False).encode())
+        save_bytes(SETTINGS, json.dumps(data, indent=2, ensure_ascii=False).encode())
     except OSError as error:
         window.fail(f'Could not save preferences — {error}')
 
@@ -105,7 +105,7 @@ def card(padding=18):
 class Banner(QFrame):
     def __init__(self, window):
         super().__init__()
-        self.image = QPixmap(str(core.ROOT / 'docs/concrete.png'))
+        self.image = QPixmap(str(core.ROOT / 'docs/images/concrete.png'))
         self.setMinimumHeight(224)
         self.setMaximumHeight(335)
         layout = QVBoxLayout(self)

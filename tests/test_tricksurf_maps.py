@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-import tricksurf_maps as maps
+from tricksurf import maps
 
 
 class MapPackTest(unittest.TestCase):

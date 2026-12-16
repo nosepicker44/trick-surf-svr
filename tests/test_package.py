@@ -29,12 +29,20 @@ class PackageTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve() / "SVR test – Zoë"
         self.dist = self.root / "dist"
-        for name in package.APP_FILES + package.SOURCE_FILES:
+        self.build_inputs = [
+            "svr.slnx", "release.cmd", "publish.cmd", "tools/build_shaders.cmd",
+            "tools/build_editor.py", "tools/build_guide.py", "tools/check.py", "tools/package.py",
+            "docs/GUIDE.md", "docs/RENDERING.md", "docs/guide.html.in",
+            "src/editor/start.cpp", "src/editor/preview.cpp", "src/editor/scene.cpp",
+        ]
+        self.source = package.APP_FILES + self.build_inputs + [
+            "README.md", "Edit-Replays", package.GUIDE, "src/example.cpp",
+        ]
+        for name in self.source:
             write(self.root / name)
         for name in package.RUNTIME_FILES:
             write(self.root / "bin" / name)
-        write(self.root / "SOURCE_FILES.txt", b"src/example.cpp\n")
-        write(self.root / "src/example.cpp")
+        write(self.root / "SOURCE_FILES.txt", "\n".join(self.source).encode())
         write(self.root / "editor-data/preferences.json")
         write(self.root / "tricksurf-downloads/personal.replay")
         write(self.root / "private.mp4")
@@ -73,8 +81,7 @@ class PackageTest(unittest.TestCase):
             self.assertEqual(win.read(package.TUTORIAL), self.movie.read_bytes())
 
         with zipfile.ZipFile(self.dist / package.SOURCE_ARCHIVE) as source:
-            names = set(package.SOURCE_FILES + package.APP_FILES)
-            names.update(["src/example.cpp", "SOURCE_FILES.txt"])
+            names = set(self.source) | {"SOURCE_FILES.txt"}
             self.assertEqual(sorted(source.namelist()), sorted("source/" + s for s in names))
             self.assertEqual(source.read("source/" + package.GUIDE), b"text-only")
             source.extractall(self.root / "export")
@@ -114,9 +121,43 @@ class PackageTest(unittest.TestCase):
         self.assertEqual(archive.read_bytes(), b"old")
         self.assertEqual(checksum.read_bytes(), b"old checksum")
 
+    def test_exported_tree_can_have_an_empty_git_directory(self):
+        (self.root / ".git").mkdir()
+        with patch.object(package.subprocess, "check_output") as git:
+            self.build()
+            git.assert_not_called()
+
+    def test_git_inventory_wins_over_stale_export_in_a_checkout_or_worktree(self):
+        write(self.root / "SOURCE_FILES.txt", b"deleted-file.txt")
+        paths = b"\0".join(name.encode() for name in self.source) + b"\0"
+        for marker in (".git", ".git/HEAD"):
+            with self.subTest(marker=marker):
+                entry = write(self.root / marker)
+                with patch.object(package.subprocess, "check_output", return_value=paths) as git:
+                    self.build()
+                    git.assert_called_once_with(["git", "ls-files", "-z"], cwd=self.root)
+                entry.unlink()
+
+    def test_incomplete_inventory_cannot_silently_ship_an_incomplete_source_tree(self):
+        for missing in self.build_inputs:
+            with self.subTest(missing=missing):
+                names = [name for name in self.source if name != missing]
+                write(self.root / "SOURCE_FILES.txt", "\n".join(names).encode())
+                with self.assertRaisesRegex(ValueError, missing):
+                    self.build()
+
     def test_exported_inventory_rejects_private_or_escaping_paths(self):
-        for name in ("../outside", "docs/../README.md", "private.mp4", "editor-data/preferences.json"):
+        self.dist.mkdir()
+        for name in (
+            "../outside", "docs/../README.md", "private.mp4", "editor-data/preferences.json",
+            "TrickSurf-downloads/local.replay", "editor-runtime/python314.zip", "bin/svr_preview64.dll",
+            "release-assets/old.zip", "bin/data/shaders/downsample", "bin/data/svr_log.txt",
+            "maps/test.bsp.bz2", "build/bench.py", ".ruff_cache/data", "tricksurf/__pycache__/test.pyc",
+            "editor-data/projects.sqlite", "api.sqlite3", "libQt6Core.so.6",
+        ):
             with self.subTest(name=name):
-                write(self.root / "SOURCE_FILES.txt", name.encode())
+                if ".." not in name:
+                    write(self.root / name)
+                write(self.root / "SOURCE_FILES.txt", "\n".join([*self.source, name]).encode())
                 with self.assertRaises(ValueError):
                     package.source_inputs(self.dist)

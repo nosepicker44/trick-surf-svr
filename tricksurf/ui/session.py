@@ -8,11 +8,12 @@ from PySide6.QtCore import QTimer
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QMessageBox, QProgressBar, QHBoxLayout, QWidget
 
-import editor_config as config
-from editor_engine import Engine, MovieFrames, profile, frame_count, frame_tick
-from editor_project import file_stamp, review_inputs, PROJECT_KEYS
-from editor_pages import DATA, save_preferences
-from editor_widgets import button, label, Worker
+from tricksurf import config
+from tricksurf.engine import Engine, MovieFrames, frame_count, frame_tick
+from tricksurf.project import PROJECT_KEYS, review_inputs
+from tricksurf.storage import file_stamp
+from tricksurf.ui.pages import DATA, save_preferences
+from tricksurf.ui.widgets import button, label, Worker
 
 
 class Sessions:
@@ -103,7 +104,7 @@ class Sessions:
         self.mode.setText('  '+('Headless' if self.options['headless'] else 'Windowed')+
                           f"\n  {self.options['fps']} fps")
         self.profile.clear()
-        self.profile.update({k:str(v) for k,v in profile(self.options).items()})
+        self.profile.update({k:str(v) for k,v in config.profile(self.options).items()})
         self.defaults.fill(values)
         self.svr.fill(values)
         self.loop.setChecked(self.options['loop'])

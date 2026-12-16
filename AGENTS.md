@@ -9,12 +9,13 @@
 | `src/svr_standalone/game_tricksurf.cpp` | Playlist preflight, map loading, timed capture and movie publication |
 | `src/svr_game/`, `src/svr_encoder/` | Scene sampling, HUD composition, and media encoding |
 | `bin/data/` | Tracked runtime configs and default profiles. Compiled shaders go to `bin/data/shaders/`. |
-| `download_replays.py` | Resolve public trick links, collect current CS:S leaderboard replays, and write SVR credits and an ordered playlist |
+| `download_replays.py`, `tricksurf/downloads.py` | Resolve public trick links, collect current CS:S leaderboard replays, and write SVR credits and an ordered playlist |
 | `examples/`, `tests/` | Stock-map fixtures, portable and Qt checks, guide and archive tests, and the smoke script run from source against an extracted app |
-| `maps/catalog.json`, `tricksurf_maps.py` | Verified BSP names and hashes, Steam discovery, map installation and handoff to the renderer |
-| `replay_editor.py`, `editor_*.py` | Desktop Qt UI, playlist handling, API selection, BSP geometry and render jobs |
-| `editor_engine.py`, `src/svr_standalone/game_editor.h` | SVR2 live camera requests, D3D11 composited readback, heartbeat, progress and cancellation. Keep the 192-byte header and 3,296-byte live payload in sync with `svr_playlist_capture.h`. |
-| `editor_pages.py`, `editor_session.py` | Navigation, local preferences, live session handoff and encoded review |
+| `maps/catalog.json`, `tricksurf/maps.py` | Verified BSP names and hashes, Steam discovery, map installation and handoff to the renderer |
+| `replay_editor.py`, `tricksurf/ui/` | Desktop entry point, Qt controls, stylesheet and editor workflows |
+| `tricksurf/` | Qt-free playlist, project, storage, configuration, BSP and job modules. See the [repository map](docs/REPOSITORY.md). |
+| `tricksurf/engine.py`, `src/svr_standalone/game_editor.h` | SVR2 live camera requests, D3D11 composited readback, heartbeat, progress and cancellation. Keep the 192-byte header and 3,296-byte live payload in sync with `svr_playlist_capture.h`. |
+| `tricksurf/ui/pages.py`, `tricksurf/ui/session.py` | Navigation, local preferences, live session handoff and encoded review |
 | `src/editor/`, `tools/build_editor.py` | C++ camera bridge, software preview, Windows bootstrap and private runtime |
 | `docs/GUIDE.md`, `docs/guide.html.in`, `tools/build_guide.py` | Shared guide content, offline template and generator. Keep the section IDs used by editor Help and F1 stable. |
 | `tools/package.py` | App and source manifests, tutorial and map checks, ZIP and tar.gz creation, integrity checks and checksums |
@@ -23,8 +24,8 @@
 
 Preserve playlist order and repeated entries. Treat the map as an explicit input. The capture clock advances only when a sample is rendered. Replay ticks occur at 100 Hz. Playlist rendering defaults to timed clips and smoothed look angles. The portable loader still accepts full recordings. Timed cuts include both recorded endpoints. Sample buttons on their original tick and derive physical crouch from the hull where recorded. Keep UTF-8 trick and player names intact.
 
-Preserve the conventional demo and Studio code paths when changing shared overlays. Recheck the portable tests and use the source smoke script for changes affecting capture or ordering. Build prerequisites, commands and the tested SDK revision are in [the build guide](docs/BUILD.md). Historical game test results are in [the verification record](TRICKSURF_PLAN.md).
+Preserve the conventional demo and Studio code paths when changing shared overlays. Run `python3.14 tools/check.py --editor` for the portable, Python and Qt tests after building the preview. Use the source smoke script for changes affecting capture or ordering. Build prerequisites, commands and the tested SDK revision are in [the build guide](docs/BUILD.md). Historical game test results are in [the verification record](docs/VERIFICATION.md).
 
 ## Documentation and distribution
 
-After editing the guide or template, run `python3 tools/build_guide.py` and include `START-HERE.html` in the source tree. The app guide adds the video during packaging. Keep the tutorial, map binaries, local preferences and downloads out of the source inventory. Use `python3 tools/package.py --linux` to stage all three distributions after building both editor targets.
+After editing the guide or template, run `python3 tools/build_guide.py` and include `START-HERE.html` in the source tree. The app guide adds the video during packaging. Keep the tutorial, map binaries, local preferences and downloads out of the source inventory. Track new source paths in Git or list them in `SOURCE_FILES.txt` for an exported tree. Add shared app files to `APP_FILES` in `tools/package.py`. Use `python3 tools/package.py --linux` to stage all three distributions after building both editor targets.

@@ -19,9 +19,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-import editor_core as core
-from editor_project import save_json
-from editor_widgets import Worker, button, label, row
+from tricksurf import core
+from tricksurf.storage import save_json
+from tricksurf.ui.widgets import Worker, button, label, row
 
 COLUMNS = (
     '★',

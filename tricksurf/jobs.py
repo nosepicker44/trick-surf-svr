@@ -12,17 +12,9 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
-import editor_core as core
-import editor_config as config
-from editor_project import (
-    PROJECT_KEYS,
-    decode_clip,
-    encode_clip,
-    file_stamp,
-    input_stamps,
-    save_json,
-    validate_settings,
-)
+from tricksurf import config, core
+from tricksurf.project import PROJECT_KEYS, decode_clip, encode_clip
+from tricksurf.storage import file_stamp, input_stamps, save_json
 
 JOINED, SEPARATE, GROUPED = 'Joined playlist', 'Separate clips', 'Group by map'
 
@@ -216,7 +208,7 @@ def plan(clips, settings, mode, folder, template, inspector, cancel=None, game_c
         names.add(key)
         outputs.append(Job(parts, movie, settings.copy(), sum(frames), ids, [r.inputs for r in records]))
     if game_checks:
-        import editor_engine as eng
+        from tricksurf import engine as eng
 
         for path in eng.runtime_missing():
             problems.append(f'Missing renderer file — {path}')
@@ -295,7 +287,7 @@ def validate_row(row):
     row['settings'].setdefault('hdr_percent', 0)  # Older jobs used engine-controlled brightness.
     for k, value in config.ADVANCED.items():
         row['settings'].setdefault(k, value)
-    validate_settings({k: row['settings'][k] for k in PROJECT_KEYS})
+    config.validate_settings({k: row['settings'][k] for k in PROJECT_KEYS})
     if Path(row['movie']).suffix.lower() != config.suffix(row['settings']):
         raise ValueError('Render history contains a mismatched output format')
     if 'config_hash' in row and (not isinstance(row['config_hash'], str) or not re.fullmatch('[0-9a-f]{64}', row['config_hash'])):
