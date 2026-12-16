@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / 'docs'
 VIDEO = 'docs/TrickSurf-SVR-Tutorial.mp4'
 CAPTIONS = DOCS / 'TrickSurf-SVR-Tutorial.en.vtt'
-CHAPTER_SECONDS = (0, 8, 20, 32, 42, 56, 74, 86, 98, 111, 123, 136, 147, 165)
+CHAPTER_SECONDS = (0, 6, 14, 24, 34, 45, 56, 67, 76, 91, 104, 117, 132, 144)
 
 
 def slug(title):
@@ -42,13 +42,13 @@ def tutorial(body, include_video):
         # A local file:// guide cannot reliably load a separate WebVTT track.
         captions = b64encode(CAPTIONS.read_bytes()).decode('ascii')
         intro = (f'<video controls playsinline preload="metadata" src="{VIDEO}" '
-                 'poster="docs/images/tutorial.jpg" aria-label="Replay to MP4, TrickSurf Studio walkthrough">'
+                 'poster="docs/images/tutorial.jpg" aria-label="Two runs, one movie · TrickSurf Studio tutorial">'
                  f'<track kind="captions" srclang="en" label="English" src="data:text/vtt;base64,{captions}">'
                  '</video>'
                  f'<p class="caption">Select a time below to play that chapter or '
                  f'<a href="{VIDEO}">open the original MP4</a>.</p>')
     else:
-        intro = '<p class="caption">This source edition includes the written walkthrough. Both app releases include the three-minute video.</p>'
+        intro = '<p class="caption">Follow the written steps below or open this guide in the Windows app folder to watch the video.</p>'
     return body.replace('<table>', intro + '\n<table>', 1)
 
 
@@ -84,7 +84,7 @@ def build_guide(output: Path, include_video: bool = False):
         articles.append(f'<section id="{anchor}"><h2><span>{i:02}</span>{label}</h2>\n{body}</section>')
     template = (DOCS / 'guide.html.in').read_text(encoding='utf-8')
     page = (template.replace('@@NAV@@', '\n'.join(navigation))
-            .replace('@@ACTION@@', 'Watch tutorial · 3:00' if include_video else 'Read walkthrough')
+            .replace('@@ACTION@@', 'Watch tutorial · 2:40' if include_video else 'Read walkthrough')
             .replace('@@ARTICLES@@', '\n'.join(articles)))
     output.write_text(page, encoding='utf-8', newline='\n')
 

@@ -463,11 +463,12 @@ with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(overrides), 
     w.workspace.load_ini()
 assert w.playlist.clip.options == dict(end='52', hud_theme='ember')
 assert w.workspace.save()
-assert w.workspace.load(core.ROOT / 'examples/first-edit.svrproject')
-my_edit = folder / 'example copy.svrproject'
-with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(my_edit), '')):
-    assert w.workspace.save() and w.workspace.project == my_edit
-assert load_project(my_edit)[0] == w.playlist.clips
+for example in ('first-edit.svrproject', 'double-run.svrproject'):
+    assert w.workspace.load(core.ROOT / 'examples' / example)
+    my_edit = folder / ('copy of ' + example)
+    with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(my_edit), '')):
+        assert w.workspace.save() and w.workspace.project == my_edit
+    assert load_project(my_edit)[0] == w.playlist.clips
 
 # Save must not wait for the background validator. Deliberately freeze its
 # first read instead of relying on the test host to meet a timing threshold.

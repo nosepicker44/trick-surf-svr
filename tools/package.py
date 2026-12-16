@@ -24,7 +24,7 @@ SOURCE_ARCHIVE = "SourceDemoRender-TrickSurf-source.zip"
 TUTORIAL = "docs/TrickSurf-SVR-Tutorial.mp4"
 DEFAULT_TUTORIAL = ROOT / "release-assets" / Path(TUTORIAL).name
 # The chapter markers in the guide correspond to this specific cut.
-TUTORIAL_SHA256 = "929fc90ae3f7488a32b4668ed1983c64d0f1a59b7d50c5878382b85d33f15afc"
+TUTORIAL_SHA256 = "bf06b34c866636e7a49379d64c704181c041e736a57887389007a2d5047fa648"
 GUIDE = "START-HERE.html"
 
 # Only catalogued maps, verified scene caches, public source and listed runtime files belong in releases.
@@ -84,7 +84,8 @@ APP_FILES = [
     "docs/images/concrete.png", "docs/images/curves.png", "docs/images/editor.png",
     "docs/images/home.png", "docs/images/hud.png", "docs/images/review.png",
     "docs/images/settings.png", "docs/images/shimmer.jpg", "docs/images/themes.jpg",
-    "examples/playlist.txt", "examples/custom.txt", "examples/trick-links.txt", "examples/first-edit.svrproject",
+    "examples/playlist.txt", "examples/custom.txt", "examples/trick-links.txt",
+    "examples/first-edit.svrproject", "examples/double-run.svrproject",
     *example_recordings(),
     "examples/arrows-444.ini", "examples/editing-dnxhr.ini",
     "licenses/SourceUtils.txt", "licenses/srctools.txt",

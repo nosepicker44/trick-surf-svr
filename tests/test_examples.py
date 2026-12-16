@@ -70,7 +70,17 @@ class ExampleTests(unittest.TestCase):
         self.assertEqual((rec.info['title'], rec.info['player']), ('!fish', 'pls'))
         self.assertTrue(rec.start <= 970 < 1061 <= rec.end)
 
-    def test_readme_playlist_reproduces_the_tutorial_cut(self):
+    def test_video_project_reproduces_the_joined_movie(self):
+        clips, _, settings, _, _ = project.load_project(self.examples / 'double-run.svrproject')
+        runs = [core.Recording(clip) for clip in clips if clip.enabled]
+        self.assertEqual(
+            [(rec.info['title'], rec.info['player'], rec.info['hud_theme'] or settings['theme']) for rec in runs],
+            [('Bingo', 'c', 'ember'), ('Pink Ambulance', 'prog', 'glacier')],
+        )
+        self.assertEqual(settings['fps'], 120)
+        self.assertEqual(core.boundaries([rec.timing() for rec in runs], settings['fps']), [664, 1401])
+
+    def test_readme_playlist_reproduces_the_one_second_cut(self):
         readme = (package.ROOT / 'README.md').read_text(encoding='utf-8')
         sample, = re.findall(r'```text\n(tsurf_.*?)```', readme, re.S)
         path = self.examples / 'my-cuts.txt'

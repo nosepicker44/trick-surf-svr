@@ -135,7 +135,7 @@ python3.14 tools/compare_landmarks.py --reference clean.mp4 --blender build/rese
 
 ## 5. Package the releases
 
-Supply the original compressed BSPs, prepared offline cache and three-minute tutorial from a matching extracted app. The release movie was encoded with FFmpeg as H.264 video at 1920×1080, 30 fps, with stereo AAC, English subtitles and 14 chapter markers. The source guide keeps the written chapters and [WebVTT captions](TrickSurf-SVR-Tutorial.en.vtt). The app guide embeds the captions for local playback.
+Supply the original compressed BSPs, prepared offline cache and tutorial from a matching extracted app. **Two runs, one movie** runs for 2:40. FFmpeg encodes the tutorial as 1920×1080 H.264 at 60 fps with on-screen instructions, optional English subtitles, 14 chapter markers and no audio stream. The [Double Run project](../examples/double-run.svrproject) uses 120 fps for its own export. The source guide keeps the written chapters and [WebVTT captions](TrickSurf-SVR-Tutorial.en.vtt). The app guide embeds the captions for local playback.
 
 When replacing the movie, keep the chapter times in the [tutorial table](GUIDE.md#tutorial), `CHAPTER_SECONDS` in `tools/build_guide.py`, the poster, captions, duration and packaging digest in sync. Inspect the movie with `ffprobe -v error -show_chapters -show_streams docs/TrickSurf-SVR-Tutorial.mp4` in a release folder.
 
@@ -156,7 +156,7 @@ For each catalogued BSP the packager includes exactly `<stem>.bsp`, `manifest.js
 | `SourceDemoRender-TrickSurf-source.zip` | Development tree under `source/`, including project files, tests, documentation, configurations and map catalog |
 | `*.sha256` | One checksum file per archive |
 
-All three archives include the map tour, five custom cuts, camera project and the selected replay files with their `record.json` credits. Keep the relative paths under `examples/replays/` intact. Both apps also include the Windows renderer, editor modules, map pack, prepared offline cache, camera installer, downloader, notices, one offline guide and one copy of the MP4. The source ZIP omits prebuilt runtimes, downloaded dependencies, cache files, BSPs and video. The SDK and FFmpeg development files are separate inputs.
+All three archives include the map tour, five custom cuts, camera project, Double Run project and the selected replay files with their `record.json` credits. Keep the relative paths under `examples/replays/` intact. Both apps also include the Windows renderer, editor modules, map pack, prepared offline cache, camera installer, downloader, notices, one offline guide and one copy of the MP4. The source ZIP omits prebuilt runtimes, downloaded dependencies, cache files, BSPs and video. The SDK and FFmpeg development files are separate inputs.
 
 The source ZIP uses the paths returned by `git ls-files` and reads their current contents from disk. Stage added, renamed and removed paths before packaging. In an extracted source ZIP, edit `SOURCE_FILES.txt` to reflect those changes. Both app archives use the explicit `APP_FILES` list in `tools/package.py` for shared code and assets. Update it when moving modules, images or the stylesheet. The [layout tests](../tests/test_layout.py) check that the assembled package works outside the checkout.
 

@@ -21,7 +21,7 @@ Turn a TrickSurf replay into a slow-motion shot, a multi-map compilation or a se
 
 ## Install and start offline
 
-In **GitHub → Releases**, download **SourceDemoRender-TrickSurf-win64.zip** for Windows x64. Extract the **whole archive** into a writable folder. Keep `editor-data/offline/` beside the launcher. It contains about 1.2 GiB of prepared map assets.
+In [GitHub Releases](https://github.com/nosepicker44/trick-surf-svr/releases/latest), download **SourceDemoRender-TrickSurf-win64.zip** for Windows x64. Right-click the ZIP, choose **Extract All** and select a writable folder such as `C:\TrickSurf`. Keep `editor-data/offline/` beside the launcher. It contains about 1.2 GiB of prepared map assets.
 
 | Download | Launch | Requirements |
 | --- | --- | --- |
@@ -40,23 +40,29 @@ In **GitHub → Releases**, download **SourceDemoRender-TrickSurf-win64.zip** fo
 
 ## Video tutorial
 
-**Replay to MP4** is a three-minute walkthrough recorded in the current editor. It includes English narration, selectable captions and 14 chapters. Open **START-HERE.html → Tutorial** in the extracted app, or press **F1** in Studio and choose **Tutorial**. Select a timestamp to jump to that step.
+**Two runs, one movie** shows how to install Studio, download two TrickSurf replays and render them as a single MP4. The 2:40 video is silent. On-screen instructions guide each step, and the last chapter shows the finished movie.
 
-The standalone movie is `docs/TrickSurf-SVR-Tutorial.mp4` inside the app. The source tree includes the [written chapter guide](docs/GUIDE.md#tutorial) and [English captions](docs/TrickSurf-SVR-Tutorial.en.vtt).
+[![Two runs, one movie. Download the 2:40 playlist tutorial.](docs/images/tutorial.jpg)](https://github.com/nosepicker44/trick-surf-svr/releases/download/v49.0.0-preview.2/TrickSurf-SVR-Tutorial.mp4)
+
+**[Download the MP4](https://github.com/nosepicker44/trick-surf-svr/releases/download/v49.0.0-preview.2/TrickSurf-SVR-Tutorial.mp4)** · [Written walkthrough](docs/GUIDE.md#tutorial) · [English captions](docs/TrickSurf-SVR-Tutorial.en.vtt)
+
+Open **START-HERE.html → Tutorial** in the extracted app, or press **F1** in Studio and choose **Tutorial**. Click a timestamp to jump to any of the 14 chapters. The app also includes the video at `docs/TrickSurf-SVR-Tutorial.mp4`.
 
 | Time | Follow along |
 | --- | --- |
-| 0:08 | Start offline and open the tour |
-| 0:32 | Duplicate a replay and mark a 40-tick cut |
-| 0:56 | Set half speed and hold both ends |
-| 1:14 | Adjust the lens, choose Ember and position the HUD |
-| 1:38 | Save a project and check output settings |
-| 2:03 | Review the encoded frames and export the clip |
-| 2:27 | Inspect keyframes, freezes and batch rendering |
+| 0:06 | Download and extract the Windows ZIP. Launch **Edit-Replays.exe** and choose **Start offline**. |
+| 0:34 | In **Browse TrickSurf**, paste the [Pink Ambulance link](https://trick.surf/maps/tsurf_appreciation/tricks/pink-ambulance) and download the run by **prog**. |
+| 0:56 | Browse `tsurf_compact`, find **Bingo** and add the run by **c**. |
+| 1:16 | Move Bingo to the top, give it the **Ember** HUD, then preview and save the playlist. |
+| 1:44 | Prepare CS:S and check the movie settings. |
+| 1:57 | Choose **Render playlist → Joined playlist → Render now** and follow the job in **Render queue**. |
+| 2:24 | Watch `Double Run.mp4` go from Compact to Appreciation. |
+
+**Try it offline.** Press **Ctrl+O** and open the bundled [Double Run project](examples/double-run.svrproject). Press **Ctrl+Shift+S** to save your own copy before editing. You can preview both runs without downloading anything. Export requires [CS:S and Steam](#5-connect-the-game).
 
 ## Make your first clip
 
-You'll turn **Pink Ambulance by prog** on Appreciation into a **one-second replay**. The first four steps work offline. To inspect the finished settings immediately, open **Home → Example / Five custom cuts** and select row 2.
+In this separate editing exercise, you'll turn **Pink Ambulance by prog** on Appreciation into a **one-second replay**. The first four steps work offline. To inspect the finished settings immediately, open **Home → Example / Five custom cuts** and select row 2.
 
 ### 1. Keep the original run
 
@@ -91,7 +97,7 @@ Check the label beside **Tick**. It should read **300 – 339 · 1.000 s**. At 1
 
 Open **Theme & HUD** and choose **Ember**. Press **Ctrl+Shift+S** and save a new project such as `Pink Ambulance.svrproject`. Keep the replay and its adjacent `record.json` together. A project remembers their locations, the cuts, markers, disabled rows, movie settings and playhead position.
 
-To match the video exactly, leave the HUD layout at its defaults. For a different look, try the [HUD designer](#customize-the-hud).
+To match row 2 of **Five custom cuts**, leave the HUD layout at its defaults. For a different look, try the [HUD designer](#customize-the-hud).
 
 ### 5. Connect the game
 

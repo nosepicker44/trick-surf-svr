@@ -27,6 +27,10 @@ from tricksurf.ui.widgets import button, label, row
 REPLAY_FILTER = 'TrickSurf recordings (*.replay *.gz);;All files (*)'
 
 
+def bundled_project(path):
+    return path.parent == core.ROOT / 'examples' and path.name in ('first-edit.svrproject', 'double-run.svrproject')
+
+
 def pack(c):
     return (c.map, c.file, tuple(c.options.items()), tuple(c.comments), c.enabled, tuple(c.markers.items()))
 
@@ -369,7 +373,7 @@ class WorkspaceController:
 
     def save(self):
         window = self.window
-        if not self.project or self.project == core.ROOT / 'examples/first-edit.svrproject':
+        if not self.project or bundled_project(self.project):
             return self.save_as()
         if file_stamp(self.project) != self.saved_stamp:
             window.message('Project changed on disk. Choose another filename.')
@@ -380,7 +384,7 @@ class WorkspaceController:
         window = self.window
         window.playlist.pause()
         default = self.project or self.folder / 'Untitled.svrproject'
-        if default == core.ROOT / 'examples/first-edit.svrproject':
+        if bundled_project(default):
             default = self.folder / 'My edit.svrproject'
         name = QFileDialog.getSaveFileName(
             window, 'Save project as', str(default), 'Studio project (*.svrproject)'

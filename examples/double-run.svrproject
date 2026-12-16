@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "clips": [
+    {
+      "file": "replays/compact/run.replay",
+      "map": "tsurf_compact_b04",
+      "options": {
+        "hud_theme": "ember"
+      },
+      "comments": [],
+      "enabled": true,
+      "markers": {}
+    },
+    {
+      "file": "replays/appreciation/run.replay",
+      "map": "tsurf_appreciation_b09",
+      "options": {},
+      "comments": [],
+      "enabled": true,
+      "markers": {}
+    }
+  ],
+  "tail": [],
+  "settings": {
+    "size": "1080p · supersampled",
+    "fps": 120,
+    "crf": 13,
+    "preset": "fast",
+    "samples": 8,
+    "exposure": 0.32,
+    "hdr_percent": 0,
+    "fade": 240,
+    "theme": "glacier",
+    "velocity": "xy",
+    "key_scale": 100,
+    "show_credit": true,
+    "show_speed": true,
+    "show_keys": true,
+    "video_encoder": "libx264",
+    "video_x264_intra": false,
+    "video_dnxhr_profile": "hq",
+    "audio_enabled": false,
+    "velo_style": "tricksurf",
+    "velo_font": "Arial",
+    "velo_font_size": 28,
+    "velo_font_style": "normal",
+    "velo_font_weight": "semibold",
+    "velo_align": "-100 100",
+    "velo_anchor": "right",
+    "velo_fps": 0,
+    "velo_color": "255 255 255 255",
+    "velo_border_color": "0 0 0 255",
+    "velo_border_size": 0,
+    "velo_shadow_offset": 0,
+    "input_style": "tricksurf",
+    "input_align": "100 100",
+    "input_active_color": "auto",
+    "input_inactive_color": "218 226 231 255"
+  },
+  "selected": 0,
+  "tick": 542,
+  "original": null
+}

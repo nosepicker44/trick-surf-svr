@@ -44,6 +44,7 @@ class GuideTest(unittest.TestCase):
         self.assertNotIn('@@', content)
         self.assertEqual(len(set(page.ids)), len(page.ids))
         self.assertTrue({'start', 'editing', 'downloads', 'defaults', 'rendering', 'customization'} <= set(page.ids))
+        self.assertIn('examples/double-run.svrproject', page.links)
         for link in page.links:
             url = urlsplit(link)
             self.assertFalse(url.scheme or url.netloc or url.path.startswith('/'), link)
@@ -70,14 +71,15 @@ class GuideTest(unittest.TestCase):
         self.assertEqual(page.players[0]['src'], package.TUTORIAL)
         self.assertIn('controls', page.players[0])
         self.assertEqual(page.players[0]['poster'], 'docs/images/tutorial.jpg')
-        self.assertIn('Watch tutorial · 3:00', content)
+        self.assertIn('Two runs, one movie', page.players[0]['aria-label'])
+        self.assertIn('Watch tutorial · 2:40', content)
         self.assertEqual(len(page.captions), 1)
         self.assertEqual(page.captions[0]['srclang'], 'en')
         prefix, encoded = page.captions[0]['src'].split(',', 1)
         self.assertEqual(prefix, 'data:text/vtt;base64')
         self.assertEqual(b64decode(encoded, validate=True), guide.CAPTIONS.read_bytes())
         self.assertEqual(page.chapters, [(t, f'{package.TUTORIAL}#t={t}')
-                                         for t in (0, 8, 20, 32, 42, 56, 74, 86, 98, 111, 123, 136, 147, 165)])
+                                         for t in (0, 6, 14, 24, 34, 45, 56, 67, 76, 91, 104, 117, 132, 144)])
 
     def test_markdown_files_and_fragments(self):
         md = MarkdownIt('commonmark').enable('table')

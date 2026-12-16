@@ -2,7 +2,7 @@
 
 ## Start
 
-**New here?** Set up the editor below, then [tour all 15 maps and make a one-second movie](#first-render) with the bundled replays. Already have a run? Jump to [Downloads](#downloads) or [Editing](#editing).
+**New here?** Follow [Two runs, one movie](#tutorial) to install Studio, download replays and render a playlist. For a shorter exercise, [tour all 15 maps and make a one-second movie](#first-render) with the bundled replays.
 
 ### Windows
 
@@ -30,7 +30,7 @@ Check **Current session** on Home for the movie’s HUD theme, size and frame ra
 
 **Explore the tour.** On **Home**, click **Open map tour** or choose **Example / All 15 TrickSurf maps** under Recent files. This opens [examples/playlist.txt](../examples/playlist.txt), with one timed recording per map in catalog order. The full tour runs for about 2 minutes 32 seconds. Click **Play all** to follow the route through the maps. Choose **Start offline** at setup to explore without launching the game. The examples need no TrickSurf download.
 
-Fourteen runs include their original trick and player credits. The first row follows your movie theme. Buck-Wild, Compact and Concrete Jungle demonstrate Mono, Ember and Classic overrides. Row 6, *Grid · Bonus ramp*, is a scripted offline CS:S demonstration. All 17 Grid leaderboards were empty when the tour was assembled. Select the first row to follow [the tutorial](#tutorial) with *Pink Ambulance* by **prog**.
+Fourteen runs include their original trick and player credits. The first row follows your movie theme. Buck-Wild, Compact and Concrete Jungle demonstrate Mono, Ember and Classic overrides. Row 6, *Grid · Bonus ramp*, is a scripted offline CS:S demonstration. All 17 Grid leaderboards were empty when the tour was assembled.
 
 **Make a one-second movie.** The [five-cut playlist](../examples/custom.txt) shows how to use a recording more than once. Different cuts can have their own endpoints, speed, camera and theme.
 
@@ -40,34 +40,36 @@ Fourteen runs include their original trick and player credits. The first row fol
 4. Open **Theme & HUD**. Switch from **Ember** to **Glacier** and check that the player credit stays **prog**. Scrub to see the new HUD in the live image.
 5. Choose **Render clip**, select an existing folder and enter a new name such as `first-turn.mp4`. Check the preflight summary and choose **Render now**. Watch the footer, then choose **Open movie**. At the default 120 fps, this cut has **120 frames**.
 
+![Pink Ambulance in the Playback inspector with the one-second timeline and two holds](images/trim.png)
+
 **Join several maps.** Return to **Example / All 15 TrickSurf maps** and choose **Render playlist**. Each enabled row contributes one cut in the listed order. To try a smaller batch, uncheck entries in the **On** column. Filtering the table alone leaves the render order and selection intact. Check the total frames and duration in preflight and choose a new filename.
 
 **Try a project.** Open **Home → Example / Camera and timing project** or [examples/first-edit.svrproject](../examples/first-edit.svrproject). Choose **Zoom to cut** and go to the **Freeze** marker at tick **339** on Appreciation. The second cut raises the camera over the same section. The third switches to Compact. The last entry is disabled. The three enabled cuts total **323 frames** at 120 fps. Save your own copy with **Ctrl+Shift+S**.
 
 ## Tutorial
 
-**Replay to MP4** follows *Pink Ambulance* by **prog** on Appreciation. The three-minute video uses the current editor, English narration and optional English captions. Start with **Home → Open map tour** to build the shot yourself. To start with the finished settings, choose **Home → Example / Five custom cuts** and select row 2. The [video captions](../docs/TrickSurf-SVR-Tutorial.en.vtt) are also available as text.
+**Two runs, one movie** takes you from the Windows ZIP to a single MP4 with two credited runs on different maps. This 2:40 tutorial is silent. All instructions appear on screen. You can also read the [English captions](../docs/TrickSurf-SVR-Tutorial.en.vtt).
+
+**To follow along offline**, press **Ctrl+O** in Studio and open [examples/double-run.svrproject](../examples/double-run.svrproject). Save a copy with **Ctrl+Shift+S**. Both replays are included, in the finished order, so you can skip to **Preview and save**. The project also works if the online leaderboards change.
 
 | Time | Chapter | Follow along |
 | --- | --- | --- |
-| 0:00 | Replay to MP4 | See the goal of the edit. The opening footage is *End Credits* by Mason on Shimmer. |
-| 0:08 | Start offline | Extract the entire app. Open the editor, choose **Start offline**, then **Open map tour**. |
-| 0:20 | Explore a run | Press **Space** on the first row. Switch from **Textured** to **Route** to inspect the path and then switch back. |
-| 0:32 | Duplicate a clip | Select *Pink Ambulance* and click **Duplicate**. Check that the inspector says **Clip 02**. |
-| 0:42 | Set the cut | Enter **300** in **Tick** and click **Set in**. Enter **339** and click **Set out**. |
-| 0:56 | Speed and holds | Set **Playback → Speed** to **0.5**, both holds to **100 ms** and both fades to **0**. Use **Zoom to cut**. |
-| 1:14 | Lens and theme | Set look smoothing to **0%**, field of view to **75°** and **Theme & HUD** to **Ember**. |
-| 1:26 | Design the HUD | Open **Design HUD & presets**. Try a larger credit, compare with **Show before**, then cancel to keep the original Ember layout. |
-| 1:38 | Save your project | Choose **Save** and give the project a new name. Check the timeline for a duration of **1.000 s**. |
-| 1:51 | Choose output settings | In **SVR settings → Video & audio**, keep H.264 4:2:0, supersampled 1080p and 120 fps. Follow the [game setup](#start) for your platform. |
-| 2:03 | Review the movie | Return to **Editor → Final preview**. Confirm **120 frames**, choose **Render preview**, then step through frames 0–119. |
-| 2:16 | Export the cut | Choose **Render clip** and an unused MP4 filename. Watch the result at normal speed and then slowed down for inspection. |
-| 2:27 | Camera and timing | Open **Home → Example / Camera and timing project**. Inspect the speed ramp and freeze in cut 1 and the camera lift in cut 2. |
-| 2:45 | Batch rendering | Open **Five custom cuts → Batch**. Compare the joined movie, five separate clips and two map groups. |
+| 0:00 | Two runs, one movie | See how *Bingo* and *Pink Ambulance* will fit together in one movie. |
+| 0:06 | Get the Windows ZIP | On the GitHub release page, expand **Assets** and download `SourceDemoRender-TrickSurf-win64.zip`. |
+| 0:14 | Extract and launch | Right-click the ZIP, choose **Extract All** and use a writable folder such as `C:\TrickSurf`. Double-click **Edit-Replays.exe** in the extracted folder. |
+| 0:24 | Start offline | Choose **Start offline** to keep CS:S closed while editing. From a fresh session, go straight to **Home → Browse TrickSurf**. Browsing and downloading require an internet connection. |
+| 0:34 | Find a trick link | Paste `https://trick.surf/maps/tsurf_appreciation/tricks/pink-ambulance` into the link field. Click **Find replays**. |
+| 0:45 | Download Pink Ambulance | Select the run by **prog** and choose **Download & preview**. Check that the first row shows *Pink Ambulance* on Appreciation. |
+| 0:56 | Browse by map | Click **Browse TrickSurf** again. Choose `tsurf_compact` in the map list, type `Bingo` in the trick filter and click the matching trick. |
+| 1:07 | Add Bingo | Select the run by **c** and choose **Download & preview**. Studio appends *Bingo* as row 2. |
+| 1:16 | Order and style the clips | Select *Bingo* and click **↑** below the playlist. Choose **Theme & HUD → Ember** for this clip. Leave *Pink Ambulance* in Glacier and check **On** for both rows. |
+| 1:31 | Preview and save | Choose **Play all** to check the order. Click **Save** and name the project `Double Run.svrproject`. Keep the recordings and their `record.json` files together. |
+| 1:44 | Prepare CS:S and video settings | Launch Windows x64 CS:S once, close the game and leave Steam running. In **SVR settings → Video & audio**, check H.264, supersampled 1080p and 120 fps. Choose **Save settings** if you changed anything. |
+| 1:57 | Render playlist | Return to **Editor → Render playlist**. Choose an unused filename such as `Double Run.mp4`. Keep **Joined playlist**, check that both clips appear in the right order and click **Render now**. |
+| 2:12 | Check the render queue | Follow the progress in Studio. In **Render queue**, select the job when it shows **Complete** and click **Open movie**. |
+| 2:24 | Watch Double Run | Look for *Bingo* by **c** on Compact with the Ember HUD, followed by *Pink Ambulance* by **prog** on Appreciation with Glacier. |
 
-The cut contains **40 ticks**. At 100 ticks per second that gives 0.4 seconds of movement. Half speed stretches it to 0.8 seconds. The two 100 ms holds bring it to exactly one second. The video shows the game capture step in abbreviated form.
-
-![The selected duplicate in the Playback inspector with the one-second timeline and two holds](images/trim.png)
+**Check your result.** With the bundled project, preflight shows **1 MP4**, **1,401 frames** and **0:11.675** at 120 fps. The tutorial plays at 60 fps and shortens the wait for rendering. Studio leaves out the time spent loading the second map.
 
 ## Downloads
 
@@ -387,7 +389,7 @@ Close CS:S before using **Remove camera** to unregister the local replay camera.
 
 When reporting a game update issue, include the Steam App 240 build ID and the separate ClientVersion from `cstrike/steam.inf`. The Studio 49 preview Proton capture checks used build **27426680** and client **11345315**.
 
-**Credits** — Based on Crashfort’s Source Video Render v48. The tutorial features *Pink Ambulance* by **prog** on Appreciation by Lucy, with *End Credits* by **Mason** on Shimmer by scaz.zaf in the opening. See [third-party notices](../THIRD_PARTY.md) for component licenses.
+**Credits** — Based on Crashfort’s Source Video Render v48. The tutorial features *Bingo* by **c** on Compact by owen608 and *Pink Ambulance* by **prog** on Appreciation by Lucy. See [third-party notices](../THIRD_PARTY.md) for component licenses.
 
 ### Linux x64
 
