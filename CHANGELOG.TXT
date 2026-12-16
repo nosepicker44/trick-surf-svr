@@ -1,0 +1,273 @@
+TrickSurf Studio 49 preview for SVR 48, 17 December 2026
+---------------------------------------------------------
+
+* Added searchable SVR movie and HUD settings, INI import and export, and backed-up local INI and CFG editing.
+* Added H.264 4:4:4, all-keyframe encoding, DNxHR MOV and optional stereo game sound in Studio.
+* Enabled adjustable speed refresh and fixed classic input arrows on Proton for TrickSurf playlists.
+* Added project drafts, recovery, relinking, undo and redo, and backed-up file default updates.
+* Added timeline zoom, snapping, markers, physical crouch, playback speeds and full-screen display.
+* Added a resizable multi-select playlist with thumbnails, bulk edits and ordered playback.
+* Added native scheduling before capture, a persistent render queue and three output modes.
+* Disabled controller polling in headless Proton sessions to keep device helpers from accumulating across jobs.
+* Added first-run choices, environment checks, camera removal, diagnostics and library metadata.
+* Added an optional fixed HDR scale for matching brightness across live scrubs and continuous captures.
+* Added a visual HUD designer, reusable layouts, FOV and speed tracks, freezes and optional camera offsets.
+* Separated exact source inspection from shutter timing. Kept reviews reusable across preference changes.
+* Validated downloaded rows and cache entries and preserved prior complete playlists on failure.
+* Bounded encoder queues, propagated worker failures and checked cancellation during finalization.
+* Selected the swap chain backbuffer for playlist capture when CS:S still has a smaller effects surface bound.
+* Added real CS:S smoke checks for exact ticks, frozen scenes, reviewed exports, cancellation and startup.
+* Added FFmpeg software AAC fallback for conventional demos when Media Foundation cannot open AAC.
+* Preserved the standalone UTF-8 playlist and replay INI formats, including repeated entries.
+
+TrickSurf fork for SVR 48, 16 December 2026
+------------------------------------------
+
+* Restored x64 frame timing on CS:S App 240 build 27426680, ClientVersion 11345315.
+* Logged the Steam build and client version separately when available.
+* Added a Python/Qt desktop editor and a C++ first-person BSP preview using the SVR camera sampler.
+* Connected the live CS:S camera and game textures, props and lighting to the editor timeline.
+* Made Live CS:S the default on replay open, with automatic map changes and an offline opt-out.
+* Used SVR's native HUD, release trails, motion sampling, downsampling and fades for live scrubbing.
+* Added a preview-only fade switch and fixed the zero-exposure shutter resolve.
+* Shared request pacing, metadata caches, Retry-After handling and traffic counts across the editor and downloader.
+* Added frame-accurate MP4 review and direct saving of an unchanged final preview.
+* Added Home, searchable Downloads, Defaults and SVR settings with per-session profiles.
+* Added background capture, frame progress, an estimated completion time and cancellation.
+* Added source-tick scrubbing, inclusive in/out marks, loop playback, clip and playlist rendering.
+* Connected the TrickSurf map, trick and leaderboard browser to download, preview and capture.
+* Bundled a Windows editor runtime and added a Linux x64 viewer with experimental Proton rendering.
+* Added per-file .replay.ini settings and per-line overrides for tick ranges, speed, holds, smoothing,
+  FOV, fades, credits, theme, accent and HUD visibility. Reinstall the camera for FOV control.
+* Added launcher --help and --theme, a five-clip example and a second smoke test.
+* Preserved the 1080p120 profile, timed playback and existing two-column playlists.
+* Added Help & Tutorials and contextual F1 for the offline guide and its searchable walkthroughs.
+* Included the chaptered Replay to MP4 tutorial in both Windows and Linux packages.
+* Added a route-only fallback when the editor cannot find a stock BSP at startup.
+* Separated the runnable packages from the development ZIP and verified archive members against the inputs.
+
+Version 48, 23 September 2026
+---------------------------
+
+* Add support for version 3 replays using Replay Viewer and SVR Studio.
+* Automatically create destination replay map folder if not present during processing when using SVR Studio.
+* Add missing newline to Replay Viewer command when using SVR Studio.
+* Fix crash on exit in SVR Studio.
+* Removed support for 32 bit applications.
+
+Version 47, 4 August 2026
+---------------------------
+
+* Add automated SVR Studio replay viewer support.
+
+Version 46, 28 July 2026
+---------------------------
+
+* Added velo_fps to update the velo counter slower or faster.
+* Added velo text shadow as an alternative to border.
+* Updated SVR STV addon button proxy.
+* Removed half addition on the calculated speed (helps against jitter).
+* Added heuristic to determine if a demo has stored velo through SVR STV addon for exact velo without engine estimation.
+* A text message is now shown when starting rendering with SVR Studio.
+* Increased timeouts for all commands using SVR Studio. This fixes any command 1 timeout you may have encountered.
+* Lowered default rendering cl_interp for testing again.
+* Add angled events to SVR Studio.
+
+Version 45, 20 March 2026
+---------------------------
+
+* Fixed permanent game audio mute for some users.
+* Fixed standalone log not being reset between studio sessions.
+* Fixed tampering of the default profile causing the studio process to not continue.
+
+Version 44, 16 March 2026
+---------------------------
+
+* Fixed x64 CS:S launch.
+* Fixed x64 CS:S velo.
+* Improved performance when using velo border.
+* Added input display for demos created using SVR Source TV addon.
+* Added interpolation latency compensation to velo and input display.
+* Updated encoder ffmpeg libraries to version 8.
+* Created SVR Studio application for automated rendering of events in demos.
+* Improved startup synchronization with SVR Encoder process.
+* Improved performance when using motion blur.
+* Created SVR Source TV addon for better server demo recordings: 1:1 game tick rate, better position and view angle precision, possibility for input display. This only exists for server operators.
+
+Version 43, 4 June 2024
+---------------------------
+
+* Fixed bug where recording state would be reset if the movie was attempted to be started twice.
+* Fixed crash when using the nowindupd parameter.
+* SVR is now self-learning and should be able to work with most Source engine games automatically.
+* SVR is now modularized and can work with partial functionality if all is not present in the game.
+* Added new game definitions in data/games/ folder that allows creating game profiles, including setting custom start arguments.
+* Installed games are no longer read from Steam.
+* Start parameters are no longer read from Steam.
+* Added a workaround for engine parsing bug if the startmovie command is in a chained sequence of commands, followed by a space.
+* Fixed first frame of video being black.
+* Added support for x64 games, with new x64 variants of all systems and a new launcher.
+
+Version 42, 11 April 2024
+---------------------------
+
+* Fixed potential issue where audio and video could be dropped if the game is significantly faster than the encoding. This would not necessarily have happened in a real world scenario.
+* Small performance improvements.
+* Video time and elapsed real time are now shown in the window title and the task bar.
+* New parameters have been added to the startmovie command, which allows you to control various things about the current rendering.
+* Added a rendering timeout option to the startmovie command, to automatically stop the movie after the video time reaches a certain time (region rendering).
+* Added a progress bar to the game taskbar icon if rendering timeout is enabled.
+* The startmovie command now has a new syntax for optional parameters.
+* Fixed all output being blurry.
+* Added profile inheritance. You now no longer need to copy the default profile, instead you can override individual settings from the default profile.
+
+Version 41, 20 March 2024
+---------------------------
+
+* Added a 64-bit external process that encodes the data from SVR. This comes with a performance boost, but also allows audio and video to be embedded in the same file.
+* Added an option to use the DNxHR video encoder. This codec works a lot better in video editors, and also has slightly better color information through YUV422 over NV12.
+* Changed the default video encoder to use DNxHR.
+* Added an option to select the audio encoder to use. At the moment there is only AAC (through aac_mf).
+* Added an option to use the YUV444 format with x264, selectable through the libx264_444 video encoder in the profile.
+* Velo text is now using the tabular font feature which means text will not jitter for fonts that use varying number widths. This would typically happen with the number 1 which can be thinner in some fonts, causing the text to jitter in width.
+* Changed the default velo font format to a better default.
+* Added velo text opacity.
+* Added velo_anchor option which allows to set the text expansion direction.
+* Velo is now by default in the lower left with an anchor of left.
+* Added velo_length option which allows to set the axes of velocity to show.
+* Fixed motion blur blending working in the wrong color space. Blending is now done in the linear color space. Previously blending was done in a non-linear color space which meant some colors would blend together too dark.
+* Fixed color space issues.
+
+Version 40, 26 October 2022
+---------------------------
+
+Supported games in this release:
+* Counter-Strike: Source
+* Counter-Strike: Global Offensive
+* Team Fortress 2
+* Zombie Panic! Source
+* Half-Life 2
+* Source 2013 mods
+* Black Mesa
+* Half-Life 2: Deathmatch
+* Synergy
+* Hunt Down The Freeman
+* Empires
+
+* Added SVR injector to inject into running games at your own risk. The injector will only find games that are running in insecure mode.
+* Fixed sound address in latest CSGO update (@SmileyAG)
+* New games added (@SmileyAG, @Neoony)
+* Updated FFmpeg binaries to 5.1.2
+
+Version 39, 12 March 2022
+---------------------------
+
+Supported games in this release:
+* Counter-Strike: Source
+* Counter-Strike: Global Offensive
+* Team Fortress 2
+* Zombie Panic! Source
+* Half-Life 2
+* Source 2013 mods
+* Black Mesa
+
+* Fixed issue that could cause unwanted border to be added to velo.
+* Fixed issue where the velo text could jump a tiny bit when the first number changes.
+* Added option to disable audio processing that may increase performance in some circumstances.
+* Fixed issue where startmovie usage did not show.
+
+Version 38, 2 February 2022
+---------------------------
+
+Supported games in this release:
+* Counter-Strike: Source
+* Counter-Strike: Global Offensive
+* Team Fortress 2
+* Zombie Panic! Source
+* Half-Life 2
+* Source 2013 mods
+* Black Mesa
+
+* CSGO now uses a new method for capturing player velo.
+
+Version 37, 12 December 2021
+--------------------------
+
+Supported games in this release:
+* Counter-Strike: Source
+* Counter-Strike: Global Offensive
+* Team Fortress 2
+* Zombie Panic! Source
+* Half-Life 2
+* Source 2013 mods
+* Black Mesa
+
+* Fixed crash in movement games if velo was not enabled and pattern was outdated.
+* Added logging information if a pattern is outdated.
+* Updated patterns for CSGO build 7866056.
+* Added start parameter -svrnoautostop that can be used to disable recording autostop when getting back to the menu. This feature allows you to record multiple demos after each other without the main menu being captured.
+
+Version 36, 17 October 2021
+--------------------------
+
+Supported games in this release:
+* Counter-Strike: Source
+* Counter-Strike: Global Offensive
+* Team Fortress 2
+* Zombie Panic! Source
+* Half-Life 2
+* Source 2013 mods
+* Black Mesa
+
+* Fixed INI and VDF parsing skipping the last line if the file ended without a trailing newline (svr_launch_params.ini mostly).
+* Velo overlay is now restricted to the movement based games CSS, TF2 and CSGO. This is done to increase reach for other games that only want capture.
+* Added games Zombie Panic! Source, Half-Life 2 (and Source 2013 mods), Black Mesa.
+* Velo overlay and motion blur is now default off in default config.
+* Velo minimum font size is now 16.
+* Source 2013 mods can now be started by overriding the -game param.
+* Fixed the launcher not reading more than 2 Steam libraries.
+* Fixed CSGO spec showing the wrong player velo.
+* Fix crash if wanted velo font is not installed.
+* SVR_LOG.txt now uses a lower extension so it can be embedded in Discord (but Windows is not case sensitive).
+* svr_movie_start.cfg must now always exist and be run before movie can be started.
+* Output movies folder is now created if it doesn't exist when movie starts.
+
+Version 35, 10 October 2021
+--------------------------
+
+Supported games in this release:
+* Counter-Strike: Source
+* Counter-Strike: Global Offensive
+* Team Fortress 2
+
+* Steam games are automatically scanned for by the launcher and no manual setup needs to be done.
+* Sound is now included as a new fast technique has been found for all games.
+* Performance has been improved by a lot (20%+).
+* Velocity text performance has been improved by a lot (34%+).
+* More helpful error messages.
+* Profiles are now in a INI style format that allows comments and does not have escaping nonsense and format nonsense as JSON (easily editable).
+* Hardware support is checked in the launcher. SVR cannot be used if the hardware is not supported.
+* Launch parameters to use in the launcher is read from Steam (needs Steam to be running).
+* Logging is now done to SVR_LOG.TXT, and not a hard to use console window (but the launcher still uses it - things are logged to both). This text file can easily be shared and contains useful information.
+* Identifying information about the graphics adapter and HW/OS is now logged for troubleshooting hardware issues.
+* The launcher now stores information about the tested game builds so we can see if the installed game version differs from the tested version (a warning will be logged).
+* Autostarting a game still works the same as before, by using "svr_launcher.exe <app_id>".
+* The profiles have been made simpler and the documentation for each setting is included in the profile file directly.
+* The video pixel format is now chosen from the encoder, and is not settable.
+* The video color range is no longer settable.
+* The number of encoding threads now always matches the number of cores in the system.
+* Multiprocess rendering has been removed as Source works really weird when the same game is launched multiple times with the same game directory.
+* Optional border has been added to velo text.
+* Velo text is now aligned by screen percentages to allow any resolution independent position to be used.
+* Velo character spacing has been removed.
+* Game config and launcher config have both been removed. Launcher config has been replaced by the launcher doing the work automatically. Game config has been replaced by code directly to ease development and reduce scope.
+* Custom launch parameters are now in a file called svr_launch_params.ini.
+* An update.cmd file has been created to easily download the latest version (needs manual unzip).
+* SVR now supports both D3D9Ex and D3D11 games.
+* It's now possible to apply or override user settings when a movie starts or stops recording. These files are svr_movie_start_user.cfg, svr_movie_end_user.cfg, svr_movie_start_<app_id>.cfg, svr_movie_end_<app_id>.cfg.
+* If no extension is written when starting the movie, .mp4 will be set.
+* avi and mov are no longer allowed containers as they are outdated that do not support various encoding features.
+* A big message is now written in the console when SVR is initialized, to show that it has loaded.
+* There is now an SVR API that can be used for direct game integrations (Momentum in the future).
+* Recording will now automatically stop when demo ends or client disconnects.
+* Various other fixes and performance improvements.

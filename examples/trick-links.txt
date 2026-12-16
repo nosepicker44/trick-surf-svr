@@ -1,0 +1,5 @@
+# Add one trick page URL per line. Blank lines and lines starting with # are ignored.
+# From the extracted release: py -3 download_replays.py examples/trick-links.txt --render tricks.mp4
+# Replays, credits and playlist.txt are saved under tricksurf-downloads/.
+https://trick.surf/maps/tsurf_concretejungle/tricks/fish
+https://trick.surf/maps/tsurf_ski_2/tricks/til-death

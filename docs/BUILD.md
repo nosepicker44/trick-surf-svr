@@ -1,0 +1,155 @@
+# Build, test and package TrickSurf SVR
+
+These steps are for maintainers. To run a prebuilt app, open **START-HERE.html** in its extracted folder. For development, work from the Git checkout or the `source/` folder in **SourceDemoRender-TrickSurf-source.zip**. All commands start at that project root.
+
+## 1. Build the Windows renderer
+
+Both app releases use the Windows x64 renderer for the Steam App 240 client. The Linux editor starts it through Proton. Building the renderer does not require a game installation.
+
+1. Open a Visual Studio 2026 x64 Developer Command Prompt with MSBuild, MSVC v145, the Windows SDK and `fxc.exe`.
+2. Extract the [FFmpeg 8.1 Windows x64 GPL shared build](https://github.com/BtbN/FFmpeg-Builds/releases) into `deps/ffmpeg/`. Check for headers in `include/`, `avcodec.lib`, `avformat.lib`, `avutil.lib` and `swresample.lib` in `lib/`, and their respective DLLs (majors 62, 62, 60 and 6) in `bin/`. See [build provenance](../licenses/FFmpeg-build.txt).
+3. Get the [tested CS:S SDK](https://github.com/alliedmodders/hl2sdk/tree/47f0ea659bc70718f9c41a7830b6ad943a68ba09) and build the solution.
+
+```bat
+git clone --branch css https://github.com/alliedmodders/hl2sdk.git ..\hl2sdk-css
+git -C ..\hl2sdk-css checkout 47f0ea659bc70718f9c41a7830b6ad943a68ba09
+release.cmd
+```
+
+If you already have the SDK, skip the clone and use `release.cmd "/p:CssSdkRoot=D:\SDKs\hl2sdk-css"`. The SDK supplies the tool framework and zlib headers plus x64 `tier0.lib`, `mathlib.lib` and `libz.lib`. MinHook, json11 and stb sources are included.
+
+`release.cmd` builds MinHook and `svr.slnx`, calls `build_shaders.cmd` for five compute shaders, then copies the FFmpeg DLLs to `bin/`. Keep the game and standalone DLLs, camera and Python editor from the same build. The live preview protocol spans both languages.
+
+## 2. Build the desktop editor
+
+### Windows package inputs
+
+Use Python 3.12 or newer and x64 MinGW-w64 GCC and G++. Place the [embeddable Windows x64 CPython 3.14.11 ZIP](https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip) and [zlib 1.3.2 archive](https://zlib.net/fossils/zlib-1.3.2.tar.gz) in `build/editor-inputs/` as `python.zip` and `zlib.tar.gz`. Download the wheels into the same folder.
+
+```powershell
+py -3 -m pip download --platform win_amd64 --only-binary=:all: --python-version 3.14 -d build/editor-inputs PySide6-Essentials==6.10.2 av==16.1.0
+py -3 tools/build_editor.py
+```
+
+The build checks each input against a SHA-256 digest in `tools/build_editor.py`. It writes `bin/Edit-Replays.exe`, `bin/svr_preview64.dll`, the private runtime in `build/editor/` and its manifest in `build/editor-files.txt`. Run the Windows launcher from a packaged app. On Linux, substitute `python3` for `py -3` and use the `x86_64-w64-mingw32-` compiler prefix.
+
+The packager copies the files in that manifest into `editor-runtime/` in the Windows ZIP. Keep the directory intact when distributing or extracting the app. Its `.pyd` files are compiled Python extensions. PySide6 and Shiboken supply the desktop interface, PyAV decodes rendered frames, and CPython includes modules for TLS, SQLite, compression and other standard library features. Some load only when a feature is used. Keep these build outputs out of Git and the source ZIP.
+
+### Linux package inputs
+
+Use x86-64 Linux, g++, zlib development headers, Python 3.14 and X11 or XWayland. PyAV requires a matching CPython wheel. In the same tree as the Windows build, run the following.
+
+```sh
+python3.14 -m pip install --target build/editor-linux PySide6-Essentials==6.10.2 av==16.1.0
+python3.14 tools/build_editor.py --linux
+./Edit-Replays
+```
+
+This builds `build/libsvr_preview.so` against the host C++ standard library. Live preview and capture additionally require the Windows CS:S client initialized through Proton Experimental. Install Gamescope for headless mode. Studio disables the Proton controller bus (`winebus.sys`) only for headless launches. The replay supplies all inputs and each job can exit without leaving a device helper running. See [setup](../START-HERE.html#start).
+
+## 3. Regenerate the offline guide
+
+Edit [the shared walkthroughs](GUIDE.md) and [HTML template](guide.html.in). The guide also imports the [clip settings table](RENDERING.md#per-clip-settings-reference) and [map credits](MAPS.md). Use the same interpreter to generate, test and package the guide. Replace `python3` with `python3.14` for the Linux editor build or `py -3` on Windows.
+
+```sh
+python3 -m pip install markdown-it-py
+python3 tools/build_guide.py
+```
+
+Keep the generated [source guide](../START-HERE.html) with the source. It works without the MP4. The packager checks that the guide matches the current documentation and creates a separate video-enabled copy for each app. No documentation build tools are required to read the guide.
+
+## 4. Test from source
+
+The native tests use a C++17 compiler, zlib headers and a fresh scratch directory. The Python and Qt checks below use the Linux editor build, including QtTest. Install the FFmpeg command-line tools for the decoder and movie checks.
+
+```sh
+scratch=$(mktemp -d)
+g++ -std=c++17 tests/tricksurf_test.cpp src/tricksurf/replay.cpp -lz -o "$scratch/replay-test"
+"$scratch/replay-test" "$scratch/replays"
+g++ -std=c++17 tests/tricksurf_credit_test.cpp src/tricksurf/credit.cpp src/tricksurf/replay.cpp deps/json11/json11.cpp -lz -o "$scratch/credit-test"
+"$scratch/credit-test" "$scratch/credits"
+PYTHONPATH=build/editor-linux python3.14 -m unittest discover -s tests -p 'test_*.py'
+PYTHONPATH=build/editor-linux python3.14 tests/editor_ui.py
+PYTHONPATH=build/editor-linux python3.14 tests/editor_workflows.py
+PYTHONPATH=build/editor-linux python3.14 tests/editor_settings_ui.py
+```
+
+The replay test accepts an optional second argument pointing to the [reference recording](../TRICKSURF_PLAN.md#verification). The credit test accepts a collection directory containing `records.json` as its optional second argument. Downloader tests use simulated responses. Check test output for skipped native or decoder cases before claiming coverage.
+
+To run Qt without a window manager, set `QT_QPA_PLATFORM=offscreen`. The workflow test uses temporary projects and simulated render failures. For the producer and encoder queue stress test use Windows x64 with assertions enabled, or a MinGW-w64 POSIX compiler and Wine. On a case-sensitive host, expose the toolchain’s `windows.h` as `Windows.h` on the include path if necessary.
+
+```sh
+printf '#include <windows.h>\n' > "$scratch/Windows.h"
+x86_64-w64-mingw32-g++ -std=c++17 -O2 -static -I"$scratch" -Ideps/stb -Isrc/svr_common \
+  tests/encoder_queue_test.cpp src/svr_common/svr_fifo.cpp src/svr_common/svr_alloc.cpp -o "$scratch/queue.exe"
+WINEPREFIX="$scratch/wine" wine "$scratch/queue.exe"
+```
+
+Expect all 33,000 descriptors followed by the flush marker and a successful stop while blocked. For the editor control protocol, check the 192-byte header, 3,296-byte live payload and 40-byte layout against the native structures when rebuilding both sides.
+
+## 5. Package the releases
+
+Supply the original 15 compressed BSPs and tutorial from a matching extracted app. With the BSPs beside `maps/catalog.json` and the MP4 at `../tricksurf-svr-videos/out/TrickSurf-SVR-Tutorial.mp4`, both path flags are optional.
+
+```sh
+python3 tools/package.py --linux --maps-dir "/path/to/app/maps" --tutorial "/path/to/app/docs/TrickSurf-SVR-Tutorial.mp4"
+```
+
+Omit `--linux` to build only the Windows and source ZIPs. On Windows, `publish.cmd` forwards the same options to the packager. The build checks the tutorial and map hashes, stages and validates the archives, then replaces the corresponding files in `dist/`.
+
+| Output in `dist/` | Contents |
+| --- | --- |
+| `SourceDemoRender-TrickSurf-win64.zip` | Windows launcher, private runtime and shared app files |
+| `SourceDemoRender-TrickSurf-linux-x64.tar.gz` | Linux launcher, native preview, Python dependencies and shared app files under `TrickSurf/` |
+| `SourceDemoRender-TrickSurf-source.zip` | Development tree under `source/`, including project files, tests, documentation, configurations and map catalog |
+| `*.sha256` | One checksum file per archive |
+
+Both apps include the Windows renderer, editor modules, map pack, camera installer, downloader, examples, notices, one offline guide and one copy of the MP4. The source ZIP omits prebuilt runtimes, downloaded dependencies, BSPs and video. The SDK and FFmpeg development files are separate inputs.
+
+The packager uses Git-tracked paths plus explicit release inputs. Track new project files before packaging. Extracted sources use `SOURCE_FILES.txt` in place of Git. When repackaging an edited export, add any new source paths to that inventory.
+
+## 6. Verify an extracted release
+
+From `dist/`, run `sha256sum -c SourceDemoRender-TrickSurf-*.sha256` for the checksums you built or compare PowerShell's `Get-FileHash` results to the corresponding files. Extract each archive into a clean writable folder. Check the editor, offline chapter links and assets with a path containing spaces and Unicode. Confirm the source guide opens without the video.
+
+### Stock-map smoke test
+
+Use the **source tree** for the test script and the **extracted Windows app** for the runtime. With Steam running and CS:S closed, select the directory containing `cstrike_win64.exe`. Put `ffmpeg` and `ffprobe` on PATH and use the shipped profile.
+
+```powershell
+$app = 'D:\SVR'
+& "$app\Install-TrickSurfCamera.ps1" -GameDirectory 'D:\SteamLibrary\steamapps\common\Counter-Strike Source'
+Remove-Item Env:SVR_TRICKSURF_TIMED_ONLY, Env:SVR_TRICKSURF_SMOOTH_LOOK -ErrorAction SilentlyContinue
+.\tests\playlist-smoke.ps1 -SvrDirectory $app
+```
+
+Expect 256 frames at 1080p120, switches to Train and back at frames 86 and 171, and black endpoints. The sidecar and override pass yields 60 + 120 + 60 frames. Inspect both movies for HUD and credit placement. The optional `-Launcher` accepts a wrapper that translates absolute paths for Proton, preserves arguments and returns the launcher exit code.
+
+### Studio capture checks
+
+Run `tests/studio_smoke.py` from this source tree against a matching extracted app. It installs the replay camera in the specified x64 game, starts several CS:S sessions and creates a new output directory. Keep Steam running and close the editor and game first. Prefer a test copy of the game in its own Steam library with an initialized App 240 prefix. On Linux use the extracted Linux app, Python 3.14, Proton Experimental and Gamescope.
+
+```sh
+python3.14 -B tests/studio_smoke.py "/path/to/TrickSurf" "/path/to/steamapps/common/Counter-Strike Source" "/path/to/new-output"
+```
+
+```powershell
+& "$app\editor-runtime\python.exe" -B .\tests\studio_smoke.py $app 'D:\SteamLibrary\steamapps\common\Counter-Strike Source' 'D:\test-output'
+```
+
+Expect exact live source ticks 50 and 49, then a shutter sample between them. The example uses a fixed 50% HDR scale. The script compares ten live images to sampled RGB channels in a 119-frame lossless proof. A mean absolute error of 15 or more on any checked frame warrants investigation on this static scene. The proof includes a still interval and its reviewed copy must match by SHA-256. Both Stop tests must leave no movie or staging file. If the finalization test misses that short phase, run again with a new output directory and inspect the session logs. The last launch captures 120 Train frames at 1920×1080. Use `--train-runs 5` to repeat that startup check.
+
+Add `--profiles` to exercise the INI round trip, a two-map 4:4:4 all-keyframe H.264 job and a DNxHR SQ MOV. This checks for rendered direction arrows, 120 and 60 keyframes respectively, stereo AAC and a byte-identical reviewed MOV. These jobs include game audio and need a working audio output device.
+
+### Desktop checks
+
+1. Open `examples/custom.txt` and select the second occurrence. Check source ticks 0–99, timed markers 10–80 and the one-second half-speed cut at ticks 30–69. Confirm the UTF-8 credit for Zoë.
+2. Scrub in both directions, set new endpoints and change the HUD. Check live speed, keys, accent, motion blur and fade bypass. Switch maps. Confirm local edits make no TrickSurf requests.
+3. Save and reopen the playlist. Verify repeated entries keep their own settings. Restore the original second cut for **Final preview**. Check frame 48 at tick 45, save the unchanged MP4 with **Render clip**, then compare hashes. Editing the theme should leave review.
+4. Stop a longer render after progress starts. Check that the requested destination is absent. Test the automatic Live CS:S preference in **Defaults** and both capture modes in **SVR settings**.
+5. Open `examples/first-edit.svrproject`. Verify the enabled clips schedule 119, 84 and 120 frames when exported separately and 323 frames when joined. Check the freeze at tick 50, raised second camera and disabled last entry. Retry an interrupted output without replacing the others.
+6. Reopen a project containing a missing replay. Relink it, undo and redo the change, then recover an autosave. Confirm **Start offline** never starts a game while browsing cuts.
+
+For shared encoder changes, play an ordinary offline demo and exercise `startmovie` with audio disabled and enabled. Check both tracks with `ffprobe`. The `aac` profile prefers Media Foundation and tries FFmpeg’s software AAC when the transform cannot open. Check `encoder_log.txt` for the selected implementation. The standard TrickSurf profile remains silent.
+
+Report the host, game version and Steam build separately. The [verification history](../TRICKSURF_PLAN.md) records prior Proton runs and remaining native Windows and Studio checks.

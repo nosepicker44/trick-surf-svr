@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "clips": [
+    {
+      "file": "dust compressed.replay",
+      "map": "de_dust2",
+      "options": {
+        "start": "11",
+        "end": "80",
+        "fov_keys": "11:85,50:65,80:85",
+        "speed_keys": "11:0.5,41:1,80:2",
+        "freeze": "50:300",
+        "hud_theme": "glacier",
+        "title": "Through the arch",
+        "player": "Zoë",
+        "hud_layout": "-65,-85,-85,85,85,85,13434111,11466487,4114126,120,120,110,95,110,2"
+      },
+      "comments": [],
+      "enabled": true,
+      "markers": {
+        "20": "Approach",
+        "50": "Freeze",
+        "72": "Exit"
+      }
+    },
+    {
+      "file": "dust compressed.replay",
+      "map": "de_dust2",
+      "options": {
+        "start": "11",
+        "end": "80",
+        "title": "Second angle",
+        "camera": "cinematic",
+        "camera_z": "11:0,50:18,80:0",
+        "camera_yaw": "11:0,50:17,80:0",
+        "hud_theme": "ember"
+      },
+      "comments": [],
+      "enabled": true,
+      "markers": {
+        "50": "Raised camera"
+      }
+    },
+    {
+      "file": "train.replay",
+      "map": "de_train",
+      "options": {
+        "title": "Train",
+        "hud_theme": "mono",
+        "range": "full"
+      },
+      "comments": [],
+      "enabled": true,
+      "markers": {}
+    },
+    {
+      "file": "dust compressed.replay",
+      "map": "de_dust2",
+      "options": {
+        "title": "Uncut alternate",
+        "range": "full"
+      },
+      "comments": [],
+      "enabled": false,
+      "markers": {}
+    }
+  ],
+  "tail": [],
+  "settings": {
+    "size": "1080p",
+    "fps": 120,
+    "samples": 4,
+    "exposure": 0.32,
+    "hdr_percent": 50,
+    "fade": 100,
+    "theme": "glacier",
+    "velocity": "xy",
+    "key_scale": 100,
+    "show_credit": true,
+    "show_speed": true,
+    "show_keys": true,
+    "crf": 16,
+    "preset": "fast"
+  },
+  "selected": 0,
+  "tick": 50,
+  "original": null
+}

@@ -1,0 +1,176 @@
+<!doctype html>
+<!-- Generated from docs/GUIDE.md and the source reference by tools/build_guide.py. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>TrickSurf SVR · Replay to MP4</title>
+<style>
+:root{--bg:#0e151e;--panel:#151f2b;--line:#2c3b4d;--accent:#91e4ff;--text:#cfdae7;--mute:#a0b4c9;--white:#f5f9ff}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Segoe UI",system-ui,sans-serif}
+a{color:var(--accent);text-underline-offset:.2em}
+a:hover{color:white}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.frame{display:grid;grid-template-columns:244px minmax(0,1fr);max-width:1260px;margin:auto}
+aside{position:sticky;top:0;height:100vh;overflow:auto;padding:36px 20px;border-right:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;color:var(--white);font-size:20px;font-weight:750;letter-spacing:-.6px;text-decoration:none}
+.brand b{color:var(--accent)}
+.brand svg{width:28px;fill:var(--accent)}
+.small,aside h2{font-size:11px;letter-spacing:1.8px;font-weight:700;text-transform:uppercase;color:var(--mute)}
+aside h2{margin:28px 10px 12px}
+nav a,#results a{display:block;text-decoration:none;padding:8px 10px;border-radius:7px;font-size:14px;font-weight:550;color:var(--text)}
+nav span,section h2 span{color:var(--mute);font:12px ui-monospace,monospace;letter-spacing:1px;margin-right:14px}
+nav a:hover,nav a[aria-current],#results a:hover{background:#193641;color:var(--accent)}
+nav a[aria-current] span,section h2 span{color:var(--accent)}
+.search{margin:24px 2px 0}
+input{background:var(--panel);border:1px solid var(--line);border-radius:8px;width:100%;padding:11px 12px;font:inherit;font-size:14px;color:var(--white)}
+input::placeholder{color:var(--mute)}
+#results{max-height:52vh;overflow:auto;margin-top:8px}
+#results small{display:block;color:var(--mute);font-weight:400;line-height:1.5;overflow-wrap:anywhere}
+#count{font-size:13px;color:var(--mute);padding-left:8px}
+main{min-width:0;padding:36px clamp(24px,5vw,72px) 80px}
+header{padding:clamp(22px,4vw,48px);border-radius:18px;background:linear-gradient(92deg,#0b1c2d 5%,#0b1c2de6 37%,#08182733 99%),url("docs/concrete.png") center right/cover;border:1px solid #324457}
+header .small{color:var(--accent)}
+h1,h2,h3,strong{color:var(--white)}
+h1,h2,h3{letter-spacing:-.035em;line-height:1.2}
+h1{font-size:clamp(36px,5vw,58px);margin:12px 0}
+header p{max-width:410px;margin:0 0 24px}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.actions a{display:inline-block;border:1px solid #6b8599;border-radius:8px;padding:10px 15px;color:var(--white);background:#112131eb;font-size:14px;font-weight:650;text-decoration:none}
+.actions a:first-child{background:var(--accent);color:#0c2333;border-color:var(--accent)}
+.actions a:hover{background:white;color:#0c2333}
+section{padding:38px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+section h2{margin:0 0 20px;font-size:clamp(28px,3vw,36px)}
+section h2 span{display:inline-block;vertical-align:middle;padding:5px 7px;border:1px solid #2b5361;border-radius:5px;font-size:13px}
+h3{font-size:21px;margin:30px 0 12px}
+li+li{margin-top:9px}
+ol,ul{padding-left:25px}
+li::marker{color:var(--accent);font-weight:600}
+blockquote{margin:24px 0;background:#132936;border-left:3px solid var(--accent);padding:16px 20px;border-radius:0 8px 8px 0}
+blockquote p{margin:0}
+code{font: .9em/1.5 ui-monospace,Consolas,monospace;color:#c1edff;background:#1b2b3b;border-radius:4px;padding:2px 4px}
+pre{background:#09111a;border:1px solid var(--line);border-radius:9px;padding:18px;overflow:auto}
+pre code{background:none;padding:0}
+img,video{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);margin:24px 0 8px}
+video{aspect-ratio:16/9;background:black;scroll-margin-top:1em}
+.caption,footer{font-size:14px;color:var(--mute)}
+.caption{margin:10px 0 20px}
+.table{overflow-x:auto;margin:20px 0;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:15px}
+th,td{padding:11px 15px;vertical-align:top}
+th{background:#1b2b3b;color:var(--white)}
+td{border-top:1px solid var(--line);min-width:104px}
+td:first-child{font-weight:550;color:var(--white)}
+#tutorial td:first-child{min-width:72px;white-space:nowrap}
+#tutorial td:nth-child(2){width:26%}
+.jump{display:inline-block;font-size:14px;font-variant-numeric:tabular-nums;text-decoration:none}
+tr:has(.jump[aria-current]){background:#193641}
+footer{padding-top:24px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:810px){
+.frame{display:block}
+aside{position:static;height:auto;border:0;padding:20px 18px 0}
+nav{display:flex;flex-wrap:wrap;gap:2px}
+nav span,aside h2{display:none}
+nav a{font-size:13px;padding:5px 7px}
+main{padding:18px}
+.search{margin:15px 0 4px}
+body{font-size:15px}
+th,td{padding:9px;font-size:14px}
+#tutorial td:last-child{min-width:150px}
+}
+@media print{
+:root{--white:black;--mute:#333;--text:#222;--accent:#135777;--line:#ccc;--bg:white}
+.frame{display:block}main,header{padding:0}aside,.actions,video,footer{display:none}
+header,th,code,blockquote,pre{background:none;border:none}section{padding:16px 0}
+h2,h3{break-after:avoid}tr,img,pre{break-inside:avoid}img{max-height:4in;object-fit:contain}
+pre{white-space:pre-wrap}.table{overflow:visible}td{min-width:0}a,code{color:inherit}
+}
+</style>
+</head>
+<body id="top">
+<div class="frame">
+<aside>
+<a href="#top" class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M0 25 13 3h8L8 25zM11 25 24 3h8L19 25zM22 25l8-13 5 13z"/></svg>TrickSurf <b>SVR</b></a>
+<div class="search" hidden>
+<input type="search" id="query" aria-label="Search the guide" placeholder="Search the guide…" autocomplete="off">
+<div id="count" role="status"></div><div id="results"></div>
+</div>
+<h2>Offline guide</h2>
+<nav aria-label="Guide sections">@@NAV@@</nav>
+</aside>
+<main>
+<header>
+<div class="small">Counter-Strike: Source &nbsp; / &nbsp; Studio 49 preview · SVR 48</div>
+<h1>Replay to MP4</h1>
+<p>Open a run, trim the turn and export the movie from your desktop editor.</p>
+<div class="actions"><a href="#first-render">Try a stock replay</a><a href="#tutorial">@@ACTION@@</a></div>
+</header>
+@@ARTICLES@@
+<footer><span>TrickSurf SVR &nbsp; / &nbsp; 16 December 2026</span><a href="#top">Back to top ↑</a></footer>
+</main>
+</div>
+<script>
+const sections = [...document.querySelectorAll('main section')];
+const nav = document.querySelector('nav');
+function currentSection(){
+  let index=0;
+  for (let i=1;i<sections.length;i++) if(sections[i].getBoundingClientRect().top<=100) index=i;
+  if (innerHeight+scrollY >= document.documentElement.scrollHeight-2) index=sections.length-1;
+  nav.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  nav.children[index].setAttribute('aria-current','location');
+}
+addEventListener('scroll',currentSection,{passive:true});
+currentSection();
+const query=document.querySelector('#query'), results=document.querySelector('#results');
+const index=sections.flatMap((s,i)=>[...s.querySelectorAll('h2,h3,p,li,tr,pre')].map((el,j)=>{
+  if(!el.id) el.id='part-'+i+'-'+j;
+  const content=[...el.childNodes].map(n=>n.textContent).join(' ').replace(/\s+/g,' ').trim();
+  return {id:el.id, content, title:nav.children[i].lastChild.textContent};
+}));
+query.parentElement.hidden=false;
+function search(){
+  const term=query.value.trim().toLowerCase();
+  const matches=term ? index.filter(e=>e.content.toLowerCase().includes(term)) : [];
+  results.replaceChildren();
+  document.querySelector('#count').textContent=term ? matches.length+' matches' : '';
+  nav.hidden=!!term;
+  document.querySelector('aside h2').hidden=!!term;
+  for (const entry of matches){
+    const link=document.createElement('a'), excerpt=document.createElement('small');
+    const offset=Math.max(0,entry.content.toLowerCase().indexOf(term)-30);
+    link.href='#'+entry.id;
+    link.textContent=entry.title;
+    excerpt.textContent=(offset?'…':'')+entry.content.slice(offset,offset+115);
+    link.append(excerpt);
+    results.append(link);
+  }
+}
+query.addEventListener('input',search);
+query.addEventListener('keydown',e=>{
+  if(e.key==='Enter') results.querySelector('a')?.click();
+  if(e.key==='Escape'){query.value='';search()}
+});
+const player=document.querySelector('video');
+if(player){
+  const jumps=[...document.querySelectorAll('.jump')];
+  for(const jump of jumps) jump.addEventListener('click',event=>{
+    if(event.ctrlKey||event.metaKey||event.shiftKey||player.error) return;
+    event.preventDefault();
+    player.currentTime=Number(jump.dataset.time);
+    player.scrollIntoView({block:'center'});
+    player.play().catch(()=>player.focus());
+  });
+  player.addEventListener('timeupdate',()=>{
+    const here=jumps.filter(j=>Number(j.dataset.time)<=player.currentTime).pop();
+    for(const j of jumps) j.removeAttribute('aria-current');
+    here?.setAttribute('aria-current','time');
+  });
+}
+</script>
+</body>
+</html>

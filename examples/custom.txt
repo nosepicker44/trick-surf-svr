@@ -1,0 +1,7 @@
+# Same Dust II recording twice. Ticks are inclusive, numbered from zero.
+de_dust2|dust compressed.replay|range=full|title=Full run|hud_theme=glacier|fade_out_ms=0
+de_dust2|dust compressed.replay|start=30|end=69|speed=0.5|hold_in_ms=100|hold_out_ms=100|smooth=0|fov=75|title=Half speed|player=Zoë|hud_theme=ember|fade_in_ms=0|fade_out_ms=0
+de_train|train.replay|range=full|speed=1.25|hud_theme=mono|accent=#A6FFBD|title=Train|fade_in_ms=0
+de_dust2|dust compressed.replay|range=full|hud_theme=classic|input_enabled=0|title=Classic
+# Revert to the stock movie profile for the final shot.
+de_dust2|dust compressed.replay

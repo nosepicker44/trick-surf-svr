@@ -1,0 +1,14 @@
+#!/bin/sh
+# Linux source checkout or portable release. Stay independent of the caller's cwd.
+set -eu
+if [ "$#" -eq 1 ]; then
+    set -- "$(readlink -m -- "$1")"
+fi
+cd -- "$(dirname -- "$(readlink -f -- "$0")")"
+if [ -d build/editor-linux ]; then
+    export PYTHONPATH="$PWD/build/editor-linux"
+    if [ -d build/editor-linux/av ] && command -v python3.14 >/dev/null; then
+        exec python3.14 -B replay_editor.py "$@"
+    fi
+fi
+exec python3 -B replay_editor.py "$@"

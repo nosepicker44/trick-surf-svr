@@ -1,0 +1,301 @@
+"""Package the Windows app, source and optional Linux app into dist/."""
+import argparse
+import csv
+import gzip
+import hashlib
+import json
+import shutil
+import subprocess
+import tarfile
+import tempfile
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ARCHIVE = "SourceDemoRender-TrickSurf-win64.zip"
+LINUX_ARCHIVE = "SourceDemoRender-TrickSurf-linux-x64.tar.gz"
+SOURCE_ARCHIVE = "SourceDemoRender-TrickSurf-source.zip"
+TUTORIAL = "docs/TrickSurf-SVR-Tutorial.mp4"
+DEFAULT_TUTORIAL = ROOT.parent / "tricksurf-svr-videos/out" / Path(TUTORIAL).name
+# The chapter markers in the guide correspond to this specific cut.
+TUTORIAL_SHA256 = "4792546d0ca31cc8f24ef403bdb48246eea6b2c5354f90c5f55ca2352a83242b"
+GUIDE = "START-HERE.html"
+
+# Only the catalogued maps, public source and listed runtime files belong in releases.
+RUNTIME_FILES = """
+svr_launcher64.exe
+svr_shared64.dll
+svr_standalone64.dll
+svr_game64.dll
+svr_encoder.exe
+svr_tricksurf_camera64.dll
+avcodec-62.dll
+avformat-62.dll
+avutil-60.dll
+swresample-6.dll
+data/cfg/svr_movie_start.cfg
+data/cfg/svr_movie_end.cfg
+data/games/cstrike_steam.ini
+data/games/csgo_steam.ini
+data/games/tf2_steam.ini
+data/input/arrow.png
+data/profiles/default.ini
+data/profiles/tricksurf.ini
+data/shaders/convert_nv12
+data/shaders/convert_yuv422
+data/shaders/convert_yuv444
+data/shaders/downsample
+data/shaders/mosample
+""".split()
+APP_FILES = [
+    "Install-TrickSurfCamera.ps1", "THIRD_PARTY.md",
+    "replay_editor.py", "editor_core.py", "editor_scene.py", "editor_widgets.py",
+    "licenses/editor-zlib.txt", "licenses/LGPL-3.0-only.txt", "licenses/GPL-3.0-only.txt",
+    "editor_engine.py", "editor_pages.py", "editor_session.py",
+    "editor_config.py", "editor_config_files.py", "editor_settings.py",
+    "editor_playlist.py", "editor_project.py", "editor_workspace.py", "editor_jobs.py",
+    "editor_production.py", "editor_setup.py", "editor_creative.py", "editor_library.py",
+    "docs/curves.png", "docs/hud.png", "docs/settings.png",
+    "docs/concrete.png", "docs/home.png", "docs/review.png", "docs/editor.png", "docs/themes.jpg", "docs/shimmer.jpg",
+    "download_replays.py", "tricksurf_maps.py", "maps/catalog.json", "docs/MAPS.md",
+    "examples/playlist.txt", "examples/custom.txt", "examples/trick-links.txt", "examples/first-edit.svrproject",
+    "examples/dust compressed.replay", "examples/train.replay",
+    "examples/arrows-444.ini", "examples/editing-dnxhr.ini",
+    "licenses/FFmpeg-build.txt", "licenses/FFmpeg.txt", "licenses/MinHook.txt",
+    "licenses/json11.txt", "licenses/stb.txt", "licenses/zlib.txt",
+]
+# Include new project files before their first Git commit without globbing local data.
+SOURCE_FILES = [
+    GUIDE, "README.md", "TRICKSURF_PLAN.md", "CHANGELOG.TXT",
+    "docs/BUILD.md", "docs/EDITOR.md", "docs/RENDERING.md", "docs/GUIDE.md", "docs/guide.html.in",
+    "src/tricksurf/clip.h", "src/editor/preview.cpp", "src/editor/scene.cpp", "src/editor/start.cpp",
+    "src/svr_standalone/game_editor.h", "tools/build_editor.py", "tools/build_guide.py", "Edit-Replays",
+    "tests/playlist-smoke.ps1", "tests/test_editor.py", "tests/editor_ui.py", "tests/test_engine.py",
+    "tests/test_package.py", "tests/test_guide.py", "tests/test_projects.py",
+    "tests/editor_workflows.py", "tests/encoder_queue_test.cpp", "tests/studio_smoke.py",
+    "tests/editor_settings_ui.py", "tests/test_settings.py",
+]
+
+
+def sha256(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def safe_input(base, name):
+    path = base / name
+    if (any(part in ("", ".", "..") for part in name.split("/")) or "\\" in name or ":" in name
+            or not path.resolve().is_relative_to(base) or not path.is_file()):
+        raise ValueError(f"Invalid or missing release input: {name}")
+    return path
+
+
+def source_inputs(staging):
+    # An exported source tree carries its file list so it can be repackaged without Git.
+    inventory = "SOURCE_FILES.txt"
+    if (ROOT / ".git").exists():
+        result = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
+        names = [p.decode("utf-8") for p in result.split(b"\0") if p]
+    else:
+        names = (ROOT / inventory).read_text(encoding="utf-8").splitlines()
+    names = sorted(set(names).union(APP_FILES, SOURCE_FILES))
+    files = {}
+    for name in names:
+        if (name.startswith((".git/", "build/", "dist/", "editor-data/", "tricksurf-downloads/"))
+                or "__pycache__" in name or name.lower().endswith((".mp4", ".mov", ".bsp", ".bsp.bz2", ".pyc", ".bak"))
+                or name.lower().endswith(("/svr_movie_start_user.cfg", "/svr_movie_end_user.cfg"))
+                or name == inventory):
+            raise ValueError(f"Unexpected private or generated file in source inventory: {name}")
+        files["source/" + name] = safe_input(ROOT, name)
+    listed = staging / inventory
+    listed.write_bytes(("\n".join(names) + "\n").encode("utf-8"))
+    files["source/" + inventory] = listed
+    return files
+
+
+def guide_inputs(staging, tutorial):
+    if not tutorial.is_file():
+        raise SystemExit(f"Missing tutorial: {tutorial}. Supply the tutorial MP4 with --tutorial.")
+    if sha256(tutorial) != TUTORIAL_SHA256:
+        raise SystemExit(f"Tutorial checksum mismatch: {tutorial}. Supply the original tutorial with --tutorial.")
+    if __package__:
+        from .build_guide import build_guide
+    else:
+        from build_guide import build_guide
+
+    # Compare text so Git's Windows newline conversion does not invalidate a fresh guide.
+    guide = staging / GUIDE
+    build_guide(guide, include_video=False)
+    if guide.read_text(encoding="utf-8") != (ROOT / GUIDE).read_text(encoding="utf-8"):
+        raise SystemExit("Source guide is stale. Run python3 tools/build_guide.py before packaging.")
+    build_guide(guide, include_video=True)
+    # Keep the path advertised by the native launcher's --help.
+    pointer = staging / "RENDERING.md"
+    pointer.write_text(
+        "# Rendering\n\nOpen START-HERE.html in the application folder and select "
+        "[Advanced](../START-HERE.html#advanced) for playlists and command-line rendering.\n",
+        encoding="utf-8",
+    )
+    return {GUIDE: guide, TUTORIAL: tutorial, "docs/RENDERING.md": pointer}
+
+
+def verify_member(name, stream, path):
+    # Read every member back. This also checks ZIP CRCs and catches changes during staging.
+    with stream:
+        expected = TUTORIAL_SHA256 if name == TUTORIAL else sha256(path)
+        if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
+            raise ValueError(f"Archive integrity check failed for {name}")
+
+
+def write_archive(archive, inputs):
+    with zipfile.ZipFile(archive, "w") as output:
+        for name, path in sorted(inputs.items()):
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = (0o100755 if name.endswith("/Edit-Replays") else 0o100644) << 16
+            info.compress_type = zipfile.ZIP_STORED if name.endswith((".bz2", ".mp4")) else zipfile.ZIP_DEFLATED
+            with path.open("rb") as src, output.open(info, "w") as dest:
+                shutil.copyfileobj(src, dest, length=1024 * 1024)
+    with zipfile.ZipFile(archive) as packaged:
+        if packaged.namelist() != sorted(inputs):
+            raise ValueError(f"Unexpected ZIP contents: {archive}")
+        for name, path in inputs.items():
+            verify_member(name, packaged.open(name), path)
+    return with_checksum(archive)
+
+
+def with_checksum(archive):
+    checksum = archive.with_name(archive.name + ".sha256")
+    checksum.write_bytes(f"{sha256(archive)}  {archive.name}\n".encode("ascii"))
+    return archive, checksum
+
+
+def windows_editor():
+    manifest = ROOT / "build/editor-files.txt"
+    if not manifest.is_file():
+        raise ValueError("Build the editor first with tools/build_editor.py")
+    files = {name: ROOT / "bin" / name for name in ("Edit-Replays.exe", "svr_preview64.dll")}
+    for name in manifest.read_text(encoding="utf-8").splitlines():
+        files["editor-runtime/" + name] = safe_input(ROOT / "build/editor", name)
+    if "editor-runtime/pythonw.exe" not in files or "editor-runtime/PySide6/QtWidgets.pyd" not in files:
+        raise ValueError("Incomplete Windows editor runtime")
+    if not any(name.startswith("editor-runtime/av/_core.") for name in files):
+        raise ValueError("Missing Windows PyAV decoder")
+    return files
+
+
+def linux_editor():
+    # Include only the desktop Qt modules and platform libraries used by the editor.
+    files = {"Edit-Replays": ROOT / "Edit-Replays", "build/libsvr_preview.so": ROOT / "build/libsvr_preview.so"}
+    libs = ROOT / "build/editor-linux"
+    patterns = [
+        "shiboken6/*.py", "shiboken6/*.so*", "PySide6/*.py", "PySide6/libpyside6.abi3.so.*",
+        "PySide6/Qt/plugins/platforms/libqxcb.so", "PySide6/Qt/plugins/platforms/libqoffscreen.so",
+        "PySide6/Qt/lib/libicu*.so.*", "PySide6/Qt/lib/libQt6XcbQpa.so.6", "PySide6/Qt/lib/libQt6DBus.so.6",
+    ]
+    for module in ("Core", "Gui", "Widgets"):
+        patterns.extend((f"PySide6/Qt{module}.abi3.so", f"PySide6/Qt/lib/libQt6{module}.so.6"))
+    for pattern in patterns:
+        found = sorted(libs.glob(pattern))
+        if not found:
+            raise ValueError(f"Missing Linux editor input {pattern}")
+        for path in found:
+            files["build/editor-linux/" + path.relative_to(libs).as_posix()] = path
+    # Take PyAV's own wheel inventory, excluding site-local caches and entry scripts.
+    with (libs / "av-16.1.0.dist-info/RECORD").open(encoding="utf-8") as manifest:
+        for name, *_ in csv.reader(manifest):
+            if (name.startswith(("av/", "av.libs/", "av-16.1.0.dist-info/")) and "__pycache__" not in name
+                    and not name.endswith((".pyc", "/direct_url.json"))):
+                files["build/editor-linux/" + name] = safe_input(libs, name)
+    if not any(name.startswith("build/editor-linux/av/_core.") and name.endswith(".so") for name in files):
+        raise ValueError("Missing Linux PyAV decoder")
+    return files
+
+
+def write_linux_archive(archive, files):
+    with gzip.GzipFile(archive, "wb", compresslevel=1, mtime=0) as gz, tarfile.open(fileobj=gz, mode="w") as tar:
+        for name, path in sorted(files.items()):
+            info = tarfile.TarInfo("TrickSurf/" + name)
+            info.mode = 0o755 if name == "Edit-Replays" else 0o644
+            info.size = path.stat().st_size
+            with path.open("rb") as f:
+                tar.addfile(info, f)
+    with gzip.open(archive, "rb") as gz, tarfile.open(fileobj=gz, mode="r|") as tar:
+        for member, name in zip(tar, sorted(files), strict=True):
+            if not member.isfile() or member.name != "TrickSurf/" + name:
+                raise ValueError(f"Unexpected Linux archive member: {member.name}")
+            if name == "Edit-Replays" and member.mode != 0o755:
+                raise ValueError("Linux launcher is missing its executable bit")
+            verify_member(name, tar.extractfile(member), files[name])
+        gz.read()  # Verify the gzip end-of-stream CRC after tar's end marker.
+    return with_checksum(archive)
+
+
+def publish(artifacts, dist):
+    # Keep older releases recoverable if a later destination is locked or unwritable.
+    previous = Path(tempfile.mkdtemp(prefix=".previous-", dir=dist))
+    replaced = []
+    try:
+        for artifact in artifacts:
+            target = dist / artifact.name
+            backup = previous / artifact.name
+            if target.is_file():
+                target.replace(backup)
+            replaced.append((target, backup, artifact))
+            artifact.replace(target)
+    except BaseException:
+        for target, backup, artifact in reversed(replaced):
+            if backup.exists():
+                backup.replace(target)
+            elif not artifact.exists():
+                target.replace(artifact)
+        previous.rmdir()
+        raise
+    shutil.rmtree(previous)
+    for artifact in artifacts:
+        print(dist / artifact.name)
+
+
+def package(maps_dir, linux=False, tutorial=DEFAULT_TUTORIAL):
+    inputs = {name: ROOT / "bin" / name for name in RUNTIME_FILES}
+    inputs.update({name: ROOT / name for name in APP_FILES})
+    editor = windows_editor()
+    native = linux_editor() if linux else {}
+    # PyAV ships empty package markers. An empty binary or launcher is a build failure.
+    missing = [str(p.relative_to(ROOT)) for p in (inputs | editor | native).values()
+               if not p.is_file() or (not p.stat().st_size and p.name not in {"__init__.py", "__init__.pxd", "py.typed"})]
+    if missing:
+        raise SystemExit("Missing release inputs (build or restore these files first):\n" + "\n".join(missing))
+    catalog = json.loads((ROOT / "maps/catalog.json").read_text(encoding="utf-8"))
+    for entry in catalog.values():
+        name = entry["bsp"] + ".bsp.bz2"
+        if any(c in name for c in "/\\:") or "maps/" + name in inputs:
+            raise ValueError(f"Invalid or duplicate catalogued map: {name}")
+        path = maps_dir / name
+        if not path.is_file():
+            raise SystemExit(f"Missing release map: {path}. Supply its directory with --maps-dir.")
+        if sha256(path) != entry["bz2_sha256"]:
+            raise SystemExit(f"Map checksum mismatch: {path}")
+        inputs["maps/" + name] = path
+
+    dist = ROOT / "dist"
+    dist.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dist) as temp:
+        staging = Path(temp)
+        source = source_inputs(staging)
+        inputs.update(guide_inputs(staging, tutorial))
+        artifacts = (*write_archive(staging / SOURCE_ARCHIVE, source),
+                     *write_archive(staging / ARCHIVE, inputs | editor))
+        if linux:
+            artifacts += write_linux_archive(staging / LINUX_ARCHIVE, inputs | native)
+        publish(artifacts, dist)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--maps-dir", type=Path, default=ROOT / "maps", help="directory containing the catalogued .bsp.bz2 inputs")
+    parser.add_argument("--tutorial", type=Path, default=DEFAULT_TUTORIAL,
+                        help="original TrickSurf-SVR-Tutorial.mp4 (defaults to ../tricksurf-svr-videos/out/)")
+    parser.add_argument("--linux", action="store_true", help="also package the Linux viewer and Proton runtime files")
+    args = parser.parse_args()
+    package(args.maps_dir, args.linux, args.tutorial)
